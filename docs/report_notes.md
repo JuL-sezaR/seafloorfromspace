@@ -112,7 +112,26 @@ Conventions used below:
   - LightGBM: lr 0.05, 63 leaves, min 200 per leaf, 0.8 row/column subsampling, early stopping (100
     rounds) on validation cells.
   - Training sample: 600 k train cells per seed. Evaluation: all test cells.
-- **CNN:** not started; needs a GPU machine. Suggested design in §9.
+- **CNN (`src/cnn.py`), trained on an RTX 3060 (12 GB).**
+  - **Architecture:** U-Net with 3 down/up levels (32/64/128/256 channels), blocks of 2 × (3×3 conv +
+    BatchNorm + ReLU), transposed-conv upsampling; 1.93 M parameters.
+  - **Inputs:** 64×64-cell (~31 km) patches of gravity anomaly + VGG, normalised with train-cell
+    mean/std.
+  - **Variants:**
+    - **direct** (proposal design): predicts depth;
+    - **residual** (added after the tabular results): predicts the error of the ridge model, final =
+      ridge + U-Net.
+  - **Loss:** MSE masked to train cells inside each patch, so validation/test/buffer labels never enter
+    the loss.
+  - **Training:** AdamW (lr 1e-3, weight decay 1e-4); LR halved after 2 epochs without validation
+    improvement; batch 64; 150 steps per epoch; at most 40 epochs.
+  - **Early stopping:** patience 6, min improvement 0.5 m on 1,500 fixed validation patches. The best
+    epoch is restored.
+  - **Other settings:** random 90° rotations + flips; fp16 mixed precision.
+  - **Test inference:** each whole test tile + 32-cell input margin, fully convolutional.
+  - **Hyperparameters were NOT tuned** (sensible defaults); say so in the report.
+  - **[DISCLOSE]** The residual variant was designed after seeing the tabular / ablation test results.
+    It was fixed before any CNN test result was seen, and nothing was changed afterwards.
 
 ## 6. Results: main tables
 
@@ -267,6 +286,28 @@ Model ranking:
   The random split gives **false precision** as well as optimism.
 - Ridge is a natural control: it cannot memorise neighbours, so its score does not change (1.0×). The gap
   of the other models is spatial memorisation.
+
+### 7.6 CNN results (`results/cnn.json`)
+
+| model | test RMSE | paired vs reference (per seed) |
+|---|---|---|
+| U-Net direct (grav + VGG) | 887 ± 121 | vs LightGBM with the same inputs: −18 (+12 −9 +11 −50 −51) |
+| U-Net residual on ridge | 340 ± 57 | vs ridge: **+9** (−9 +66 −15 −25 +28) |
+
+- **Spatial context alone does not solve the problem.** With gravity + VGG only, the U-Net is about as
+  good as LightGBM on the same inputs (904 m). Both are far worse than Baseline 1, which has soundings.
+  A 31 km patch cannot see the 100–200 km margin structure.
+- **The residual U-Net gives no reliable gain over ridge.** It is better in 3 of 5 seeds (by 9–25 m) and
+  worse in 2 (by 28 and 66 m). By our criterion this is no improvement.
+- **Early stopping often picks epoch 1–3** (e.g. seed 1: stopped at epoch 8). The network fits the training
+  tiles quickly but this does not transfer to new tiles: overfitting to region-specific gravity–depth
+  patterns.
+- **Implication for H3:** the CNN does not (yet) show that local gravity shape helps on new regions.
+  Possible next steps:
+  - record learning curves;
+  - stronger regularisation (dropout, smaller network, more augmentation);
+  - larger patches or a multi-scale input;
+  - add the covariates as channels (the proposal's "later also the covariates").
 
 ## 8. Hypotheses: status for the report
 

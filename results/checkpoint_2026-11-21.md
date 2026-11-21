@@ -168,6 +168,38 @@ Same models, same seeds. "Random" = labelled cells shuffled into 70/15/15, no bu
 - **False certainty:** under the random split the seed-to-seed std is < 2 m, against 33–172 m under
   the block split.
 
+## 6c. CNN: U-Net on 64×64 gravity + VGG patches (`src/cnn.py`, RTX 3060)
+- **U-Net direct** (the proposal's design) predicts depth.
+- **U-Net residual** (added after the ablation) predicts the ridge model's error; final = ridge + U-Net.
+- Hyperparameters were not tuned: see `docs/report_notes.md` §5.
+
+| model | RMSE | MAE | bias | ±100 m |
+|---|---|---|---|---|
+| Ridge (all) | 331 ± 76 | 243 | −14 | 28.1% |
+| U-Net direct (grav + VGG) | 887 ± 121 | 655 | −86 | 10.8% |
+| U-Net residual on ridge | 340 ± 57 | 256 | −18 | 26.1% |
+
+Paired per seed (0 / 1 / 2 / 3 / 4):
+
+| comparison | mean | per seed |
+|---|---|---|
+| U-Net residual − Ridge | **+9** | −9 / +66 / −15 / −25 / +28 (better in 3/5) |
+| U-Net direct − LightGBM, same inputs (set B) | −18 | +12 / −9 / +11 / −50 / −51 |
+| U-Net direct − Ridge, same inputs (set B) | −131 | −185 / +38 / +104 / −165 / −447 |
+
+Epochs at stop, with patience 6 (direct / residual):
+
+| seed | direct | residual |
+|---|---|---|
+| 0 | 37 | 18 |
+| 1 | 8 | 8 |
+| 2 | 7 | 14 |
+| 3 | 7 | 11 |
+| 4 | 39 | 9 |
+
+In several runs the best validation epoch was 1–3, a sign of overfitting to the training tiles.
+**Learning curves were not recorded yet** (TODO item).
+
 ## 7. Hypotheses: where they stand
 - **H1 (ML beats classical):** yes with geological inputs (all 5 seeds, ~300 m better). **No with
   gravity only**: 936–1062 m vs 653 m, because the classical method gets long wavelengths from nearby
