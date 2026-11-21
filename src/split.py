@@ -29,6 +29,9 @@ import rasterio
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 TILES_CSV = ROOT / "splits" / "tiles.csv"
+# Confirmation seeds: same rules, built later in a SEPARATE file so the frozen seeds 0-4 never change.
+TILES_CONFIRM_CSV = ROOT / "splits" / "tiles_confirm.csv"
+CONFIRM_SEEDS = range(5, 10)
 
 TILE_DEG = 2
 BUFFER_KM = 16.0
@@ -98,7 +101,11 @@ def _draw(rng, counts, depth_sum, shallow_n, n_total):
     return split
 
 
-def build_tiles(max_tries=200_000):
+def build_tiles(seeds=SEEDS, path=TILES_CSV, max_tries=200_000):
+    """Assign tiles for the given seeds and write them to `path`. Refuses to overwrite an existing file:
+    the split is frozen."""
+    if path.exists():
+        raise FileExistsError(f"{path} exists; the split is frozen. Delete it by hand only if you really mean to.")
     depth, labelled, transform = load_labels()
     lon, lat = cell_lonlat(transform, depth.shape)
     lo0, la0 = tile_corner(lon[labelled], lat[labelled])
@@ -111,7 +118,7 @@ def build_tiles(max_tries=200_000):
     n_total = counts.sum()
 
     splits = {}
-    for seed in SEEDS:
+    for seed in seeds:
         rng = np.random.default_rng(seed)
         for _ in range(max_tries):
             split = _draw(rng, counts, depth_sum, shallow_n, n_total)
@@ -121,20 +128,27 @@ def build_tiles(max_tries=200_000):
         else:
             raise RuntimeError(f"seed {seed}: no valid assignment in {max_tries} tries")
 
-    TILES_CSV.parent.mkdir(exist_ok=True)
-    with open(TILES_CSV, "w", newline="") as fh:
+    path.parent.mkdir(exist_ok=True)
+    with open(path, "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["tile_id", "lon_min", "lat_min", "n_labelled", "mean_depth_m"] + [f"seed{s}" for s in SEEDS])
+        w.writerow(["tile_id", "lon_min", "lat_min", "n_labelled", "mean_depth_m"] + [f"seed{s}" for s in seeds])
         for i, (lo, la) in enumerate(keys):
             w.writerow([tile_id(lo, la), lo, la, counts[i], round(depth_sum[i] / counts[i], 1)]
-                       + [splits[s][i] for s in SEEDS])
-    print(f"wrote {TILES_CSV} ({len(keys)} tiles, {n_total:,} labelled cells)")
+                       + [splits[s][i] for s in seeds])
+    print(f"wrote {path} ({len(keys)} tiles, {n_total:,} labelled cells)")
 
 
 # ---------------------------------------------------------------- using tiles
 def read_tiles():
+    """Tile table; confirmation seeds (5-9) are merged in by tile_id when their file exists."""
     with open(TILES_CSV, newline="") as fh:
-        return list(csv.DictReader(fh))
+        tiles = list(csv.DictReader(fh))
+    if TILES_CONFIRM_CSV.exists():
+        with open(TILES_CONFIRM_CSV, newline="") as fh:
+            extra = {r["tile_id"]: r for r in csv.DictReader(fh)}
+        for t in tiles:
+            t.update({k: v for k, v in extra[t["tile_id"]].items() if k.startswith("seed")})
+    return tiles
 
 
 def _km_to_tile(lon, lat, lon_min, lat_min):
@@ -192,6 +206,13 @@ def summary(seed=0):
 
 
 if __name__ == "__main__":
-    build_tiles()
-    for s in SEEDS:
+    import sys
+
+    if "--confirm" in sys.argv:  # python -m src.split --confirm   -> splits/tiles_confirm.csv (seeds 5-9)
+        build_tiles(CONFIRM_SEEDS, TILES_CONFIRM_CSV)
+        seeds = CONFIRM_SEEDS
+    else:
+        build_tiles()
+        seeds = SEEDS
+    for s in seeds:
         summary(s)

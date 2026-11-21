@@ -420,6 +420,39 @@ Paired per seed (0 / 1 / 2 / 3 / 4):
   - larger patches or a multi-scale input;
   - add the covariates as channels (the proposal's "later also the covariates").
 
+### 7.9 Confirmation on fresh splits: PLAN (written and committed before any run on seeds 5–9)
+
+**Why:** several model choices (residual U-Net, geology channels, no-sediment check) were made after seeing
+test results on seeds 0–4. Seeds 5–9 are new tile assignments built with the same rules
+(`splits/tiles_confirm.csv`, `python -m src.split --confirm`). No model was looked at on them.
+
+**Models:** each is trained and tested on every seed 5–9 with exactly the settings used on seeds 0–4. Nothing
+is tuned on these seeds.
+1. Baseline 1 (sounding trend + k·g_bp)
+2. Ridge (all features)
+3. LightGBM (all features)
+4. U-Net residual + geology channels (with sediment)
+5. Ridge (no sediment)
+6. U-Net residual + geology channels, no sediment (ridge base without sediment)
+
+**Claims to check (paired per seed, test RMSE):**
+
+| # | claim |
+|---|---|
+| C1 | Ridge (all) < Baseline 1 |
+| C2 | U-Net residual + geology < Ridge (all) |
+| C3 | U-Net residual + geology < LightGBM (all) |
+| C4 | U-Net residual + geology (no sediment) < Ridge (no sediment) |
+| C5 | U-Net residual + geology (no sediment) < Baseline 1 |
+| C6 | Ridge (all) < LightGBM (all), i.e. no gain from trees with all inputs |
+
+**Verdicts, fixed in advance:**
+- **confirmed:** better in all 5 seeds;
+- **supported:** better in 4/5 seeds AND mean paired improvement > std of the paired differences;
+- **not confirmed:** anything else.
+
+The verdicts are reported as they come out, including failures.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
