@@ -1,0 +1,291 @@
+# Report notes: observations, results and decisions (for the progress and final reports)
+
+Working notes from the experiments of 21 Nov 2026, ordered by report section. Full numbers are in
+`results/checkpoint_2026-11-21.md`.
+
+Conventions used below:
+- unless stated otherwise, numbers are test cells of the frozen 2° block split (commit `2617c05`),
+  seeds 0–4, mean ± std, in metres;
+- "paired" = difference within the same seed;
+- **[VERIFY]** = not yet checked; do not state as fact;
+- **[DISCLOSE]** = must be said openly in the report.
+
+---
+
+## 1. Introduction / motivation: points to make
+- The headline story: **how you evaluate decides what you conclude.**
+  - A random split makes the best model look 6.5× better than it is on new regions (56 m vs 363 m).
+  - It also picks a different winner.
+  - Global products (GEBCO) already contain our surveys (69% of labelled cells).
+- We now have evidence for the proposal's third motivation bullet ("easy to evaluate on data the product
+  has already seen"); see sections 3 and 6.
+
+## 2. Data section
+- **Labels:** multibeam compilation, NW African margin (Tang et al. 2026, PANGAEA.994084).
+  - Block-averaged 40 m → ~480 m: 12 × 12 source pixels, grid 4851 × 5775 = 28.0 M cells.
+  - 11.2% of cells have any data; 2,981,947 cells (10.6%) have ≥ 50% coverage and are used.
+  - Depth range −14 to −5,891 m, median ≈ −3,750 m. No cell is above sea level.
+  - Neighbouring labelled cells differ by a median of only **3.8 m**: the reason random splits leak.
+- **Gravity:** Sandwell & Smith V34 at 1 arc-min: free-air anomaly, VGG, gravity error.
+  - Extracted with a **2° margin** so 15–160 km filtering has no edge effects.
+  - Bilinear to the 480 m grid.
+  - Check: re-extracted grids match the earlier ones to 3e-5.
+- **Covariates:**
+  - GlobSed v3 sediment thickness (5 arc-min);
+  - Seton et al. 2020 crustal age (1 arc-min);
+  - distance to coast (great-circle, from the GEBCO land mask, coast pixels incl. the margin).
+- **Missing values on labelled cells:**
+  - age 5.4%: continental margin, no oceanic crust;
+  - sediment 0.2%.
+  - Ridge: median imputation + missing flag. LightGBM: handles NaN natively.
+- **Reference only:** GEBCO_2026 elevation + TID (subset W −32, E −7, S 7, N 36, 15 arc-sec).
+  Never an input.
+- **Not used as inputs:** lat/lon, GEBCO, and any label-derived surface (see §4).
+- **Gravity error grid:** has a few negative values in the source file (−5 mGal min). 94% of those cells
+  are on land, so they are irrelevant.
+
+## 3. Leakage quantification (risk section / results)
+
+| GEBCO_2026 vs our labels | RMSE | MAE | ±100 m |
+|---|---|---|---|
+| all labelled cells | 60.3 | 24.9 | 96.1% |
+| test tiles, seeds 0–4 | 60.1 ± 13.1 | 25.0 ± 5.2 | 95.6% |
+| seed 0 test, TID "direct measurement" (10–17) | 58.6 | 19.7 | 97.3% |
+| seed 0 test, TID other | 101.7 | 50.6 | 86.8% |
+
+- **69%** of labelled cells are ≥ 50% "directly measured" in the GEBCO TID; 71% have any measured part.
+- For scale: ~138 m global RMS of predicted bathymetry (Harper & Sandwell 2024, as quoted in the
+  proposal; **[VERIFY]** against the paper).
+- Even TID "not measured" cells score 102 m. GEBCO may be interpolating between our tracks or using
+  regional grids built from them. Wording: "GEBCO is informed by these surveys", not "GEBCO equals our
+  labels".
+
+## 4. Split / experimental setup
+- **Tiles:** 2° × 2°, aligned to even degrees; 143 tiles, 70 with labels. Labelled cells per tile range
+  from 106 to 127,000, which is why tiles are balanced by **cell count, not tile count**.
+- **Assignment rule:**
+  - 70/15/15% of labelled cells ±1%;
+  - validation and test resemble train in depth: mean within 150 m, share shallower than 1000 m within
+    2 points.
+  - Why: without the depth constraint, a pilot draw gave a test set 500 m shallower on average than train,
+    with 3× the shallow share.
+- **Buffer:** 16 km, around validation AND test tiles.
+  - Why 16 km: about the resolution of satellite gravity (10–15 km). Costs 7–10% of train cells.
+  - 32 km would cost ~19%.
+  - The validation buffer is our addition beyond the original proposal; the reason is that model
+    selection should not leak either.
+  - Check: the minimum distance of any kept train cell to a validation/test tile is 16.0 km.
+- **Seeds 0–4:** seed 0 is the main split. Frozen in `splits/tiles.csv` before any model was trained
+  (commit `2617c05`).
+- **Seed spread is large** (Baseline 1: ±172 m), so every comparison is reported as **paired per-seed
+  differences**. "Better" = better in every seed and by more than the std.
+- **Metrics:** RMSE, MAE, bias (prediction − truth; positive = too shallow), share within ±100 m. One
+  shared function (`src/evaluate.py`) refuses NaN predictions instead of skipping them.
+- **[DISCLOSE]** During development, **test results of Baseline 1 were looked at for diagnosis**
+  (distance analysis, oracle trend). Every choice was made on validation only:
+  - ridge alpha;
+  - LightGBM early stopping;
+  - the physical-trend choice.
+
+  The frozen split was not changed after seeing results. The tile-size experiment was run locally
+  without changing the split, and is reported only as an analysis.
+
+## 5. Methods
+- **Band-pass gravity:** difference of two Gaussian low-passes, half response at 15 km and 160 km.
+  - Separable filter, longitude sigma scaled by cos(lat).
+  - Synthetic check — passband: 0.50 at 15 km, 0.91 at 40–80 km, 0.49 at 160 km.
+  - Synthetic check — stopband: 0.00 at 5 km, 0.10 at 400 km.
+- **Baseline 1 (simplified Smith & Sandwell 1997):**
+  - Model: depth = sounding trend + a + k · g_bp.
+  - Sounding trend: train depths in 4.8 km blocks, normalised Gaussian smoothing with σ = 30 km (= half
+    response at 160 km). Held-out tiles are filled with wider kernels (60/120/240 km); this uses train
+    cells only.
+- **Variant tried and rejected on validation:** physical regional depth from crustal age (GDH1, Stein &
+  Stein 1992) + sediment, with a shrinking sounding correction (§7.2).
+- **Tabular models: 12 features.**
+  - gravity: raw, band-pass, smoothed σ 5/20/50 km, east/north gradients;
+  - VGG: raw and smoothed σ 20 km;
+  - sediment, age, distance to coast.
+  - Ridge: median imputation + missing flags, standardisation, alpha = 0.01 (chosen on seed-0 validation;
+    alpha barely matters).
+  - LightGBM: lr 0.05, 63 leaves, min 200 per leaf, 0.8 row/column subsampling, early stopping (100
+    rounds) on validation cells.
+  - Training sample: 600 k train cells per seed. Evaluation: all test cells.
+- **CNN:** not started; needs a GPU machine. Suggested design in §9.
+
+## 6. Results: main tables
+
+### 6.1 Baseline 1 and ML models
+
+| model | RMSE | MAE | bias | ±100 m |
+|---|---|---|---|---|
+| Baseline 1 (sounding trend + k·g_bp) | 653 ± 172 | 445 | −21 | 25.2% |
+| Ridge, all features | **331 ± 76** | 243 | −14 | 28.1% |
+| LightGBM, all features | 363 ± 33 | 288 | −68 | 21.6% |
+
+- **Paired per seed:**
+  - Ridge − Baseline 1 = −322 (all 5 seeds better);
+  - LightGBM − Baseline 1 = −290 (5/5);
+  - LightGBM − Ridge = +32 (LightGBM better in only 1/5).
+- **Gravity coefficient:** k ≈ 12.8 m/mGal, stable across trend variants (12.8–13.1). The Bouguer-slab
+  value is 1/(2πGΔρ) ≈ 14 m/mGal for Δρ = 1670 kg/m³, so the estimate is physically reasonable
+  (our own calculation).
+
+### 6.2 Input ablation
+
+| inputs | Ridge | LightGBM |
+|---|---|---|
+| A gravity only | 1062 ± 82 | 936 ± 111 |
+| B + VGG | 1018 ± 124 | 904 ± 97 |
+| C + distance to coast | 867 ± 154 | 732 ± 73 |
+| D + sediment | 460 ± 37 | 404 ± 56 |
+| E + age (all) | 331 ± 76 | 361 ± 28 |
+
+Paired gains when adding each group (number of seeds that improve):
+
+| group added | Ridge | LightGBM |
+|---|---|---|
+| VGG | −45 (3/5) | −32 (**5/5**) |
+| distance to coast | −150 (4/5) | −172 (5/5) |
+| sediment | **−408 (5/5)** | **−328 (5/5)** |
+| age | −128 (4/5) | −43 (5/5) |
+
+### 6.3 Random vs block split (hypothesis 4)
+
+| model | block | random | block / random | random − block, per seed |
+|---|---|---|---|---|
+| Baseline 1 | 653 ± 172 | 236 ± 0.8 | 2.8× | all 5 negative |
+| Ridge (all) | 331 ± 76 | 340 ± 0.4 | **1.0×** | mixed (−119 … +71) |
+| LightGBM (all) | 363 ± 33 | **56 ± 0.2** | **6.5×** | all 5 negative |
+| LightGBM (gravity only) | 936 ± 111 | 401 ± 1.5 | 2.3× | all 5 negative |
+
+Model ranking:
+- block: Ridge < LightGBM < Baseline 1 < LightGBM (gravity);
+- random: LightGBM < Baseline 1 < Ridge < LightGBM (gravity).
+
+### 6.4 Tile size (analysis only; Baseline 1; local run with the split rules, the frozen split unchanged)
+
+| tiles | RMSE | train lost to buffer | test cells > 60 km from train |
+|---|---|---|---|
+| 2° | 651 ± 170 | 8% | 54% |
+| 1° | 493 ± 34 | 18% | 22% |
+| 0.5° | 492 ± 42 | 35% | 6% |
+
+## 7. Observations and interpretation (discussion material)
+
+### 7.1 Why the classical method fails on block splits
+- Baseline 1 error grows with distance to the nearest train cell (seed 0):
+
+  | distance | RMSE |
+  |---|---|
+  | 16–30 km | 509 m |
+  | 30–60 km | 753 m |
+  | 60–100 km | 902 m |
+  | > 100 km | 1164 m |
+
+  62% of test cells are > 60 km away.
+- Oracle diagnostic (trend from *all* labels, cheating, diagnostic only): 275 m.
+  **Most of the error is the long-wavelength trend extrapolated into unsurveyed tiles, not the gravity
+  term.** The gravity term itself only gains ~40 m.
+- Smaller tiles help until ~1° (−160 m, 5× smaller spread), then plateau at ~490 m even when 94% of test
+  cells are within 60 km. Interpolating depth across a steep continental margin is hard even a few tens of
+  km away.
+- Message: the classical method relies on nearby soundings for long wavelengths. In truly unsurveyed areas
+  it collapses. That is exactly the use case of predicted bathymetry.
+
+### 7.2 Crustal age is a location proxy here, not physics
+- All crust in the area is 46–194 Ma. GDH1 is flat there: 5501–5640 m, a 140 m range. The observed depth
+  spans 0–5900 m because of the margin.
+- On train cells:
+  - corr(depth, age) = **+0.58**, opposite to cooling physics (older should be deeper);
+  - corr(age, distance to coast) = −0.38;
+  - corr(depth, distance to coast) = −0.56.
+- The fitted age-depth model came out with the wrong sign. Validation RMSE: physical 711 m vs sounding
+  trend 666 m, so it was rejected.
+- LightGBM puts **48%** of its gain on age. With age, LightGBM loses to ridge (+30 m, 4/5 seeds). Without
+  age (sets A–D), LightGBM beats ridge.
+- Interpretation: tree models use age to memorise regions, which does not transfer to new tiles; ridge
+  can only use it as a smooth trend. Possibly note in the proposal that age is optional (it was optional
+  in TODO.md).
+
+### 7.3 Most skill comes from large-scale covariates, not short-wavelength gravity
+- LightGBM gain shares (seed 0):
+
+  | feature | share |
+  |---|---|
+  | age | 48% |
+  | grav_s20 | 13% |
+  | dist_coast | 11% |
+  | sed | 10% |
+  | grav_s50 | 7% |
+  | grav | 6% |
+  | grav_bp + VGG + gradients | ≈ 2% together |
+
+- Gravity alone (set A) is worse than Baseline 1 (936–1062 vs 653 m): the models have no access to
+  long-wavelength depth.
+- So **H1 holds only with geological covariates**, and the report must say so.
+- VGG adds a small but consistent gain for LightGBM (−32 m, 5/5 seeds). This is the only evidence on H3
+  so far.
+
+### 7.4 Sediment thickness: biggest gain, possible leakage **[VERIFY]**
+- Adding sediment lowers RMSE by 330–410 m in every seed; corr(depth, sediment) = +0.69 on labelled cells.
+- Plausible physics: thick sediment on the margin, shallower seafloor.
+- Possible leak: if GlobSed thickness = basement depth − a bathymetry grid, then sediment encodes depth.
+  Not checked yet: read the methods of Straume et al. 2019, G-cubed 20, doi:10.1029/2018GC008115.
+- Until verified, every result with sediment needs a caveat. The gravity-only results (and H4, which
+  also holds for gravity-only LightGBM) do not depend on it.
+
+### 7.5 Random split behaviour
+- Under the random split, LightGBM never early-stops: it hits the 3000-tree cap, because validation
+  neighbours are in train.
+- Under the block split, it stops after 7–398 trees. One case (seed 2, gravity only) stopped after
+  **7 trees**: the validation tiles gave almost no transferable signal.
+- Random split results barely vary across seeds (std < 2 m), against 33–172 m for the block split.
+  The random split gives **false precision** as well as optimism.
+- Ridge is a natural control: it cannot memorise neighbours, so its score does not change (1.0×). The gap
+  of the other models is spatial memorisation.
+
+## 8. Hypotheses: status for the report
+
+| # | hypothesis | status | evidence |
+|---|---|---|---|
+| H1 | ML beats the classical method | **Yes, with covariates; no with gravity only** | Ridge −322, LightGBM −290 (5/5 seeds); gravity-only 936–1062 vs 653 |
+| H2 | nonlinearity helps (same inputs) | **Depends on inputs** | LightGBM better with gravity-only inputs (A: −126, 5/5); worse with age (E: +30, 1/5) |
+| H3 | VGG helps most on steep features | **Open** | VGG −32 m for LightGBM (5/5); terrain classes not yet defined |
+| H4 | random split overestimates | **Strongly supported** | 2.3–6.5× lower RMSE for all models except ridge; ranking flips |
+
+## 9. Limitations and next steps
+- **Resolution floor:** satellite gravity resolves ~10–15 km; labels are 480 m. Not yet quantified
+  (planned: error by spatial scale, coarser 1–2 km target).
+- **Label noise:** 6 echosounder systems over 35 years. Weighting by validfrac is not tried yet.
+- **H3 needs terrain classes defined before looking at results:**
+  - inputs: slope and roughness of the true depth;
+  - classes: seamount/ridge, slope/canyon, abyssal plain.
+- **CNN (U-Net, GPU) suggested design:**
+  - predict the **residual of the ridge model** from 64 × 64 gravity + VGG patches;
+  - optionally add covariates as channels;
+  - masked loss on train cells only.
+  - Reason: a 31 km patch cannot see the 100–200 km margin structure that dominates the error.
+- **Error analysis still to do:**
+  - by depth, by sediment thickness, by distance to the nearest train cell;
+  - against the gravity error grid;
+  - error maps per model.
+
+## 10. Figures to make
+- [x] `figures/split_seed0.png`: frozen split with buffer.
+- [ ] Explanation figure: labelled cells + tile assignment. A draft exists in the session folder
+  (`split_aciklama.png`); redo in English.
+- [ ] 16 km vs 32 km buffer comparison. Drafts exist (`split_buffer_16km.png`, `split_buffer_32km.png`).
+- [ ] Baseline 1 RMSE vs distance to nearest train cell (bar chart from §7.1).
+- [ ] Input ablation: RMSE per input set, ridge vs LightGBM, with per-seed points.
+- [ ] Random vs block split: paired bars per model. This is the key figure for H4.
+- [ ] GEBCO error split by TID (measured vs not).
+- [ ] Prediction vs truth maps on test tiles for Baseline 1, ridge and LightGBM.
+
+## 11. Reproduce
+See the end of `results/checkpoint_2026-11-21.md`. Scripts:
+- `download_external.py`
+- `src/features.py`, `src/dataset.py`, `src/evaluate.py`
+- `src/linear_baseline.py`, `src/tabular_models.py`, `src/ablation.py`, `src/split_comparison.py`
+
+The tile-size experiment script was local only (not in the repo).
