@@ -82,6 +82,30 @@ class UNet(nn.Module):
         return self.out(x)[:, 0]
 
 
+class PointwiseMLP(nn.Module):
+    """Same inputs and output as the U-Net, but every layer is a 1x1 convolution: the prediction for a cell
+    depends only on the input channels at that cell (no spatial context). Used for E25."""
+
+    def __init__(self, cin=2, width=128, layers=3):
+        super().__init__()
+        mods, c = [], cin
+        for _ in range(layers):
+            mods += [nn.Conv2d(c, width, 1), nn.BatchNorm2d(width), nn.ReLU(inplace=True)]
+            c = width
+        self.body = nn.Sequential(*mods)
+        self.out = nn.Conv2d(c, 1, 1)
+
+    def forward(self, x):
+        return self.out(self.body(x))[:, 0]
+
+
+ARCHS = {"unet": UNet, "pointwise": PointwiseMLP}
+
+
+def n_params(model):
+    return sum(p.numel() for p in model.parameters())
+
+
 # ------------------------------------------------------------------ data
 def load_inputs(names=INPUTS):
     """Input channels; for every channel with gaps (age on the margin and land, some sediment) a 0/1
@@ -173,10 +197,11 @@ def tile_windows(transform, shape, which_tiles):
 
 
 def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_epochs, patch=PATCH, batch=BATCH,
-              return_model=False):
+              return_model=False, arch="unet"):
     """patch: patch size in cells (multiple of 8); batch: patches per step (scale it so batch * patch^2 stays
     comparable when the patch size changes). return_model=True also returns a dict with the trained network and
-    the train-tile normalisation, so the model can be applied to another region (apply_model)."""
+    the train-tile normalisation, so the model can be applied to another region (apply_model).
+    arch: "unet" (default) or "pointwise" (1x1 MLP, same patches, loss, schedule and early stopping)."""
     half = patch // 2
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -197,7 +222,7 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
     va_r, va_c = np.nonzero(role == ROLE_VAL)
     vi = rng.choice(va_r.size, min(N_VAL_PATCHES, va_r.size), replace=False)
 
-    model = UNet(cin=x_raw.shape[0]).to(device)
+    model = ARCHS[arch](cin=x_raw.shape[0]).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.5, patience=2)
     scaler = torch.amp.GradScaler(enabled=device.type == "cuda")
@@ -259,7 +284,8 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
     if variant == "residual":
         pred = pred + ridge
     if return_model:
-        extra = dict(model=model, mu=mu, sd=sd, t_mu=t_mu, t_sd=t_sd, variant=variant, half=half)
+        extra = dict(model=model, mu=mu, sd=sd, t_mu=t_mu, t_sd=t_sd, variant=variant, half=half,
+                     n_params=n_params(model))
         return pred, best, epoch + 1, history, extra
     return pred, best, epoch + 1, history
 

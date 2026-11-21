@@ -102,3 +102,17 @@ def test_tile_windows_cover_every_test_cell(seed, labels):
     for r0, r1, c0, c1 in tile_windows(t, depth.shape, tiles):
         covered[r0:r1, c0:c1] = True
     assert covered[role == ROLE_TEST].all()
+
+
+def test_pointwise_sees_only_its_own_cell():
+    """E25's control model: changing a neighbour must not change a cell's prediction (U-Net: it must)."""
+    from src.cnn import PointwiseMLP, n_params
+    torch.manual_seed(0)
+    x = torch.randn(1, 7, 16, 16)
+    x2 = x.clone()
+    x2[0, :, 8, 9] += 5.0  # change one neighbour of cell (8, 8)
+    for arch, should_change in [(PointwiseMLP(cin=7).eval(), False), (UNet(cin=7).eval(), True)]:
+        with torch.no_grad():
+            a, b = arch(x)[0, 8, 8].item(), arch(x2)[0, 8, 8].item()
+        assert (abs(a - b) > 1e-6) == should_change
+    assert n_params(PointwiseMLP(cin=7)) < n_params(UNet(cin=7)) / 10

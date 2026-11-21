@@ -931,6 +931,61 @@ metric.
 - This is the cleanest H2 test we have: same inputs, same trend, same train cells; only the relation
   changes.
 
+### 7.21 E25 spatial context vs a pointwise correction: PLAN (committed before running)
+**Why:** the proposal promised "tabular models vs. CNN, to test whether spatial context is worth the extra
+complexity". Ridge → residual U-Net changes two things at once (a nonlinear correction, and the correction
+sees neighbouring cells); E15 only varied the size of the context. Suggested by a fourth external review.
+
+**Design** (`experiments/context_vs_pointwise.py`, `src/cnn.py` `arch="pointwise"`):
+- Both corrections are trained on top of the same ridge prediction (all 12 features), with the same 7 input
+  channels (gravity, VGG, distance to coast, sediment, age, missing masks for sediment and age), residual
+  target, train cells, sampled patches, masked loss, optimiser, schedule and early-stopping rule.
+- **Pointwise:** three 1×1-convolution layers (width 128) + 1×1 output, 34,945 parameters. A cell's output
+  depends only on the channels at that cell (unit test `test_pointwise_sees_only_its_own_cell`).
+- **U-Net:** the existing residual U-Net with geology channels, 1,929,569 parameters, retrained in the same
+  script (its earlier per-seed numbers are compared descriptively).
+- Ridge itself uses smoothed gravity (σ 5/20/50 km), so "pointwise" means: the *correction* has no spatial
+  context.
+- Block split seeds 0–9: a follow-up on seeds already examined, not a fresh confirmation.
+
+**Claims** (verdicts: confirmed = 10/10; supported = ≥ 8/10 AND mean > std; otherwise not confirmed):
+- **K1 (primary):** U-Net < pointwise; d = RMSE(pointwise) − RMSE(U-Net) per seed, d > 0 = U-Net better.
+- **K2:** pointwise < ridge.
+- **K3 (secondary):** the context gain is larger on seamount/ridge than on abyssal-plain test cells (E14
+  classes): G_c = (RMSE_pointwise,c − RMSE_U-Net,c) / RMSE_pointwise,c, D = G_seamount − G_plain > 0.
+- Descriptive: share of the U-Net's mean gain over ridge that the pointwise model already gets.
+
+**Expectation (written before running):** the pointwise model gets a large part (at least half) of the
+U-Net's gain over ridge, and K1 is not confirmed: E15 found no gain from more context and E17 found the error
+to be large-scale. K3 open.
+
+**Interpretation fixed in advance:**
+- K1 confirmed or supported → evidence that spatial context adds to a nonlinear per-cell correction.
+- K1 not confirmed and the pointwise share ≥ 0.5 → most of the U-Net's (unconfirmed) gain over ridge is
+  available without spatial context.
+- Otherwise → inconclusive; reported as such.
+
+### 7.22 E26 Aegean: is the transfer LightGBM's skill the missing-age pattern? PLAN (committed before running)
+**Why:** in E20 the 731 m and 1377 m transfer LightGBM runs differ in both age and sediment, so the
+missing-age explanation was a candidate only.
+
+**Design** (`experiments/aegean_age.py`): LightGBM trained once on NW Africa seed 0 (same samples as E20),
+scored on the same Aegean test cells (Aegean seeds 0–4). Only the age information changes:
+- **no age:** all features except age;
+- **flag only:** all features except age + a 0/1 "age missing" column;
+- **age + flag:** all features, age as is (NaN where missing). This is E20's model; it should reproduce
+  731 m (a check of the setup).
+
+**Claim A6:** flag only < no age (paired over 5 seeds; confirmed = 5/5, supported = 4/5 AND mean > std).
+
+**Rule fixed in advance:** the missing-age explanation is **supported** if A6 is confirmed or supported AND
+the age values add at most 100 m beyond the flag (|mean of RMSE(flag only) − RMSE(age + flag)| ≤ 100 m).
+Otherwise it is not supported. Also reported: NW Africa seed-0 test RMSE of each variant, and the mean
+prediction on Aegean cells with and without age.
+
+**Expectation (written before running):** flag only ≈ age + flag, both clearly better than no age, i.e.
+the explanation is supported.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |

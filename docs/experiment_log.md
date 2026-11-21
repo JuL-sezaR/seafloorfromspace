@@ -19,6 +19,7 @@ so; those are often the most useful findings.
 | location features (E19) | `3d0b6af` |
 | Aegean transfer (E20) | `6ed0bb6` |
 | external-review checks (E21–E24) | `f8efd8a` |
+| context vs pointwise (E25), Aegean age (E26) | this plan commit (see git log) |
 
 **Stage of each experiment.** E1–E12 were developed on seeds 0–4. E13 was the first use of seeds 5–9. E14,
 E15 and E21–E24 are follow-ups on seeds 0–9, which had already been looked at; their plans were committed
@@ -466,6 +467,22 @@ Follow-up experiments on seeds 0–9, which had already been examined: not a fre
    ridge prediction has the right smooth shape but is ~800 m too deep.
 4. **Nonlinearity helps even in the classical method** (E24), when everything else is held fixed. The
    gain (35 m) is small next to the trend error that dominates Baseline 1 (E2, E17).
+
+## E25. Spatial context vs a pointwise correction (plan committed first, `docs/report_notes.md` §7.21)
+- **Question:** does the residual U-Net gain from seeing neighbouring cells, beyond what a nonlinear
+  correction of the same inputs at the cell itself gives?
+- **Expectation:** the pointwise model gets at least half of the U-Net's gain over ridge; U-Net < pointwise
+  (K1) not confirmed. K3 (context helps more on seamounts) open.
+- **Design:** ridge + 1×1 MLP (34,945 parameters) vs ridge + residual U-Net (1,929,569), same channels,
+  target, patches, loss and early stopping; seeds 0–9 (follow-up on examined seeds).
+- **Result:** *(pending)*
+
+## E26. Aegean: the missing-age pattern (plan committed first, `docs/report_notes.md` §7.22)
+- **Question:** is the transfer LightGBM's 731 m in the Aegean due to the "age missing" pattern?
+- **Expectation:** flag only ≈ age + flag, both clearly better than no age.
+- **Design:** NW Africa seed-0 LightGBM with (a) no age, (b) only an "age missing" flag, (c) age as is;
+  same Aegean test cells, seeds 0–4.
+- **Result:** *(pending)*
 
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any

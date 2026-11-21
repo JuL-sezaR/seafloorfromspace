@@ -21,6 +21,7 @@ Primary:
 Secondary (reported, not used for the primary verdicts):
 5. Baseline 1 with a spline gravity–depth relation (E24).
 6. Ridge and LightGBM on geology only (E21).
+7. Ridge + pointwise (1×1) MLP correction (E25), same training as the U-Net.
 
 Train/validation sampling, seeds, epochs and early stopping as in the scripts above. No retuning.
 
@@ -43,6 +44,7 @@ U-Net–ridge (P2), with the LightGBM comparisons (P3, P4) secondary.
 | P4 | ridge < LightGBM | not confirmed on 5–9 |
 | P5 (secondary) | spline Baseline 1 < linear Baseline 1 | confirmed on 0–9 (follow-up) |
 | P6 (secondary) | ridge, all features < ridge, geology only | confirmed on 0–9 (follow-up) |
+| P7 (secondary) | U-Net < ridge + pointwise MLP (spatial context) | E25, seeds 0–9 (follow-up) |
 
 ## Decision rules (the project's own rules, not statistical tests)
 - **confirmed:** better in 5/5 seeds;
