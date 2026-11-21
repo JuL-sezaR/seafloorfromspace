@@ -1041,6 +1041,11 @@ True depth only; no model trained, no model error looked at. Rules and full numb
 
 - Decision input for the suggested experiment: the wide-steep group is thin (60 features, 20 tiles; 1–5
   test tiles per seed), and all "narrow" features are below the resolution of satellite gravity.
+- **Decision (22 Nov): the full follow-up is not run.** H3 is reported with E14 (not confirmed) and E23
+  (relief metric, supported for LightGBM). Report wording: "Ship coverage allows 365 features to be
+  measured, but the group sizes per seed and the fact that the narrow features lie below the resolution of
+  satellite gravity do not allow the VGG contribution to be separated reliably by width and steepness."
+
 
 ## 8. Hypotheses: status for the report
 

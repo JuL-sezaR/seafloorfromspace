@@ -94,7 +94,7 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
   - citations of the review checked against the papers (report notes §12)
 - [x] M: Further checks from a fourth review (plans committed first, `c446f47`; experiment log E25–E26):
   - spatial context vs pointwise correction (`experiments/context_vs_pointwise.py`): ridge + 1×1 MLP 286 m vs ridge + U-Net 298 m vs ridge 328 m (seeds 0–9); U-Net better than the 1×1 model in only 2/10 → not confirmed
-  - shape census for an H3 follow-up (`experiments/feature_census.py`, true depth only): 365 seamounts/ridges with both flanks surveyed in 39 tiles; per-seed test groups as small as 1 tile (experiment log E27). Decision on the follow-up pending
+  - shape census for an H3 follow-up (`experiments/feature_census.py`, true depth only): 365 seamounts/ridges with both flanks surveyed in 39 tiles; per-seed test groups as small as 1 tile (experiment log E27). Decision (22 Nov): the full follow-up is not run; thin groups and narrow features below gravity resolution. H3 stays at E14 + E23
   - Aegean age (`experiments/aegean_age.py`): no age 1396 m, flag only 940 m, age + flag 731 m → the missing-age flag explains most, not all, of the transfer skill
 
 ## 19–22 Dec: presentation
