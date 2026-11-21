@@ -193,6 +193,28 @@ Model ranking:
   km away.
 - Message: the classical method relies on nearby soundings for long wavelengths. In truly unsurveyed areas
   it collapses. That is exactly the use case of predicted bathymetry.
+- **The ML models do not degrade with distance** (seed 0, test RMSE by distance to the nearest train
+  cell; `figures/results_error_vs_distance.png`):
+
+  | model | 16–30 km | 30–60 km | 60–100 km | > 100 km |
+  |---|---|---|---|---|
+  | Baseline 1 | 509 | 752 | 902 | 1164 |
+  | Ridge | 410 | 369 | 343 | 277 |
+  | LightGBM | 344 | 330 | 390 | 372 |
+
+  Their inputs are available everywhere, so they do not depend on nearby soundings. Near training data
+  the gap to Baseline 1 is small (~100–165 m); far away it is 800–900 m.
+- **Error maps** (`figures/results_error_maps.png`, seed-0 test tiles 16–18°N, 26–22°W):
+
+  | model | RMSE in the window |
+  |---|---|
+  | Baseline 1 | 519 m |
+  | Ridge | 190 m |
+  | LightGBM | 440 m |
+
+  Baseline 1 makes large too-deep errors along tracks crossing steep features. LightGBM is systematically
+  too deep over the whole window (uniform blue), a regional bias rather than local misses. Ridge errors are
+  small and smooth.
 
 ### 7.2 Crustal age is a location proxy here, not physics
 - All crust in the area is 46–194 Ma. GDH1 is flat there: 5501–5640 m, a 140 m range. The observed depth
@@ -276,11 +298,17 @@ Model ranking:
 - [x] `figures/split_seed0.png`: frozen split with buffer.
 - [x] `figures/data_and_split_overview.png`: labelled cells + frozen tile split (`plot_explainers.py`).
 - [x] `figures/buffer_16km_vs_32km.png`: the same zoom with both buffers (`plot_explainers.py`).
-- [ ] Baseline 1 RMSE vs distance to nearest train cell (bar chart from §7.1).
-- [ ] Input ablation: RMSE per input set, ridge vs LightGBM, with per-seed points.
-- [ ] Random vs block split: paired bars per model. This is the key figure for H4.
-- [ ] GEBCO error split by TID (measured vs not).
-- [ ] Prediction vs truth maps on test tiles for Baseline 1, ridge and LightGBM.
+- [x] `figures/results_main_models.png`: Baseline 1 vs ridge vs LightGBM, per seed, paired.
+- [x] `figures/results_error_vs_distance.png`: RMSE by distance to the nearest train cell, 3 models.
+- [x] `figures/results_ablation.png`: input ablation, per-seed points, with a footnote on the sediment
+  caveat.
+- [x] `figures/results_random_vs_block.png`: key figure for H4.
+- [x] `figures/results_gebco_tid.png`: GEBCO error split by TID.
+- [x] `figures/results_error_maps.png`: true depth + error maps on seed-0 test tiles.
+
+All result figures come from `plot_results.py`. It reads `results/*.json` and
+`results/predictions_seed0_test.npz`, which are written by the experiment scripts. A rerun of all three
+experiments reproduced every per-seed number exactly.
 
 ## 11. Reproduce
 See the end of `results/checkpoint_2026-11-21.md`. Scripts:

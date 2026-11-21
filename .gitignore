@@ -10,4 +10,5 @@ data/grav_error_480m.tif
 data/land_mask_480m.tif
 data/sed_480m.tif
 data/tid_measured_frac_480m.tif
+results/*.npz
 __pycache__/

@@ -21,9 +21,25 @@ Repeated splits: collect one metrics dict per seed and pass the list to summariz
 Run `python -m src.evaluate` to score the GEBCO_2026 reference (needs data/gebco_480m.tif and
 data/tid_measured_frac_480m.tif from download_external.py).
 """
+import json
+from pathlib import Path
+
 import numpy as np
 
 METRICS = ("n", "rmse", "mae", "bias", "within_100m")
+RESULTS = Path(__file__).resolve().parents[1] / "results"
+
+
+def save_runs(name, runs, **extra):
+    """Write per-seed metrics to results/<name>.json, e.g. {model: [metrics seed 0, seed 1, ...]}."""
+    RESULTS.mkdir(exist_ok=True)
+    path = RESULTS / f"{name}.json"
+    path.write_text(json.dumps({"runs": runs, **extra}, indent=1))
+    print("saved", path)
+
+
+def load_runs(name):
+    return json.loads((RESULTS / f"{name}.json").read_text())
 
 
 def metrics(y_true, y_pred):

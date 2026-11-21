@@ -18,7 +18,7 @@ import numpy as np
 
 from src.ablation import GRAVITY, RIDGE_ALPHA
 from src.dataset import FEATURES, load_cells
-from src.evaluate import metrics, print_table, summarize_runs
+from src.evaluate import metrics, print_table, save_runs, summarize_runs
 from src.linear_baseline import fit_predict as linear_fit_predict
 from src.linear_baseline import read
 from src.split import ROLE_TEST, ROLE_TRAIN, ROLE_VAL, SEEDS, load_labels, load_roles, random_roles
@@ -64,6 +64,8 @@ def main():
 
     print(f"\nTEST cells, seeds {SEEDS[0]}-{SEEDS[-1]} (mean +/- std)")
     print_table({f"{m} | {s}": summarize_runs(runs[(s, m)]) for m in MODELS for s in SPLITS})
+    save_runs("split_comparison", {f"{m} | {s}": runs[(s, m)] for m in MODELS for s in SPLITS},
+              seeds=list(SEEDS))
 
     print("\nrandom - block, paired per seed (negative = random split looks better):")
     for m in MODELS:

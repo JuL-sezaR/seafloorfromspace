@@ -21,7 +21,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.dataset import FEATURES, load_cells
-from src.evaluate import metrics, print_table, summarize_runs
+from src.evaluate import RESULTS, metrics, print_table, save_runs, summarize_runs
 from src.linear_baseline import fit_predict as linear_fit_predict
 from src.linear_baseline import read
 from src.split import ROLE_TEST, ROLE_TRAIN, ROLE_VAL, SEEDS, load_labels, load_roles
@@ -80,6 +80,10 @@ def main():
         runs["LightGBM (all features)"].append(metrics(y[te], gbm.predict(X[te])))
 
         if seed == SEEDS[0]:
+            # seed-0 test predictions for the error maps / distance figure (indices into cells_480m.npz)
+            np.savez(RESULTS / "predictions_seed0_test.npz", idx=te,
+                     baseline1=base[row[te], col[te]].astype("float32"),
+                     ridge=ridge.predict(X[te]).astype("float32"), lgbm=gbm.predict(X[te]).astype("float32"))
             print("\nseed 0, VALIDATION cells (all of them)")
             vall = np.flatnonzero(role == ROLE_VAL)
             print_table({"Ridge": metrics(y[vall], ridge.predict(X[vall])),
@@ -95,6 +99,7 @@ def main():
 
     print(f"\nTEST cells, seeds {SEEDS[0]}-{SEEDS[-1]} (mean +/- std)")
     print_table({k: summarize_runs(v) for k, v in runs.items()})
+    save_runs("tabular_models", runs, seeds=list(SEEDS), ridge_alpha=alpha)
 
     def paired(a, b):
         d = np.array([x["rmse"] - z["rmse"] for x, z in zip(runs[a], runs[b])])

@@ -18,7 +18,7 @@ import lightgbm as lgb
 import numpy as np
 
 from src.dataset import load_cells
-from src.evaluate import metrics, print_table, summarize_runs
+from src.evaluate import metrics, print_table, save_runs, summarize_runs
 from src.split import ROLE_TEST, ROLE_TRAIN, ROLE_VAL, SEEDS, load_roles
 from src.tabular_models import LGB_PARAMS, TRAIN_SAMPLE, VAL_SAMPLE, make_ridge, sample
 
@@ -57,6 +57,8 @@ def main():
 
     print(f"\nTEST cells, seeds {SEEDS[0]}-{SEEDS[-1]} (mean +/- std)")
     print_table({f"{s} | {m}": summarize_runs(runs[(s, m)]) for s in SETS for m in ("ridge", "lgbm")})
+    save_runs("ablation", {f"{s} | {m}": runs[(s, m)] for s in SETS for m in ("ridge", "lgbm")},
+              seeds=list(SEEDS), sets=SETS)
 
     def d(a, b):
         x = np.array([p["rmse"] - q["rmse"] for p, q in zip(runs[a], runs[b])])
