@@ -9,8 +9,12 @@ Choices made on VALIDATION cells only:
 Training uses a random subsample of TRAIN_SAMPLE train cells per seed for speed (neighbouring cells are
 nearly identical, so this loses little); evaluation always uses ALL test cells.
 
-    python -m src.tabular_models       # needs data/cells_480m.npz (python -m src.dataset)
+    python -m src.tabular_models            # needs data/cells_480m.npz (python -m src.dataset)
+    python -m src.tabular_models --seed0    # quick check: seed 0 only, compared with results/tabular_models.json
+                                            # (writes nothing)
 """
+import json
+import sys
 import time
 
 import lightgbm as lgb
@@ -53,9 +57,11 @@ def main():
     depth_grid = depth_grid.astype("float64")
     g_bp = read("grav_bp_480m.tif")
 
+    quick = "--seed0" in sys.argv
+    seeds = [SEEDS[0]] if quick else list(SEEDS)
     runs = {"Baseline 1: classical linear": [], "Ridge (all features)": [], "LightGBM (all features)": []}
     alpha = None
-    for seed in SEEDS:
+    for seed in seeds:
         t0 = time.time()
         role_grid = load_roles(seed)
         role = role_grid[row, col]
@@ -79,7 +85,7 @@ def main():
         runs["Ridge (all features)"].append(metrics(y[te], ridge.predict(X[te])))
         runs["LightGBM (all features)"].append(metrics(y[te], gbm.predict(X[te])))
 
-        if seed == SEEDS[0]:
+        if seed == SEEDS[0] and not quick:
             # seed-0 test predictions for the error maps / distance figure (indices into cells_480m.npz)
             np.savez(RESULTS / "predictions_seed0_test.npz", idx=te,
                      baseline1=base[row[te], col[te]].astype("float32"),
@@ -97,6 +103,14 @@ def main():
               + ", ".join(f"{k.split(':')[0].split(' (')[0]} {v[-1]['rmse']:.0f}" for k, v in runs.items())
               + f"  ({time.time() - t0:.0f} s)", flush=True)
 
+    if quick:
+        saved = json.load(open(RESULTS / "tabular_models.json"))["runs"]
+        print("\nseed 0 TEST cells; check against the saved results (results/tabular_models.json):")
+        for k, v in runs.items():
+            ok = abs(v[0]["rmse"] - saved[k][0]["rmse"]) < 0.05
+            print(f"  {k:30s} RMSE {v[0]['rmse']:.1f} m, MAE {v[0]['mae']:.1f} m   saved RMSE "
+                  f"{saved[k][0]['rmse']:.1f} m  -> {'MATCH' if ok else 'DIFFERENT'}")
+        return
     print(f"\nTEST cells, seeds {SEEDS[0]}-{SEEDS[-1]} (mean +/- std)")
     print_table({k: summarize_runs(v) for k, v in runs.items()})
     save_runs("tabular_models", runs, seeds=list(SEEDS), ridge_alpha=alpha)

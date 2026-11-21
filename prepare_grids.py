@@ -7,18 +7,22 @@ What it produces (all GeoTIFFs, same size, same pixels, EPSG:4326):
     validfrac_480m.tif  fraction (0-1) of 40 m multibeam pixels that had data in each cell
     grav_480m.tif       free-air gravity anomaly (mGal), Sandwell & Smith V34
     vgg_480m.tif        vertical gravity gradient (Eotvos), Sandwell & Smith V34
+
+All four are written to data/ (where src.split, src.dataset and download_external.py read them). They are
+committed in git, so this script is only needed to rebuild them from the sources:
+
+    uv run python prepare_grids.py --multibeam <PANGAEA 994084 GeoTIFF> --grav <grav_*.nc> --vgg <curv_*.nc>
 """
+import argparse
+from pathlib import Path
+
 
 import numpy as np
 import rasterio
 import xarray as xr
 from rasterio.transform import Affine
 
-# ---------------------------------------------------------------- settings
-MULTIBEAM_TIF = r"insert path"
-GRAV_NC = r"insert path"
-VGG_NC = r"insert path"
-
+OUT = Path(__file__).resolve().parent / "data"
 FACTOR = 12          # 12 x 40 m source pixels -> ~480 m target cells
 ROWS_PER_CHUNK = 60  # target rows processed at once (60*12 = 720 source rows, ~85 MB)
 # ---------------------------------------------------------------------------
@@ -101,19 +105,26 @@ def resample_netcdf(path, lons, lats):
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--multibeam", required=True, help="PANGAEA 994084 multibeam GeoTIFF (~40 m pixels)")
+    ap.add_argument("--grav", required=True, help="Sandwell & Smith V34 gravity anomaly netCDF (grav_*.nc)")
+    ap.add_argument("--vgg", required=True, help="Sandwell & Smith V34 vertical gravity gradient netCDF (curv_*.nc)")
+    args = ap.parse_args()
+    OUT.mkdir(exist_ok=True)
+
     print("1) Block-averaging multibeam (this takes a few minutes)...")
-    depth, frac, transform = block_average_multibeam(MULTIBEAM_TIF, FACTOR)
-    write_tif("depth_480m.tif", depth, transform)
-    write_tif("validfrac_480m.tif", frac, transform)
+    depth, frac, transform = block_average_multibeam(args.multibeam, FACTOR)
+    write_tif(OUT / "depth_480m.tif", depth, transform)
+    write_tif(OUT / "validfrac_480m.tif", frac, transform)
     print(f"  cells with any data: {np.isfinite(depth).mean():.1%}, "
           f"cells >=50% covered: {(frac >= 0.5).mean():.1%}")
 
     lons, lats = cell_centres(transform, depth.shape)
 
     print("2) Resampling gravity anomaly...")
-    write_tif("grav_480m.tif", resample_netcdf(GRAV_NC, lons, lats), transform)
+    write_tif(OUT / "grav_480m.tif", resample_netcdf(args.grav, lons, lats), transform)
 
     print("3) Resampling vertical gravity gradient...")
-    write_tif("vgg_480m.tif", resample_netcdf(VGG_NC, lons, lats), transform)
+    write_tif(OUT / "vgg_480m.tif", resample_netcdf(args.vgg, lons, lats), transform)
 
     print("\nDone. All four GeoTIFFs share the same grid and can be stacked pixel-by-pixel.")

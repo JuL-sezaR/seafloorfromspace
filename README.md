@@ -31,27 +31,42 @@ Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.14 (uv can install it
 
 ```
 uv sync            # creates .venv from uv.lock (PyTorch with CUDA 12.8 on Windows/Linux)
-uv run pytest      # 51 tests; data-dependent tests are skipped until the data below exist
+uv run pytest      # 52 tests; data-dependent tests are skipped until the data below exist
 ```
 
 ## Data
-Data files are not in git (except the label grids already in `data/`), so build them once.
+Only four grids are in git (`data/depth_480m.tif`, `data/validfrac_480m.tif`, `data/grav_480m.tif`,
+`data/vgg_480m.tif`). They come with `git clone`; a zip of the working folder may not contain them. Everything
+else is built once:
 
-1. **Labels** (`data/depth_480m.tif`, `data/validfrac_480m.tif`): committed. They were made by
-   `prepare_grids.py` from the PANGAEA multibeam compilation (doi:10.1594/PANGAEA.994084). Rebuilding them
-   needs that file and the paths at the top of the script.
+1. **Labels and gravity/VGG grids** (`data/depth_480m.tif`, `data/validfrac_480m.tif`, `data/grav_480m.tif`,
+   `data/vgg_480m.tif`): **already in git**. They were made by `prepare_grids.py` from the PANGAEA
+   multibeam compilation (doi:10.1594/PANGAEA.994084) and Sandwell & Smith V34. To rebuild them:
+   ```
+   uv run python prepare_grids.py --multibeam <multibeam .tif> --grav <grav_*.nc> --vgg <curv_*.nc>
+   ```
+   It writes the four files into `data/`, where every other script reads them.
 2. **GEBCO_2026 + TID subset** (manual, the GEBCO bulk server may be unreachable):
    - go to <https://download.gebco.net>;
    - enter North 36, South 7, West −32, East −7;
    - choose the layers *Bathymetry* + *Type identifier grid (TID)*, format *GeoTIFF*;
    - submit the basket and unzip the two `.tif` files into `data/raw/gebco/`.
-3. **Everything else**, downloaded, cropped and regridded automatically (~1.7 GB download, about 30 min):
+3. **Everything else**, downloaded into `data/raw/`, cropped and put on the 480 m grid of `data/depth_480m.tif`
+   (~1.7 GB download, about 30 min; `--regrid` skips the download if `data/raw/` is already filled):
    ```
-   uv run python download_external.py   # Sandwell & Smith V34 gravity/VGG/error, crustal age, GlobSed,
-                                        # land mask, distance to coast, GEBCO on the 480 m grid
+   uv run python download_external.py   # gravity error, crustal age, GlobSed, GEBCO, land mask,
+                                        # TID share, distance to coast -> data/*_480m.tif
    uv run python -m src.features        # band-pass gravity  -> data/grav_bp_480m.tif
    uv run python -m src.dataset         # per-cell feature table -> data/cells_480m.npz
+   uv run python -m src.terrain         # terrain classes (H3 analyses only) -> data/terrain_480m.npz
    ```
+
+**Quick check after the data steps** (seed 0 only, a few minutes, writes nothing):
+```
+uv run python -m src.tabular_models --seed0
+```
+It prints the seed-0 test RMSE of the classical method, ridge and LightGBM and compares each with
+`results/tabular_models.json` (expected: 913, 342 and 365 m, all "MATCH").
 
 ## Data contract
 `uv run python -m src.dataset` writes `data/cells_480m.npz` (about 0.3 GB, not committed): one row per
@@ -88,28 +103,55 @@ labelled cell, about 2.98 million cells. Every array has the same length. Read i
 - **Never rewrite these files after seeing results** (`build_tiles` refuses to overwrite them).
 
 ## Reproduce the results
-Run in this order. Each step prints its tables and writes `results/*.json`:
+Every script prints its tables and writes `results/<name>.json`. `docs/experiment_log.md` (E1–E29) says
+which experiment each one is; `docs/report_notes.md` has the full tables.
 
-```
-uv run python -m src.evaluate            # GEBCO reference by TID
-uv run python -m src.linear_baseline     # Baseline 1 (classical method)
-uv run python -m src.tabular_models      # ridge + LightGBM vs Baseline 1
-uv run python -m src.ablation            # input ablation
-uv run python -m src.split_comparison    # random vs block split
-uv run python -m src.cnn                 # U-Net direct + residual (GPU recommended)
-uv run python -m src.cnn --geology       # residual U-Net + geology channels
-uv run python -m src.cnn --geology --no-sediment
-uv run python -m src.split --confirm     # only if splits/tiles_confirm.csv is missing
-uv run python -m src.confirm             # all main models on fresh seeds 5-9
-uv run python plot_explainers.py         # split figures
-uv run python plot_results.py            # result figures -> figures/results_*.png
-```
+**Main results** (run in this order):
 
-Optional analyses: `uv run python -m experiments.baseline_diagnostics` and
-`uv run python -m experiments.tile_size`.
+| command | produces | log |
+|---|---|---|
+| `uv run python -m src.evaluate` | GEBCO vs our labels, by TID | E1 |
+| `uv run python -m src.linear_baseline` | classical method on seed 0 (trend variants) | E2–E3 |
+| `uv run python -m src.tabular_models` | classical vs ridge vs LightGBM, seeds 0–4 (`tabular_models.json`) | E5 |
+| `uv run python -m src.ablation` | input ablation (`ablation.json`) | E6 |
+| `uv run python -m src.split_comparison` | random vs block split (`split_comparison.json`) | E7 |
+| `uv run python -m src.cnn` | U-Net direct + residual (`cnn.json`; GPU) | E9 |
+| `uv run python -m src.cnn --geology` | residual U-Net + geology channels (`cnn_geology.json`) | E10 |
+| `uv run python -m src.cnn --geology --no-sediment` | same without sediment (`cnn_geology_nosed.json`) | E12 |
+| `uv run python -m src.confirm` | all main models on seeds 5–9 (`confirm.json`) | E13 |
+| `uv run python -m src.h3` | VGG gain by terrain class (`h3.json`; needs `src.terrain`) | E14 |
+| `uv run python -m src.cnn --geology --patch 128` | patch 128 vs 64 (`cnn_geology_patch128.json`) | E15 |
+| `uv run python -m src.error_analysis` | error by depth, sediment, gravity error (`error_analysis.json`) | E16 |
+| `uv run python -m src.resolution` | resolution floor (`resolution.json`) | E17 |
 
-Each script takes a few minutes on a 16-thread CPU + RTX 3060. All seeds are fixed; re-runs reproduce the
-saved numbers exactly.
+**Follow-up experiments** (`experiments/`):
+
+| command | produces | log |
+|---|---|---|
+| `uv run python -m experiments.baseline_diagnostics` | classical method: error vs distance, oracle trend | E2 |
+| `uv run python -m experiments.tile_size` | tile-size sensitivity (prints only) | E4 |
+| `uv run python -m experiments.leave_region_out` | leave a latitude band out (`leave_region_out.json`) | E18 |
+| `uv run python -m experiments.location_features` | location features (`location_features.json`) | E19 |
+| `uv run python -m experiments.aegean_prepare` then `experiments.aegean_transfer` | Aegean transfer (`aegean_transfer.json`; needs EMODnet + GEBCO subsets, see the script) | E20 |
+| `uv run python -m experiments.geology_only` | geology only vs all inputs (`geology_only.json`) | E21 |
+| `uv run python -m experiments.buffer_sensitivity` | 16 vs 32 km buffer (`buffer_sensitivity.json`) | E22 |
+| `uv run python -m experiments.vgg_relief` | VGG and seamount relief (`vgg_relief.json`) | E23 |
+| `uv run python -m experiments.spline_baseline` | spline vs linear classical method (`spline_baseline.json`) | E24 |
+| `uv run python -m experiments.context_vs_pointwise` | ridge + 1×1 MLP vs ridge + U-Net (`context_vs_pointwise.json`; GPU) | E25 |
+| `uv run python -m experiments.aegean_age` | Aegean: age information (`aegean_age.json`) | E26 |
+| `uv run python -m experiments.feature_census` | seamount shape census (`feature_census.json`) | E27 |
+| `uv run python -m experiments.seed8_vgg` | seed-8 VGG inspection (`seed8_vgg.json`) | E28 |
+| `uv run python -m experiments.tile_level` | tile-level comparison (`tile_level.json`; after E25) | E29 |
+
+Figures: `uv run python plot_explainers.py` (split figures) and `uv run python plot_results.py`
+(`figures/results_*.png`); the follow-up scripts draw their own figures.
+
+Split tables: `splits/tiles.csv` (seeds 0–4), `splits/tiles_confirm.csv` (5–9) and `splits/tiles_holdout.csv`
+(10–14, unseen; see `docs/holdout_protocol.md`) are in git. `uv run python -m src.split --confirm` /
+`--holdout` rebuild them only if missing.
+
+All seeds are fixed. Re-runs on our machine (16-thread CPU + RTX 3060) reproduce the saved numbers exactly;
+on other hardware, GPU results may differ slightly.
 
 ## Repository layout
 | path | content |
@@ -121,7 +163,9 @@ saved numbers exactly.
 | `src/tabular_models.py`, `src/ablation.py` | ridge, LightGBM, input ablation |
 | `src/cnn.py` | U-Net (direct / residual / geology channels) |
 | `src/split_comparison.py`, `src/confirm.py` | random vs block split, confirmation on seeds 5–9 |
-| `download_external.py`, `prepare_grids.py` | data download / label gridding |
+| `download_external.py`, `prepare_grids.py` | data download / label gridding (both write to `data/`) |
+| `experiments/` | follow-up experiments E2, E4, E18–E29 |
+| `docs/experiment_log.md`, `docs/holdout_protocol.md` | expectation vs result per experiment; holdout plan |
 | `results/` | per-seed metrics (`*.json`), seed-0 test predictions, checkpoint notes |
 | `figures/` | report figures |
 | `tests/` | split rules, leakage tests, U-Net plumbing |
@@ -129,4 +173,7 @@ saved numbers exactly.
 ## Rules we follow
 - Model choices use **validation** tiles only. Test tiles are for final numbers.
 - Never used as inputs: latitude/longitude, GEBCO, or any surface derived from labels.
-- Models are compared per seed (paired). "Better" means better in every seed, by more than the spread.
+- Models are compared per seed (paired). Verdicts are the project's own rules, fixed before each test:
+  **confirmed** = better in every seed; **supported** = better in all but one of 5 seeds (≥ 8 of 10) and the
+  mean paired gain larger than the standard deviation of the paired differences; otherwise **not
+  confirmed**.
