@@ -66,7 +66,7 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 
 ## 9–18 Dec: ablations and analysis
 - [x] M: Input ablation (tabular): gravity → + VGG → + distance to coast → + sediment → + age (`src/ablation.py`). CNN: with / without geology, with / without sediment.
-- [ ] [GPU] Patch size ablation: 64 vs 128
+- [x] M: [GPU] Patch size ablation: 64 vs 128 (plan committed first). **Not confirmed**: 128 better in only 5/10 seeds; mean 301 vs 298 m (report notes 7.13)
 - [x] M: Tabular (gradient boosting) vs CNN comparison (geology U-Net beats LightGBM 9/10 seeds; vs ridge only 6/10)
 - [x] M: Repeat main results over tile assignments: seeds 0–4 + confirmation seeds 5–9, paired comparisons
 - [x] M: Error analysis by terrain (seamount / slope / plain) using slope + roughness from true depth (H3): classes and plan committed first (`src/terrain.py`, `src/h3.py`). **H3 not confirmed**: VGG gain is larger on seamounts than on the plain in 8/10 seeds, but within the noise (report notes 7.11–7.12)

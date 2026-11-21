@@ -616,6 +616,23 @@ twice as far.
 - **supported:** better in ≥ 8/10 AND mean improvement > std of the paired differences;
 - **not confirmed:** anything else.
 
+### 7.13b Patch size RESULTS (`results/cnn_geology_patch128.json`)
+
+U-Net residual + geology channels, test RMSE per seed 0–9:
+
+| patch | per seed (m) | mean ± std |
+|---|---|---|
+| 64 | 274 277 300 320 254 274 319 280 344 336 | 297.8 ± 30.2 |
+| 128 | 306 304 267 374 276 244 300 256 334 352 | 301.4 ± 42.3 |
+| 128 − 64 | +32 +27 −34 +55 +22 −30 −18 −24 −10 +16 | mean +3.6, std 30.6 |
+
+- **P1 NOT CONFIRMED:** patch 128 is better in only 5/10 seeds, and the mean is slightly worse.
+- Seeing twice as far does not help. The large-scale part is already carried by the ridge base and the
+  geology channels, and the extra context adds no transferable signal.
+- Training on 128 patches stopped after 7–20 epochs (64: 2–18), with a similar validation-train gap.
+- Ridge on the same seeds: 328 ± 63. Patch-128 U-Net vs ridge: −27 m, better in 7/10. This matches the
+  patch-64 picture: comparable to ridge, slightly ahead on average, not reliably better.
+
 ### 7.14 Where the models fail: error by depth, sediment and gravity error (descriptive)
 Source: `python -m src.error_analysis`, `results/error_analysis.json`, `figures/results_error_by_bins.png`.
 Models: Baseline 1, ridge and LightGBM on seed 0; ridge on seeds 0–9 (mean ± std) as a robustness check.
