@@ -837,9 +837,8 @@ otherwise not confirmed):
 - **Transfer ridge and U-Net keep NW Africa's depth level** (bias ≈ −1.4 to −1.8 km).
 - **Transfer ridge and U-Net are weak, not useless:** on average better than the uninformed NW Africa
   constant (3/5 and 2/5 seeds), never better than the Aegean-mean constant (0/5).
-- **Transfer LightGBM (all): the missing-age pattern is a strong candidate explanation** (missing age means
-  margin, and margin means shallow), not a demonstrated one: between the 731 m and 1377 m LightGBM runs
-  both age and sediment change, and no run isolates age. The gravity + VGG + coast LightGBM beats the
+- **Transfer LightGBM (all): the missing-age pattern explains most, not all, of its skill** (E26, §7.22):
+  no age 1396 m, flag only 940 m, age + flag 731 m. The gravity + VGG + coast LightGBM beats the
   uninformed constant in 5/5, so a zero gravity contribution is not shown either.
 - **Details needed to read the transfer numbers:**
   - transfer and in-region models are scored on the same Aegean test cells of each seed; transfer models
@@ -965,6 +964,31 @@ to be large-scale. K3 open.
   available without spatial context.
 - Otherwise → inconclusive; reported as such.
 
+
+### 7.21 RESULTS (`results/context_vs_pointwise.json`, seeds 0–9, follow-up on examined seeds)
+| model | parameters | RMSE | MAE | bias | ±100 m |
+|---|---|---|---|---|---|
+| ridge | — | 328.0 ± 63.4 | 248 | −4 | 27% |
+| ridge + pointwise MLP (1×1) | 34,945 | **286.3 ± 50.1** | 217 | −19 | 31% |
+| ridge + residual U-Net | 1,929,569 | 297.8 ± 30.2 | 228 | −27 | 29% |
+
+| class (test cells, 10 seeds) | ridge | pointwise | U-Net |
+|---|---|---|---|
+| seamount/ridge (133,597) | 539 | 399 | 399 |
+| abyssal plain (1,467,007) | 245 | 227 | 243 |
+
+- **K1** U-Net < pointwise: **not confirmed** (U-Net better in 2/10; mean RMSE(pointwise) − RMSE(U-Net)
+  = −11.5 m).
+- **K2** pointwise < ridge: **not confirmed** (+41.8 m, 7/10).
+- **K3** context gain seamount > plain: **not confirmed** (D > 0 in 6/10, mean 0.09 < std 0.25).
+- Pointwise share of the U-Net's gain over ridge: 41.8 / 30.2 = 1.38.
+- The U-Net rerun reproduced the earlier per-seed numbers exactly.
+- **Reading by the rule fixed in advance:** the U-Net's (unconfirmed) gain over ridge is available without
+  spatial context. This answers the proposal's "is spatial context worth the extra complexity" question
+  for this setup: a 55× smaller per-cell correction does as well or better on average. Neither correction
+  beats ridge consistently (U-Net 6/10 in E13; pointwise 7/10 here).
+- Scope: one pointwise architecture (3 × 128) and one U-Net, seeds 0–9 already examined.
+
 ### 7.22 E26 Aegean: is the transfer LightGBM's skill the missing-age pattern? PLAN (committed before running)
 **Why:** in E20 the 731 m and 1377 m transfer LightGBM runs differ in both age and sediment, so the
 missing-age explanation was a candidate only.
@@ -986,6 +1010,23 @@ prediction on Aegean cells with and without age.
 **Expectation (written before running):** flag only ≈ age + flag, both clearly better than no age, i.e.
 the explanation is supported.
 
+
+### 7.22 RESULTS (`results/aegean_age.json`)
+| age information | NW Africa test (seed 0) | Aegean RMSE (seeds 0–4) | bias |
+|---|---|---|---|
+| no age | 413 | 1396 ± 507 | −961 |
+| flag only | 414 | 940 ± 104 | −584 |
+| age + flag (= E20, reproduced) | 365 | 731 ± 137 | −335 |
+
+- **A6** flag only < no age: +455 m, 4/5 → **supported**.
+- Age values add 210 m beyond the flag (> 100 m) → by the rule fixed in advance the missing-age
+  explanation is **not supported** in its strict form. The flag covers 68% of the gap between "no age"
+  and "age + flag".
+- **Wording for the report:** "The 'age missing' pattern explains most, but not all, of the transfer
+  LightGBM's skill in the Aegean (940 m with the flag only vs 731 m with age, 1396 m without age)."
+- Candidate reading (not tested): the remaining 210 m comes from how the NW Africa model is built with age
+  values (NW Africa test 365 vs 414 m), since 93.5% of Aegean cells have no age.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
@@ -996,6 +1037,9 @@ the explanation is supported.
 | H4 | random split overestimates | **Strongly supported** | geographic RMSE was 2.3–6.5× the random-split RMSE for all models except ridge; ranking flips |
 
 **CNN (proposal's "tabular vs CNN" ablation):**
+- **E25 (§7.21): spatial context is not what makes the difference.** A per-cell (1×1) correction on top of
+  ridge, with the same channels and training, reaches 286 m vs the U-Net's 298 m (U-Net better in 2/10;
+  K1 not confirmed); neither beats ridge consistently.
 - Spatial context alone (gravity + VGG patches) is not enough: U-Net direct 887 m ≈ LightGBM 904 m with
   the same inputs.
 - Spatial context *plus* geology on top of ridge gives the lowest mean error:

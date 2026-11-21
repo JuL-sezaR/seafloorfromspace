@@ -85,13 +85,16 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 - [ ] [GPU] Self-supervised gravity embeddings (masked autoencoder on all gravity patches) → linear probe + CNN init
 - [x] M: ~~SatCLIP~~ location-feature ablation (does it help or just memorise?): SatCLIP is too coarse for our region, so we used our own sin/cos location features at 3 scales (`experiments/location_features.py`). Location helps only by interpolating from neighbours (ridge −64 m random split vs +5.5 m block split) and makes LightGBM unstable on unsurveyed tiles (experiment log E19)
 - [x] M: Coarser target test to measure the resolution floor (`src/resolution.py`): ridge error stays 307 m with truth and prediction averaged over 15 km blocks (328 m at 480 m); true detail < 15 km is ~60 m RMS (a data property, not a share of the error) (report notes 7.15)
-- [x] M: Second region (EMODnet, Aegean) transfer test (`experiments/aegean_prepare.py`, `experiments/aegean_transfer.py`; plan committed first). Transfer is weak for ridge / U-Net (~1.9–2.1 km RMSE, too deep; better than the uninformed constant in only 3/5 and 2/5 seeds); transfer LightGBM 731 m, with the missing-age pattern as a candidate explanation (not isolated); in-region models 440–620 m (experiment log E20)
+- [x] M: Second region (EMODnet, Aegean) transfer test (`experiments/aegean_prepare.py`, `experiments/aegean_transfer.py`; plan committed first). Transfer is weak for ridge / U-Net (~1.9–2.1 km RMSE, too deep; better than the uninformed constant in only 3/5 and 2/5 seeds); transfer LightGBM 731 m, mostly but not entirely via the missing-age pattern (E26); in-region models 440–620 m (experiment log E20)
 - [x] M: Checks from an external review, each pre-registered (report notes 7.19–7.20, experiment log E21–E24):
   - geology only (`experiments/geology_only.py`): gravity + VGG add 307 m (ridge) / 243 m (LightGBM), 10/10
   - buffer 16 vs 32 km (`experiments/buffer_sensitivity.py`): ridge +2.4%, LightGBM +8.4%; ranking unchanged
   - VGG and seamount heights (`experiments/vgg_relief.py`): VGG helps LightGBM relief by 5 m (9/10, supported), hurts ridge; all models flatten seamounts
   - spline Baseline 1 (`experiments/spline_baseline.py`): −34.5 m vs linear, 10/10 (H2 confirmed in a controlled form)
   - citations of the review checked against the papers (report notes §12)
+- [x] M: Further checks from a fourth review (plans committed first, `c446f47`; experiment log E25–E26):
+  - spatial context vs pointwise correction (`experiments/context_vs_pointwise.py`): ridge + 1×1 MLP 286 m vs ridge + U-Net 298 m vs ridge 328 m (seeds 0–9); U-Net better than the 1×1 model in only 2/10 → not confirmed
+  - Aegean age (`experiments/aegean_age.py`): no age 1396 m, flag only 940 m, age + flag 731 m → the missing-age flag explains most, not all, of the transfer skill
 
 ## 19–22 Dec: presentation
 - [ ] Slides: problem, data, method, main results, strengths and weaknesses

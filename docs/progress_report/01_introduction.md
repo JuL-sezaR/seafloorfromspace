@@ -98,6 +98,9 @@ By MAE the U-Net beats ridge in 3/5 seeds in both groups, as by RMSE.
    but it beat ridge in only 3 of 5 seeds both during development and on the fresh assignments, and its
    mean gain shrank from 46 m to 14 m once the design was fixed. We do not claim the two are equivalent:
    that would need an equivalence margin defined in advance.
+   A follow-up on seeds 0–9 separated the two things the U-Net adds: a per-cell (1×1) correction with the
+   same inputs and training reached 286 m against the U-Net's 298 m (U-Net better in 2/10 seeds), so
+   spatial context did not add to a nonlinear per-cell correction here.
 5. **The VGG gain is slightly larger on locally elevated cells, but H3 is not confirmed.** For LightGBM,
    adding the VGG lowered RMSE by 3.8% on cells at least 100 m above their surroundings (topographic
    position index ≥ 100 m, our "seamount/ridge" class) and by 2.7% on the abyssal plain. The direction

@@ -19,7 +19,7 @@ so; those are often the most useful findings.
 | location features (E19) | `3d0b6af` |
 | Aegean transfer (E20) | `6ed0bb6` |
 | external-review checks (E21–E24) | `f8efd8a` |
-| context vs pointwise (E25), Aegean age (E26) | this plan commit (see git log) |
+| context vs pointwise (E25), Aegean age (E26) | `c446f47` |
 
 **Stage of each experiment.** E1–E12 were developed on seeds 0–4. E13 was the first use of seeds 5–9. E14,
 E15 and E21–E24 are follow-ups on seeds 0–9, which had already been looked at; their plans were committed
@@ -424,8 +424,10 @@ Aegean information; Aegean train mean: uses Aegean labels):
      −3860 m where age is known).
    - LightGBM learned "age missing → shallow". In the Aegean, 93.5% of cells lack age, so it predicts
      margin-like depths, close to the Aegean median of −1225 m.
-   - Not shown: between LightGBM (all, 731 m) and LightGBM (grav + VGG + coast, 1377 m) both age AND
-     sediment change, and no run isolates age. Gravity is not shown to contribute nothing: the
+   - Between LightGBM (all, 731 m) and LightGBM (grav + VGG + coast, 1377 m) both age AND sediment
+     change. **E26 isolates age:** without age 1396 m, with only an "age missing" flag 940 m, with age
+     731 m. The flag explains most, but not all, of the gain (the pre-registered rule says "not
+     supported" for the flag-only explanation). Gravity is not shown to contribute nothing: the
      gravity + VGG + coast LightGBM beats the uninformed constant in 5/5 seeds.
 3. **With local labels, everything works again:** LightGBM 440, U-Net 468, ridge 520, Baseline 1 618 m. The
    in-region ranking resembles NW Africa's.
@@ -475,14 +477,54 @@ Follow-up experiments on seeds 0–9, which had already been examined: not a fre
   (K1) not confirmed. K3 (context helps more on seamounts) open.
 - **Design:** ridge + 1×1 MLP (34,945 parameters) vs ridge + residual U-Net (1,929,569), same channels,
   target, patches, loss and early stopping; seeds 0–9 (follow-up on examined seeds).
-- **Result:** *(pending)*
+- **Result** (`results/context_vs_pointwise.json`, seeds 0–9):
+
+  | model | parameters | RMSE | MAE | bias | ±100 m |
+  |---|---|---|---|---|---|
+  | ridge | — | 328.0 ± 63.4 | 248 | −4 | 27% |
+  | ridge + pointwise MLP (1×1) | 34,945 | **286.3 ± 50.1** | 217 | −19 | 31% |
+  | ridge + residual U-Net | 1,929,569 | 297.8 ± 30.2 | 228 | −27 | 29% |
+
+  - Per seed, RMSE(pointwise) − RMSE(U-Net): −36 −27 −32 +5 −3 −40 −6 −4 +50 −23 (U-Net better in 2/10).
+  - **K1** U-Net < pointwise: **not confirmed** (−11.5 m on average, i.e. the pointwise model is lower).
+  - **K2** pointwise < ridge: +41.8 m, better in 7/10: **not confirmed**.
+  - **K3** context gain larger on seamounts than on the plain: D > 0 in 6/10, mean 0.09 < std 0.25:
+    **not confirmed**. On seamount/ridge cells both corrections are equal (399 vs 399 m, ridge 539 m);
+    on the plain the pointwise model is lower (227 vs 243 m, ridge 245 m).
+  - Mean gain over ridge: pointwise 41.8 m, U-Net 30.2 m (share 1.38).
+  - The U-Net rerun reproduced the earlier per-seed numbers exactly (difference 0 m in all 10 seeds).
+- **Verdict by the rule fixed in advance:** K1 not confirmed and share ≥ 0.5 → the U-Net's (unconfirmed)
+  gain over ridge is available without spatial context. In these runs the pointwise correction is as good
+  or better on average, with a larger seed spread (± 50 vs ± 30 m) and 7/10 wins over ridge.
+- **Matches the expectation** (share ≥ 0.5, K1 not confirmed); the share above 1 was not expected.
 
 ## E26. Aegean: the missing-age pattern (plan committed first, `docs/report_notes.md` §7.22)
 - **Question:** is the transfer LightGBM's 731 m in the Aegean due to the "age missing" pattern?
 - **Expectation:** flag only ≈ age + flag, both clearly better than no age.
 - **Design:** NW Africa seed-0 LightGBM with (a) no age, (b) only an "age missing" flag, (c) age as is;
   same Aegean test cells, seeds 0–4.
-- **Result:** *(pending)*
+- **Result** (`results/aegean_age.json`; transfer LightGBM trained on NW Africa seed 0, Aegean seeds 0–4):
+
+  | age information | NW Africa test (seed 0) | Aegean RMSE | Aegean bias | per seed |
+  |---|---|---|---|---|
+  | no age | 413 | 1396 ± 507 | −961 | 1781 838 844 1738 1777 |
+  | flag only | 414 | 940 ± 104 | −584 | 992 787 954 1063 906 |
+  | age + flag (= E20) | 365 | **731 ± 137** | −335 | 645 788 888 793 540 |
+
+  - Setup check: "age + flag" reproduces E20's 731 m.
+  - **A6** flag only < no age: +455 m, 4/5 (seed 2: −111) → **supported**.
+  - Age values beyond the flag: RMSE(flag only) − RMSE(age + flag) = +210 m (per seed +347 −1 +67 +271
+    +366), more than the 100 m allowed by the plan.
+  - **Rule fixed in advance → the missing-age explanation is NOT supported** in its strict form ("the
+    flag alone explains the skill"). The flag accounts for 455 m of the 665 m gap between "no age" and
+    "age + flag" (68%); the remaining 210 m comes with the age values.
+  - Mean prediction on Aegean cells where age is missing: −2552 (no age), −2021 (flag only), −1666 m
+    (age + flag); Aegean median depth −1225 m.
+- **Note, not tested:** 93.5% of Aegean cells have no age, so the extra 210 m probably comes from how the
+  NW Africa model is built when it can use age values (its NW Africa test RMSE is 365 vs 414 m), not from
+  Aegean age values. This is a candidate reading only.
+- **Expectation was partly wrong:** the flag helps a lot (as expected), but it does not match the full
+  model.
 
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any
