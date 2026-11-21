@@ -19,8 +19,9 @@ Conventions used below:
   - Global products (GEBCO) already contain our surveys (69% of labelled cells).
 - We now have evidence for the proposal's third motivation bullet ("easy to evaluate on data the product
   has already seen"); see sections 3 and 6.
-- **Second headline: on unsurveyed tiles, ML with large-scale geology beats the classical method, and the
-  best model combines a tabular model with a CNN.**
+- **Second headline: on unsurveyed tiles, ML with large-scale geology beats the classical method.** This
+  is confirmed on fresh splits (§7.10). The ridge + residual U-Net has the lowest mean error, but its
+  advantage over ridge alone did **not** replicate on fresh splits; report them as comparable.
 
   | pipeline | test RMSE |
   |---|---|
@@ -483,6 +484,44 @@ is tuned on these seeds.
 
 The verdicts are reported as they come out, including failures.
 
+### 7.10 Confirmation RESULTS (seeds 5–9, `results/confirm.json`)
+
+| model | test RMSE, seeds 5–9 | all 10 seeds |
+|---|---|---|
+| Baseline 1 | 695 ± 117 | 674 ± 140 |
+| Ridge (all) | 325 ± 57 | 328 ± 63 |
+| LightGBM (all) | 377 ± 50 | 370 ± 41 |
+| U-Net residual + geology | **311 ± 32** | **298 ± 30** |
+| Ridge (no sediment) | 477 ± 30 | 469 ± 90 |
+| U-Net residual + geology (no sediment) | 439 ± 107 | 418 ± 81 |
+
+Pre-registered verdicts on seeds 5–9 (paired; negative = first model better). The last column pools all
+10 seeds and is descriptive only, not part of the plan.
+
+| claim | mean | per seed 5–9 | verdict | all 10 seeds |
+|---|---|---|---|---|
+| C1 Ridge (all) < Baseline 1 | −370 | −540 −257 −476 −151 −426 | **CONFIRMED** | better in 10/10, −346 |
+| C2 U-Net + geology < Ridge (all) | −14 | +41 −39 −59 −39 +25 | **NOT CONFIRMED** | 6/10, −30 |
+| C3 U-Net + geology < LightGBM (all) | −66 | −75 +4 −114 −103 −42 | **SUPPORTED** | 9/10, −72 |
+| C4 U-Net (no sed.) < Ridge (no sed.) | −37 | −90 −22 −153 +49 +29 | **NOT CONFIRMED** | 7/10, −52 |
+| C5 U-Net (no sed.) < Baseline 1 | −256 | −430 −168 −495 +27 −211 | **SUPPORTED** | 9/10, −257 |
+| C6 Ridge (all) < LightGBM (all) | −52 | −116 +43 −55 −64 −67 | **NOT CONFIRMED** (4/5, but mean < std) | 8/10, −42 |
+
+**What this changes:**
+- **Robust (replicated on fresh splits):**
+  - ML with geological covariates beats the classical method (C1, and C5 without sediment).
+  - The geology U-Net beats LightGBM (C3).
+- **Not robust: the U-Net's gain over ridge** (C2, C4).
+  - It looked like −46 m on seeds 0–4. On fresh splits it shrinks to −14 m with 3/5 wins; pooled it is
+    6/10.
+  - The U-Net has the lowest mean RMSE and the smallest seed spread, but **we cannot claim it is better
+    than ridge**. Report them as comparable, with the U-Net slightly ahead on average.
+  - This is the forking-paths effect the confirmation was meant to catch.
+- **Sediment-free U-Net is less stable on fresh splits** (439 ± 107). In seed 8 it is even worse than
+  Baseline 1 (560 vs 533 m).
+- Ridge vs LightGBM with all inputs (H2): ridge is better on average (8/10 seeds pooled), but the
+  pre-registered rule is not met on seeds 5–9.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
@@ -495,9 +534,11 @@ The verdicts are reported as they come out, including failures.
 **CNN (proposal's "tabular vs CNN" ablation):**
 - Spatial context alone (gravity + VGG patches) is not enough: U-Net direct 887 m ≈ LightGBM 904 m with
   the same inputs.
-- Spatial context *plus* geology on top of ridge is the best pipeline:
-  - with sediment: 285 m, better than LightGBM in 5/5 seeds and than ridge in 3/5;
-  - without sediment: 396 m, better than ridge in 4/5.
+- Spatial context *plus* geology on top of ridge gives the lowest mean error:
+  - with sediment: 285 m on seeds 0–4, 298 ± 30 m over all 10 seeds;
+  - it beats LightGBM (confirmed-level: 9/10 seeds);
+  - its gain over ridge did **not** replicate on fresh seeds 5–9 (C2 not confirmed; 6/10 pooled), with or
+    without sediment.
 - **[DISCLOSE]** The geology U-Net was designed after earlier test results; the sediment-free version was
   fixed before its own results.
 
