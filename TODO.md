@@ -22,8 +22,8 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 - [ ] Land mask: GEBCO elevation > 0 or a coastline file, on the 480 m grid
 - [ ] Download GEBCO_2026 + TID grid for 9–34°N, 30–9°W, resample to the 480 m grid
 - [ ] Check what fraction of our labelled cells GEBCO's TID marks as "measured" (leakage size, goes in the report)
-- [ ] Build the 2°×2° tile split: assign tiles 70/15/15, add a buffer zone, save `tile_id` per cell
-- [ ] **Freeze the split** (commit it, note the commit hash in Decisions below)
+- [x] M: Build the 2°×2° tile split: assign tiles 70/15/15, add a buffer zone, save `tile_id` per cell (`src/split.py`, `splits/tiles.csv`)
+- [x] M: **Freeze the split** (commit it, note the commit hash in Decisions below)
 - [ ] Repo structure: `data/`, `src/`, `figures/`, `notebooks/`, `results/`
 - [ ] README: what the project is, how to run with `uv sync` / `uv run`
 - [ ] Shared evaluation function: RMSE, MAE, bias, % within ±100 m (every model uses this one)
@@ -99,7 +99,7 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 ## Decisions (write down why)
 - Target resolution: ~480 m (12 × 40 m multibeam pixels)
 - Label threshold: cells with ≥ 50% multibeam coverage (~3.0 M cells)
-- Split: 2°×2° tiles, 70/15/15, buffer zone. Frozen at commit: `______`
+- Split: 2°×2° tiles, 70/15/15 of labelled cells (±1%), val/test depth-balanced to train, 16 km buffer around validation + test tiles (≈ satellite gravity resolution), seeds 0–4 with seed 0 as the main split. Frozen at commit: `2617c05`
 - Patch size: 64×64 cells (~31 km)
 - Inputs never used: lat/lon, raw GEBCO (leakage)
 - ...
