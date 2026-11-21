@@ -71,7 +71,8 @@ Conventions used below:
     with 3× the shallow share.
 - **Buffer:** 16 km, around validation AND test tiles.
   - Why 16 km: about the resolution of satellite gravity (10–15 km). Costs 7–10% of train cells.
-  - 32 km would cost ~19%.
+  - 32 km would cost 15% on the frozen seed 0 (19% on an earlier pilot assignment); see
+    `figures/buffer_16km_vs_32km.png`.
   - The validation buffer is our addition beyond the original proposal; the reason is that model
     selection should not leak either.
   - Check: the minimum distance of any kept train cell to a validation/test tile is 16.0 km.
@@ -273,9 +274,8 @@ Model ranking:
 
 ## 10. Figures to make
 - [x] `figures/split_seed0.png`: frozen split with buffer.
-- [ ] Explanation figure: labelled cells + tile assignment. A draft exists in the session folder
-  (`split_aciklama.png`); redo in English.
-- [ ] 16 km vs 32 km buffer comparison. Drafts exist (`split_buffer_16km.png`, `split_buffer_32km.png`).
+- [x] `figures/data_and_split_overview.png`: labelled cells + frozen tile split (`plot_explainers.py`).
+- [x] `figures/buffer_16km_vs_32km.png`: the same zoom with both buffers (`plot_explainers.py`).
 - [ ] Baseline 1 RMSE vs distance to nearest train cell (bar chart from §7.1).
 - [ ] Input ablation: RMSE per input set, ridge vs LightGBM, with per-seed points.
 - [ ] Random vs block split: paired bars per model. This is the key figure for H4.
