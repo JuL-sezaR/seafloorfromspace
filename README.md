@@ -11,6 +11,7 @@ never as an input.
 - Proposal: [`docs/proposal.md`](docs/proposal.md)
 - Results so far, ordered by report section: [`docs/report_notes.md`](docs/report_notes.md)
 - Task list and decisions: [`TODO.md`](TODO.md)
+- Progress report section drafts (due 8 Dec): [`docs/progress_report/`](docs/progress_report/)
 
 ## Main results so far
 Test RMSE on held-out 2°×2° tiles, mean ± std over 10 tile assignments (details: `docs/report_notes.md`):
