@@ -69,9 +69,9 @@ contain labels, with very uneven counts (106 to 127,000 labelled cells per tile)
   not of the tiles, fall into each set (±1%). Validation and test must resemble train in depth: mean
   depth within 150 m and the share shallower than 1000 m within 2 percentage points. Without that
   constraint a pilot draw gave a test set 500 m shallower than train, with three times the shallow share.
-  This choice also limits what the scores mean: they describe held-out blocks whose depth distribution
-  resembles the training data. How well the models transfer to clearly shallower areas or another margin
-  is a separate question.
+  This choice also limits what the scores mean: the main evaluation measures depth-balanced geographic
+  assignments within NW Africa. Wider spatial separation (whole latitude bands held out) and transfer to
+  another region (the Aegean) are evaluated separately (Section 5).
 - **Buffer.** Training cells within **16 km** of a validation or test tile are dropped. This is about the
   resolution of satellite gravity (10–15 km) and costs 7–10% of the training cells; 32 km would cost 15%
   on seed 0. The validation buffer goes beyond our original proposal, so that model selection does not

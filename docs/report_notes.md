@@ -14,7 +14,7 @@ Conventions used below:
 
 ## 1. Introduction / motivation: points to make
 - The headline story: **how you evaluate decides what you conclude.**
-  - A random split makes the best model look 6.5× better than it is on new regions (56 m vs 363 m).
+  - LightGBM's geographic-split RMSE (363 m) was 6.5× its random-split RMSE (56 m).
   - It also picks a different winner.
   - Global products (GEBCO) probably draw on our surveys: TID marks 69% of labelled cells as directly
     measured. TID gives the source *type*, not the cruise, so this is likely overlap, not proof.
@@ -835,8 +835,12 @@ otherwise not confirmed):
 
 - **Verdicts:** A1 confirmed; A2–A5 not confirmed.
 - **Transfer ridge and U-Net keep NW Africa's depth level** (bias ≈ −1.4 to −1.8 km).
-- **Transfer LightGBM works only through the missing-age proxy:** missing age means margin, and margin means
-  shallow.
+- **Transfer ridge and U-Net are weak, not useless:** on average better than the uninformed NW Africa
+  constant (3/5 and 2/5 seeds), never better than the Aegean-mean constant (0/5).
+- **Transfer LightGBM (all): the missing-age pattern is a strong candidate explanation** (missing age means
+  margin, and margin means shallow), not a demonstrated one: between the 731 m and 1377 m LightGBM runs
+  both age and sediment change, and no run isolates age. The gravity + VGG + coast LightGBM beats the
+  uninformed constant in 5/5, so a zero gravity contribution is not shown either.
 - **Details needed to read the transfer numbers:**
   - transfer and in-region models are scored on the same Aegean test cells of each seed; transfer models
     are fixed (trained once on NW Africa seed 0), so their ± only reflects which cells are tested;
@@ -918,6 +922,9 @@ metric.
   gravity resolves (our band-pass lower limit; Smith & Sandwell 1994), so its height is poorly constrained.
 
 **E24 spline Baseline 1:**
+- Designed 22 Nov, after seeds 0–9 had been examined (H2 itself dates from the revised proposal). All
+  spline settings (10 quantile knots, cubic, linear extrapolation, ridge penalty 1e-3) were in the plan
+  commit `f8efd8a` and not changed; same trend, cells and band-pass input as the linear version.
 - 639.6 ± 139.5 vs linear 674.2 ± 140.3 m → **−34.5 m**, 10/10 → S1 **confirmed**.
 - A small gain (5%), as expected: Baseline 1's error is mostly trend error, not the shape of the
   gravity–depth relation.
@@ -931,7 +938,7 @@ metric.
 | H1 | ML beats the classical method | **Yes, with covariates (also without sediment); no with gravity only** | Ridge −322, LightGBM −290 (5/5 seeds); sediment-free U-Net pipeline −257 (5/5); gravity-only models 887–1062 vs 653 |
 | H2 | nonlinearity helps (same inputs) | **Depends on inputs** | LightGBM better with gravity-only inputs (A: −126, 5/5); worse with age (E: +30, 1/5). A CNN on top of ridge helps more than a tree model: −46 (with sediment, 3/5) and −66 (without sediment, 4/5). Controlled test (E24): a spline instead of the linear k in Baseline 1 lowers RMSE by 34.5 m, 10/10 (**confirmed**) |
 | H3 | VGG gain is larger on seamounts/ridges (TPI ≥ 100 m) | **Not confirmed** (pre-registered, 10 seeds): right direction (LightGBM seamount +3.8% vs plain +2.7%, D > 0 in 8/10) but within the noise, §7.12. | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Feature-scale metric (E23, §7.20): VGG lowers LightGBM's seamount relief RMSE by 5 m (9/10, **supported**) but raises ridge's; all models flatten seamounts (amplitude 0.25–0.6) |
-| H4 | random split overestimates | **Strongly supported** | 2.3–6.5× lower RMSE for all models except ridge; ranking flips |
+| H4 | random split overestimates | **Strongly supported** | geographic RMSE was 2.3–6.5× the random-split RMSE for all models except ridge; ranking flips |
 
 **CNN (proposal's "tabular vs CNN" ablation):**
 - Spatial context alone (gravity + VGG patches) is not enough: U-Net direct 887 m ≈ LightGBM 904 m with
@@ -950,8 +957,9 @@ metric.
   (§7.14); error maps (seed 0); resolution floor (§7.15).
 - **Label noise:** 6 echosounder systems over 35 years. Weighting by validfrac is not tried yet.
 - **Error maps** exist for one seed-0 window only.
-- **Scope of the scores:** validation/test blocks are depth-balanced to train (mean within 150 m, shallow
-  share within 2 points). Transfer to clearly different settings is only probed by the Aegean test (E20).
+- **Scope of the scores:** the main evaluation measures depth-balanced geographic assignments within NW
+  Africa (mean within 150 m, shallow share within 2 points). Wider spatial separation is evaluated
+  separately in E18 (latitude bands) and transfer between regions in E20 (Aegean).
 - **Final numbers:** holdout seeds 10–14 are unused; use them once for any model changed from now on.
 
 ## 10. Figures (seeds shown in each caption)
@@ -1012,7 +1020,8 @@ Each item was read in the paper itself, not taken from a summary. Safe to cite a
   - This supports E23 (VGG and seamount heights).
 
 ## 13. External review of the progress-report drafts (22 Nov): what we changed
-The review's points were checked against the result files and code before changing anything; all held.
+Each point was checked against the result files and code before anything was changed. This is a revision
+record, not evidence for the scientific results.
 - **GDH1 arithmetic.** "46–194 Ma → 5501–5640 m" mixed two populations. Whole area 46–194 Ma (GDH1
   4963–5640 m); labelled cells 90–194 Ma (5451–5640 m). The rejection rests on validation RMSE (711 vs
   666 m); flatness is a likely reason, not a proof. Fixed in §7.2, E3, `src/linear_baseline.py`, related
@@ -1036,7 +1045,7 @@ The review's points were checked against the result files and code before changi
   citation still to check.
 
 ### Second review (22 Nov): what we changed
-All five points were checked against the code and result files and held.
+Each point was checked against the code and result files before changing anything.
 - **E17 wording:** 60²/328² ≈ 3% is no longer read as a share of the error; the direct evidence is ridge's
   307 m on 15 km block means. Block coverage (≥ 25%) and equal block weights stated (§7.15).
 - **E18:** per-band table added; the equal means (427 vs 428 m) hide a reversal between bands (§7.16).
@@ -1063,4 +1072,22 @@ All five points were checked against the code and result files and held.
 6. Transfer to the Aegean (E20) as a separate result.
 7. Main table with RMSE, MAE, bias and ±100 m for the main models; seeds 0–4, 5–9 and (once) 10–14 in
    separate columns.
+
+### Third review (22 Nov): which claim changed after which check
+- "Transfer of ridge/U-Net fails completely" → "weak": per seed they beat the uninformed NW Africa
+  constant in 3/5 and 2/5 seeds and the Aegean-mean constant in 0/5 (E20 per-seed table).
+- "Transfer LightGBM works only via the missing-age proxy / not physics" → "strong candidate explanation":
+  age and sediment change together between the 731 m and 1377 m runs; no age-only run exists; the
+  gravity + VGG + coast LightGBM beats the uninformed constant in 5/5.
+- "6.5× better" → "LightGBM's geographic RMSE was 6.5× its random-split RMSE" (README, TODO, notes,
+  introduction).
+- Scope sentence: the main evaluation is within NW Africa; E18 and E20 measure wider separation and
+  transfer.
+- E24: the experiment was designed after seeds 0–9 were examined; all spline settings were in the plan
+  commit `f8efd8a` and not changed (H2 itself dates from the revised proposal, `3d513e1`).
+- E15: only one 128×128 setting was tried.
+- Example of a claim withdrawn by a check, for the report: "the U-Net beats ridge" (seeds 0–4, −46 m)
+  was withdrawn after seeds 5–9 gave 3/5 wins and −14 m.
+- Holdout protocol: sign convention added; choice of primary claims left to M and S (the review suggests
+  ridge–classical, all inputs–geology only, spline–linear, U-Net–ridge).
 

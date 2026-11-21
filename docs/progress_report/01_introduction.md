@@ -78,7 +78,8 @@ truth, negative = too deep):
 By MAE the U-Net beats ridge in 3/5 seeds in both groups, as by RMSE.
 
 1. **How you evaluate decides what you conclude (H4).** Under a random cell split, LightGBM scores 56 m
-   instead of 363 m under our geographic split (seeds 0–4), 6.5 times lower, while ridge barely changes
+   instead of 363 m under our geographic split (seeds 0–4): its geographic RMSE is 6.5 times its
+   random-split RMSE, while ridge barely changes
    (340 m vs 331 m). The model ranking flips. The two protocols differ in two ways at once (blocks and the
    16 km buffer), so this is a difference between evaluation protocols. Neighbouring labelled cells
    differ by a median of only 3.8 m, which is why a random split leaks.
@@ -109,7 +110,7 @@ By MAE the U-Net beats ridge in 3/5 seeds in both groups, as by RMSE.
 6. **Scope checks give a more mixed picture.** When a whole latitude band is held out (one run per band),
    ridge and the U-Net have the same mean RMSE (427 vs 428 m), but ridge is better in the middle band
    (338 vs 425 m) and the U-Net in the north (436 vs 522 m). Transfer to a different sea (Aegean) is a
-   separate test and reported separately (Section 5).
+   separate test, reported separately (Section 5): transfer of ridge and the U-Net was weak.
 
 These results are preliminary. The U-Net hyperparameters were not tuned. Two choices were made after
 seeing test results on seeds 0–4: the residual U-Net (after the tabular test results) and its geology

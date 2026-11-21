@@ -47,7 +47,7 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 - [x] M: Patch dataset: 64×64 cells, normalisation from training tiles only (built on the fly in `src/cnn.py`)
 - [x] M: [GPU] Small U-Net with masked loss (RTX 3060; direct, residual-on-ridge, + geology channels)
 - [x] M: [GPU] First CNN training run + learning curves (`figures/results_cnn_learning_curves.png`)
-- [x] M: Random split vs block split experiment (hypothesis 4 in the revised proposal): random split flatters LightGBM 6.5× and flips the ranking (`src/split_comparison.py`)
+- [x] M: Random split vs block split experiment (hypothesis 4 in the revised proposal): LightGBM's geographic RMSE is 6.5× its random-split RMSE, and the ranking flips (`src/split_comparison.py`)
 - [x] M: Prediction vs truth maps on test tiles (`figures/results_error_maps.png`)
 - [ ] S+M: Sanity check together: do the numbers make sense? (go through `docs/report_notes.md`)
 - [x] M: Confirmation on fresh split seeds 5–9, plan committed first (`src/confirm.py`, report notes 7.9–7.10)
@@ -85,7 +85,7 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 - [ ] [GPU] Self-supervised gravity embeddings (masked autoencoder on all gravity patches) → linear probe + CNN init
 - [x] M: ~~SatCLIP~~ location-feature ablation (does it help or just memorise?): SatCLIP is too coarse for our region, so we used our own sin/cos location features at 3 scales (`experiments/location_features.py`). Location helps only by interpolating from neighbours (ridge −64 m random split vs +5.5 m block split) and makes LightGBM unstable on unsurveyed tiles (experiment log E19)
 - [x] M: Coarser target test to measure the resolution floor (`src/resolution.py`): ridge error stays 307 m with truth and prediction averaged over 15 km blocks (328 m at 480 m); true detail < 15 km is ~60 m RMS (a data property, not a share of the error) (report notes 7.15)
-- [x] M: Second region (EMODnet, Aegean) transfer test (`experiments/aegean_prepare.py`, `experiments/aegean_transfer.py`; plan committed first). Transfer fails for ridge / U-Net (~1.9–2.1 km RMSE, too deep); transfer LightGBM 731 m only via the missing-age proxy; in-region models 440–620 m (experiment log E20)
+- [x] M: Second region (EMODnet, Aegean) transfer test (`experiments/aegean_prepare.py`, `experiments/aegean_transfer.py`; plan committed first). Transfer is weak for ridge / U-Net (~1.9–2.1 km RMSE, too deep; better than the uninformed constant in only 3/5 and 2/5 seeds); transfer LightGBM 731 m, with the missing-age pattern as a candidate explanation (not isolated); in-region models 440–620 m (experiment log E20)
 - [x] M: Checks from an external review, each pre-registered (report notes 7.19–7.20, experiment log E21–E24):
   - geology only (`experiments/geology_only.py`): gravity + VGG add 307 m (ridge) / 243 m (LightGBM), 10/10
   - buffer 16 vs 32 km (`experiments/buffer_sensitivity.py`): ridge +2.4%, LightGBM +8.4%; ranking unchanged

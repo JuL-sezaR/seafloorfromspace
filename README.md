@@ -23,8 +23,8 @@ Test RMSE on held-out 2°×2° tiles, mean ± std over 10 tile assignments (deta
 | ridge, all features | 328 ± 63 |
 | ridge + residual U-Net with geology channels | 298 ± 30 |
 
-A random cell split instead of the geographic split makes LightGBM look 6.5× better (56 m) and flips the
-model ranking.
+With a random cell split, LightGBM scores 56 m; with the geographic split, 363 m (6.5×). The model ranking
+flips.
 
 ## Setup
 Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.14 (uv can install it).

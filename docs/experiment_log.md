@@ -230,7 +230,9 @@ same 70 tiles, so they are not 10 independent field validations.
 - **Question:** does seeing ~61 km instead of ~31 km help the residual + geology U-Net?
 - **Expectation:** yes, because the patch could see more of the margin structure.
 - **Result:** 301 vs 298 m. Patch 128 is better in only 5/10 seeds. **Not confirmed.**
-- **Meaning:** more context adds nothing transferable. The large scales are already in the ridge base and
+- **Scope:** this tested one 128×128 setting against 64×64 (same training budget); it does not rule out
+  other large-patch settings.
+- **Meaning:** the larger context tried adds nothing transferable. The large scales are already in the ridge base and
   the geology channels.
 
 ## E16. Where the models fail: depth, sediment, gravity error (§7.14, descriptive)
@@ -396,23 +398,39 @@ same 70 tiles, so they are not 10 independent field validations.
 **Descriptive (not pre-registered):** transfer LightGBM (all) vs the Aegean-mean constant: −296 m, better in
 5/5. vs in-region Baseline 1: +112 m, worse in 3/5.
 
+**Descriptive, per seed (not pre-registered):** wins against the two constants (NW Africa mean: uses no
+Aegean information; Aegean train mean: uses Aegean labels):
+
+| transfer model | better than NW Africa mean | better than Aegean mean |
+|---|---|---|
+| ridge (all) | 3/5 | 0/5 |
+| U-Net residual + geology | 2/5 | 0/5 |
+| ridge (grav + VGG + coast) | 4/5 | 0/5 |
+| LightGBM (grav + VGG + coast) | 5/5 | 0/5 |
+| LightGBM (all) | 5/5 | 5/5 |
+
 **Meaning:**
-1. **Transfer of the linear and CNN models fails completely.**
+1. **Transfer of the linear and CNN models is weak.** On average they beat the uninformed NW Africa
+   constant (ridge 1913, U-Net 2067 vs 2174 m), but not consistently (3/5, 2/5), never the Aegean-mean
+   constant, and they stay far from in-region training (520, 468 m).
    - They keep NW Africa's depth level: bias −1400 to −1850 m, i.e. they predict the Aegean too deep, as if
      it were the 3.7 km-deep Atlantic.
    - Gravity + VGG + coast alone does not fix it (A5). The gravity-to-depth relation learned off NW Africa
      carries that region's mean depth with it.
-2. **Transfer LightGBM looks reasonable (731 m, better than the Aegean mean in 5/5), but for the wrong
-   reason.**
+2. **Transfer LightGBM (all) looks reasonable (731 m, better than the Aegean mean in 5/5); the missing-age
+   pattern is a strong candidate explanation, not a demonstrated one.**
    - In NW Africa, cells without crustal age are the continental margin, with median depth −1407 m (vs
      −3860 m where age is known).
    - LightGBM learned "age missing → shallow". In the Aegean, 93.5% of cells lack age, so it predicts
      margin-like depths, close to the Aegean median of −1225 m.
-   - This is a missing-value proxy that happens to fit, not physics.
+   - Not shown: between LightGBM (all, 731 m) and LightGBM (grav + VGG + coast, 1377 m) both age AND
+     sediment change, and no run isolates age. Gravity is not shown to contribute nothing: the
+     gravity + VGG + coast LightGBM beats the uninformed constant in 5/5 seeds.
 3. **With local labels, everything works again:** LightGBM 440, U-Net 468, ridge 520, Baseline 1 618 m. The
    in-region ranking resembles NW Africa's.
-4. **For the report:** models learned on one margin do not transfer to a different tectonic setting.
-   - Their apparent skill can come from proxies (missing crustal age) rather than gravity.
+4. **For the report:** transfer from one margin to a different tectonic setting was weak.
+   - Part of the apparent skill may come from proxies (missing crustal age); this is a candidate
+     explanation that a run without age would test.
    - Predicted bathymetry from satellite gravity needs regional calibration from soundings: the same
      reason Baseline 1 needs nearby soundings (E2).
 
@@ -435,7 +453,7 @@ Follow-up experiments on seeds 0–9, which had already been examined: not a fre
 | E21 | geology only: ridge 634.9 ± 115.6 vs all 328.0 ± 63.4 → gravity + VGG add **307 m** (10/10); LightGBM 612.8 ± 66.4 vs 369.8 ± 40.5 → **243 m** (10/10) | G-ridge and G-lgbm **confirmed**; as expected, smaller than the 330–410 m that sediment added |
 | E22 | 32 km vs 16 km buffer, identical test cells: ridge 336.1 vs 328.0 (+8.0 m, **+2.4%**); LightGBM 400.8 vs 369.8 (+31.0 m, **+8.4%**, worse in 9/10) | ridge inside ±5%, LightGBM outside; ranking (ridge < LightGBM) unchanged |
 | E23 | seamount/ridge relief RMSE, LightGBM: 202 m without VGG → 197 m with (−5.3 m, 9/10); amplitude 0.34 → 0.36 (9/10). Ridge: 187 → 198 m (VGG worse, 0/10); amplitude 0.40 → 0.35. Relief r = depth − its mean over a 21×21-cell (~10 km) window of test cells (same for truth and prediction); amplitude = Σ r_pred·r_true / Σ r_true² on seamount/ridge test cells (least-squares slope through the origin): 1 = predicted relief has the true height on average, 0.35 = about a third | V1 **supported** for LightGBM (primary), **not confirmed** for ridge |
-| E24 | Baseline 1 with spline f(g_bp): 639.6 ± 139.5 vs linear 674.2 ± 140.3 → **−34.5 m** (10/10) | S1 **confirmed**; a small gain (5%), as expected |
+| E24 (designed 22 Nov, after seeds 0–9 were examined; spline settings fixed in the plan commit `f8efd8a`: 10 quantile knots, cubic, linear extrapolation, ridge penalty 1e-3; not tuned; same trend, cells and input as the linear version) | Baseline 1 with spline f(g_bp): 639.6 ± 139.5 vs linear 674.2 ± 140.3 → **−34.5 m** (10/10) | S1 **confirmed**; a small gain (5%), as expected |
 
 1. **Gravity carries real information beyond geology** (E21). Without gravity, both models are ~2× worse.
    The sediment + age + coast-distance layers are not doing all the work.
@@ -457,7 +475,7 @@ model that is changed from now on.
 
 ## Cross-cutting lessons for the Discussion section
 1. **Evaluation design dominates the conclusions** (E4, E7):
-   - split type: 6.5× difference in RMSE;
+   - split type: LightGBM's geographic RMSE was 6.5× its random-split RMSE;
    - tile size: 160 m difference;
    - single seeds mislead (seed spread up to ±170 m).
 2. **The hard part is the long wavelengths on the margin, not fine detail** (E2, E6, E16, E17). Methods

@@ -29,6 +29,12 @@ Train/validation sampling, seeds, epochs and early stopping as in the scripts ab
 - Also reported for every model and seed: MAE, bias (prediction − truth), share within ±100 m, n cells.
 
 ## Claims (paired per seed, RMSE)
+Sign convention: for "A < B", d = RMSE(A) − RMSE(B) per seed; negative d means A is better.
+
+**Open decision for M and S before freezing:** which claims are primary. This draft uses P1–P4. A
+review suggested instead: ridge–classical (P1), all inputs–geology only (P6), spline–linear (P5) and
+U-Net–ridge (P2), with the LightGBM comparisons (P3, P4) secondary.
+
 | # | claim | status before the holdout |
 |---|---|---|
 | P1 | ridge < classical linear method | confirmed on 5–9 |
