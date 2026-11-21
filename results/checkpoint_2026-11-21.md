@@ -243,8 +243,11 @@ The ML conclusions hold without sediment; the absolute numbers depend on it.
 - **H2 (nonlinearity, same inputs):** supported for gravity-only inputs (A: 5/5 seeds). Not supported
   with all inputs (E: LightGBM worse in 4/5). Likely cause: LightGBM memorises location through crustal
   age.
-- **H3 (VGG on steep features):** first sign only. VGG helps LightGBM a little in 5/5 seeds. The terrain
-  classes still need to be defined (before looking at results).
+- **H3 (VGG on steep features):** first sign only.
+  - VGG helps LightGBM a little in 5/5 seeds.
+  - A gravity + VGG U-Net adds nothing over ridge; with geology channels it does (§6d, §6e).
+  - The terrain classes still need to be defined (before looking at results).
+- **H1 without sediment:** the sediment-free ridge + residual U-Net beats Baseline 1 in 5/5 seeds (−257 m).
 - **H4 (random vs block split):** strongly supported. For every model except ridge, the random split
   gives lower RMSE in all 5 seeds (2.3–6.5×, gaps far larger than the seed spread). It also flips the
   model ranking (section 6b).

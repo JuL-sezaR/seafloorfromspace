@@ -19,6 +19,16 @@ Conventions used below:
   - Global products (GEBCO) already contain our surveys (69% of labelled cells).
 - We now have evidence for the proposal's third motivation bullet ("easy to evaluate on data the product
   has already seen"); see sections 3 and 6.
+- **Second headline: on unsurveyed tiles, ML with large-scale geology beats the classical method, and the
+  best model combines a tabular model with a CNN.**
+
+  | pipeline | test RMSE |
+  |---|---|
+  | classical (sounding trend + gravity) | 653 ± 171 |
+  | sediment-free: ridge + residual U-Net (gravity, VGG, distance to coast, age) | **396 ± 46** |
+  | with GlobSed sediment | 285 ± 25 (valid only if GlobSed is independent of bathymetry, §7.4) |
+
+  The ranking and the gains hold with and without sediment (§7.8).
 
 ## 2. Data section
 - **Labels:** multibeam compilation, NW African margin (Tang et al. 2026, PANGAEA.994084).
@@ -414,10 +424,19 @@ Paired per seed (0 / 1 / 2 / 3 / 4):
 
 | # | hypothesis | status | evidence |
 |---|---|---|---|
-| H1 | ML beats the classical method | **Yes, with covariates; no with gravity only** | Ridge −322, LightGBM −290 (5/5 seeds); gravity-only 936–1062 vs 653 |
-| H2 | nonlinearity helps (same inputs) | **Depends on inputs** | LightGBM better with gravity-only inputs (A: −126, 5/5); worse with age (E: +30, 1/5) |
-| H3 | VGG helps most on steep features | **Open** | VGG −32 m for LightGBM (5/5); terrain classes not yet defined |
+| H1 | ML beats the classical method | **Yes, with covariates (also without sediment); no with gravity only** | Ridge −322, LightGBM −290 (5/5 seeds); sediment-free U-Net pipeline −257 (5/5); gravity-only models 887–1062 vs 653 |
+| H2 | nonlinearity helps (same inputs) | **Depends on inputs** | LightGBM better with gravity-only inputs (A: −126, 5/5); worse with age (E: +30, 1/5). A CNN on top of ridge helps more than a tree model: −46 (with sediment, 3/5) and −66 (without sediment, 4/5) |
+| H3 | VGG helps most on steep features | **Open** | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Terrain classes not yet defined |
 | H4 | random split overestimates | **Strongly supported** | 2.3–6.5× lower RMSE for all models except ridge; ranking flips |
+
+**CNN (proposal's "tabular vs CNN" ablation):**
+- Spatial context alone (gravity + VGG patches) is not enough: U-Net direct 887 m ≈ LightGBM 904 m with
+  the same inputs.
+- Spatial context *plus* geology on top of ridge is the best pipeline:
+  - with sediment: 285 m, better than LightGBM in 5/5 seeds and than ridge in 3/5;
+  - without sediment: 396 m, better than ridge in 4/5.
+- **[DISCLOSE]** The geology U-Net was designed after earlier test results; the sediment-free version was
+  fixed before its own results.
 
 ## 9. Limitations and next steps
 - **Resolution floor:** satellite gravity resolves ~10–15 km; labels are 480 m. Not yet quantified
