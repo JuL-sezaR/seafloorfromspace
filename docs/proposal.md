@@ -75,9 +75,11 @@ is a 64 × 64-cell (~31 km) patch.
 in both training and test sets. We therefore split geographically into 2° × 2° tiles. Of the 143 tiles, 70
 contain labels, with very uneven counts (106 to 127,000 labelled cells per tile). Tiles are therefore
 assigned to train/validation/test so that about 70/15/15% of the *labelled cells*, not of the tiles, fall
-into each set. Training cells within 32 km (one CNN patch width) of a test tile are dropped as a buffer.
-The split is frozen and committed before any model is trained. Normalisation statistics come from
-training tiles only.
+into each set, and so that validation and test resemble train in depth (mean within 150 m). Training cells
+within 16 km of a validation or test tile are dropped as a buffer. This is about the resolution of satellite
+gravity (10–15 km) and costs 7–10% of the training cells, depending on the tile assignment. The split
+is frozen and committed before any model is trained. Normalisation statistics come from training tiles
+only.
 
 ## Baselines
 
