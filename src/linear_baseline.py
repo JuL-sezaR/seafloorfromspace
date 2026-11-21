@@ -18,10 +18,11 @@ Two ways to get the regional (long-wavelength) depth, both using TRAIN cells onl
   (continental margin) or sediment fall back to the sounding trend.
 
 Result (seed 0 validation; test only reported afterwards): the physical trend does NOT help here and the
-official Baseline 1 is "sounding trend + k * g_bp". All crust in the area is 46-194 Ma old, where GDH1
-is flat (5501-5640 m), while observed depth spans 0-5900 m because of the continental margin. The fit
-therefore uses age only as a proxy for margin position (it comes out with the wrong sign). Validation RMSE:
-sounding 666 m vs physical 711 m (best correction strength).
+official Baseline 1 is "sounding trend + k * g_bp". Validation RMSE: sounding 666 m vs physical 711 m
+(best correction strength); this is the reason for the choice. Crust in the whole area is 46-194 Ma, but
+labelled cells are 90-194 Ma (99% older than 99 Ma); there GDH1 varies only 5451-5640 m (~190 m), while
+observed depth spans 0-5900 m because of the continental margin. (Over 46-194 Ma GDH1 would span
+4963-5640 m.) The fitted age coefficient has the wrong sign, so age acts as a proxy for margin position.
 
     python -m src.linear_baseline        # needs data/grav_bp_480m.tif (python -m src.features)
 """

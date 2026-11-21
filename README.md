@@ -5,8 +5,8 @@ AID202 (Fall 2026) course project, Project 09 · Sezer Aptourachman · Yusuf Mer
 We predict **seafloor depth from satellite gravity** off Northwest Africa (9–34°N, 30–9°W) and evaluate it
 **on regions that no ship has surveyed in the training data**. Labels are ship multibeam depths (480 m
 cells). Inputs are satellite gravity (anomaly + vertical gravity gradient) plus geological covariates.
-Global bathymetry products such as GEBCO already contain our surveys, so they are used as a reference only,
-never as an input.
+Global bathymetry products such as GEBCO probably include our surveys, so GEBCO depths are used as a reference
+only, never as an input (only GEBCO's land mask is used, for distance to coast).
 
 - Proposal: [`docs/proposal.md`](docs/proposal.md)
 - Results so far, ordered by report section: [`docs/report_notes.md`](docs/report_notes.md)

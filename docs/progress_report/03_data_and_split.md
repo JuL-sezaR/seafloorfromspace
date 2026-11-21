@@ -1,6 +1,6 @@
 # 3. Data and evaluation split
 
-> Draft for the progress report. Author: S. Source: `docs/report_notes.md` sections 2–4 and
+> Draft for the progress report. Author: S; revised by M after an external review (22 Nov). Source: `docs/report_notes.md` sections 2–4 and
 > `docs/proposal.md`. Figures: `figures/data_and_split_overview.png`, `figures/buffer_16km_vs_32km.png`,
 > `figures/results_gebco_tid.png`.
 
@@ -33,19 +33,31 @@ age and distance to coast. Gravity is extracted with a 2° margin so that the ba
 effects inside the study area. For the U-Net each example is a 64 × 64-cell (~31 km) patch of the same
 grids.
 
-**Reference only, never an input.** GEBCO_2026 elevation and its Type Identifier (TID) grid are used to
-build the land mask, to measure leakage and as a reference score. Latitude, longitude and any surface
-derived from the labels are also never model inputs.
+**What GEBCO is used for.** GEBCO_2026 depths and its Type Identifier (TID) grid are never model inputs.
+GEBCO enters the inputs only through its land mask, from which distance to coast is computed. Otherwise
+GEBCO is used to estimate the overlap with our labels and as a reference score. Latitude, longitude and
+any surface derived from the labels are also never model inputs.
 
 ## 3.3 Why GEBCO is only a reference
 
-GEBCO already contains ship surveys like ours. Its TID grid marks **69%** of our labelled cells as
-directly measured. Scored against our labels, GEBCO_2026 has an RMSE of 60 m on all labelled cells, 59 m
-on directly measured cells and 102 m on the rest (seed 0 test tiles). For scale, global predicted
-bathymetry has an RMS error of about 138 m (Harper & Sandwell, 2024) **[VERIFY]**. We read this as
-"GEBCO is informed by these surveys", not as "GEBCO equals our labels". The error on cells that are not
-directly measured is still low, so we cannot tell how much of it comes from regional grids built from
-the same tracks.
+GEBCO is compiled from ship surveys and other sources. Its TID grid records, per cell, the *type* of
+source data (for example multibeam, single beam or predicted). It marks **69%** of our labelled cells as
+based on direct measurements. TID does not say which cruise was used, so we cannot show that our cruises
+are in GEBCO; we can only say that an overlap is likely. Scored against our labels, GEBCO_2026 gives:
+
+| cells | GEBCO_2026 RMSE vs our labels |
+|---|---|
+| all labelled cells | 60.3 m |
+| test tiles, seeds 0–4 | 60.1 ± 13.1 m |
+| seed 0 test tiles, all cells | 76.5 m |
+| seed 0 test tiles, TID "direct measurement" | 58.6 m |
+| seed 0 test tiles, TID other | 101.7 m |
+
+For scale, the global predicted bathymetry of Harper & Sandwell (2024) has an RMSE of 138 m. We read
+this as "GEBCO is probably informed by these surveys", not as "GEBCO equals our labels". The error on
+cells that are not marked as directly measured is still low, so we cannot tell how much of it comes from
+regional grids built from the same tracks. Because of this possible overlap we report GEBCO as a separate
+reference, never as a competing model.
 
 ## 3.4 The split
 
@@ -57,26 +69,45 @@ contain labels, with very uneven counts (106 to 127,000 labelled cells per tile)
   not of the tiles, fall into each set (±1%). Validation and test must resemble train in depth: mean
   depth within 150 m and the share shallower than 1000 m within 2 percentage points. Without that
   constraint a pilot draw gave a test set 500 m shallower than train, with three times the shallow share.
+  This choice also limits what the scores mean: they describe held-out blocks whose depth distribution
+  resembles the training data. How well the models transfer to clearly shallower areas or another margin
+  is a separate question.
 - **Buffer.** Training cells within **16 km** of a validation or test tile are dropped. This is about the
   resolution of satellite gravity (10–15 km) and costs 7–10% of the training cells; 32 km would cost 15%
   on seed 0. The validation buffer goes beyond our original proposal, so that model selection does not
   leak either. The smallest distance from any kept training cell to a validation or test tile is 16.0 km.
 - **Seeds.** Five tile assignments (seeds 0–4) were drawn and **frozen** in `splits/tiles.csv` at commit
   `2617c05`, before any model was trained. Seed 0 is the main split. Five further assignments (seeds
-  5–9, `splits/tiles_confirm.csv`) were kept unused for confirming later choices. The tables are never
-  rewritten after results are seen.
+  5–9, `splits/tiles_confirm.csv`) were kept unused for confirming later choices. They are new
+  assignments of the same 70 tiles, so they test whether results replicate on new block assignments.
+  Five more (seeds 10–14) are reserved, unseen, for the final numbers. The tables are never rewritten
+  after results are seen.
 - **Normalisation** statistics come from training cells only.
 
 ![Data and split overview](../../figures/data_and_split_overview.png)
+
+*Figure: labelled cells and the frozen 2° tile split for seed 0 (the main split), with the 16 km
+buffer.*
 
 ## 3.5 Evaluation rules
 
 - All models use the same split and the same metrics: RMSE and MAE in metres, bias (prediction minus
   truth) and the share of cells within ±100 m. One shared function scores every model and refuses NaN
   predictions instead of skipping them.
-- Model choices use validation tiles only. Test tiles give the final numbers.
-- Seed-to-seed spread is large (±172 m for Baseline 1), so models are compared by **paired per-seed
-  differences**. "Better" means better in every seed and by more than the spread.
-- **Disclosure.** During development we looked at the test results of Baseline 1 for diagnosis. Every
-  choice (ridge regularisation, LightGBM early stopping, the regional-trend variant) was made on
-  validation only, and the frozen split was not changed.
+- Hyperparameters (ridge regularisation, LightGBM early stopping, the regional-trend variant of the
+  classical method) were set on validation tiles only. Test tiles give the reported numbers.
+- Seed-to-seed spread is large (standard deviation 171 m for the classical method on seeds 0–4), so
+  models are compared by **paired per-seed differences**. Verdicts:
+  - **confirmed:** better in every seed;
+  - **supported:** better in all but one of 5 seeds (at least 8 of 10 when 10 seeds are used), and the
+    mean paired gain is larger than the standard deviation of the paired differences;
+  - **not confirmed:** anything else.
+  The proposal's wording ("better in every seed and by more than the spread") is the strictest form; for
+  each claim we report which level it reaches. Standard deviations across seeds describe the spread; they
+  are not confidence intervals.
+- **Disclosure.** During development we looked at test results on seeds 0–4, not only at validation:
+  - the classical method's test results, for diagnosis;
+  - the tabular and ablation test results, before designing the residual U-Net;
+  - the first U-Net test results, before adding geology channels.
+  The frozen split was never changed. Because of these choices, the main claims were re-tested, with
+  verdict rules committed in advance, on seeds 5–9, which nobody had looked at.

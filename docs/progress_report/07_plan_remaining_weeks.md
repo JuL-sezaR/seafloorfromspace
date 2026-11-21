@@ -9,8 +9,8 @@ The data pipeline, the frozen split, the three baselines, the input ablation, th
 comparison, the U-Net variants, a confirmation on fresh tile assignments and most of the error analysis
 are done. Of our four hypotheses, H4 (random splits overestimate performance) is strongly supported, H1
 (machine learning beats the classical method) holds with geological inputs but not with gravity alone,
-H2 (nonlinearity helps) depends on the inputs, and H3 (the vertical gravity gradient helps most on steep
-features) is not confirmed.
+H2 (nonlinearity helps) depends on the inputs, and H3 (the vertical gravity gradient's gain is larger on
+seamounts and ridges) is not confirmed.
 
 ## 9–18 December: finishing the analysis
 
@@ -22,20 +22,22 @@ features) is not confirmed.
     pipeline (396 ± 46 m on seeds 0–4) as a robustness check next to the headline numbers.
   - *Crustal age as a location proxy.* Age correlates with depth with the opposite sign to cooling
     physics (+0.58) and LightGBM puts 48% of its gain on it. We will show results with and without it.
-  - *U-Net versus ridge.* Its gain did not replicate on fresh splits, so we report the two as comparable.
-- **Possible follow-up for H3.** Test it where the large-scale part is already handled, for example VGG
-  added on top of the geology inputs or in the residual U-Net. This needs its own written plan before
-  anything is run, as for the earlier pre-registered tests.
-- **Limits we have not quantified yet.** The resolution floor (gravity resolves features of about 10–15
-  km, the labels are 480 m) and label noise (six echosounder systems over 35 years, with cells not yet
+  - *U-Net versus ridge.* Its advantage was not confirmed (better in 3/5 seeds both during development and
+    on fresh splits). We report it as not confirmed; we do not claim the two are equivalent.
+- **Follow-up for H3 (done, 22 Nov, plan committed first).** A feature-scale relief metric on seamount
+  cells: VGG gives LightGBM a small gain (5 m, 9/10 seeds) but not ridge, and every model flattens
+  seamounts to a third to a half of their height.
+- **Resolution floor (done).** Detail below 15 km is only ~60 m RMS, and errors stay ~310–330 m even on
+  15 km blocks, so the remaining error is large-scale, not sub-resolution.
+- **Limit not yet quantified:** label noise (six echosounder systems over 35 years, with cells not yet
   weighted by coverage).
 
-### Stretch goals (only if everything above is done)
+### Stretch goals
 
-- Self-supervised gravity embeddings (masked autoencoder) as a linear probe and as CNN initialisation.
-- A location-embedding ablation (SatCLIP): does it help, or does it only memorise?
-- A coarser 1–2 km target, to measure the resolution floor.
-- A second region (EMODnet, eastern Mediterranean or Aegean) as a transfer test.
+- Done (22 Nov): location features instead of SatCLIP (too coarse for our region); a coarser target for
+  the resolution floor; transfer to the Aegean (EMODnet); a leave-a-latitude-band-out test; checks from an
+  external review (geology only, 32 km buffer, spline classical method). See `docs/experiment_log.md`.
+- Dropped: self-supervised gravity embeddings.
 
 ## 19–22 December: presentation
 
@@ -53,5 +55,6 @@ Submission on **31 December**.
 
 - The remaining error sits on the continental slope and rise, where depth changes fast and satellite gravity
   is least accurate. More modelling may not change that.
-- Ridge and the U-Net are close, so we may not be able to name a clear winner. We will say so.
+- The U-Net's advantage over ridge is not confirmed, so we may not be able to name a clear winner. We
+  will say so.
 - The stretch goals need GPU time and are the first things we drop.

@@ -1,8 +1,9 @@
 # 1. Introduction and motivation
 
-> Draft for the progress report (due 8 Dec). Author: S. Numbers come from `docs/report_notes.md`; the
-> headline table uses all 10 tile assignments (seeds 0–4 plus the confirmation seeds 5–9). Items marked
-> **[VERIFY]** have not been checked against the source and must not go into the report as fact.
+> Draft for the progress report (due 8 Dec). Author: S; revised by M after an external review (22 Nov).
+> Numbers come from `docs/report_notes.md` and `docs/experiment_log.md`. The headline table keeps the
+> development seeds (0–4) and the confirmation seeds (5–9) apart. Items marked **[VERIFY]** have not been
+> checked against the source and must not go into the report as fact.
 
 Ships have measured only a small part of the ocean floor directly. For the rest, global maps estimate
 depth from satellite altimetry: seafloor relief slightly changes Earth's gravity field, which appears as
@@ -23,35 +24,77 @@ We study the Northwest African continental margin (9–34°N, 30–9°W). The la
 on a 480 m grid (Tang et al., 2026), about 3.0 million labelled cells. The inputs are satellite gravity
 (free-air anomaly and vertical gravity gradient) and geological covariates (sediment thickness, crustal
 age, distance to coast). We split the region into 2° × 2° tiles, hold whole tiles out for validation and
-test, and drop training cells within 16 km of them. GEBCO is used as a reference only, never as an input.
+test, and drop training cells within 16 km of them. GEBCO depths are never a model input; GEBCO enters
+only through its land mask, from which distance to coast is computed (Section 3.2).
+
+## Hypotheses
+
+The submitted proposal had three hypotheses. Its first one ("a nonlinear model beats linear regression on
+band-pass gravity") mixes two effects: more inputs and nonlinearity. The revised proposal
+(`docs/proposal.md`) splits it in two, which shifts the numbering. The revision was committed on 21 Nov
+(`3d513e1`), before the split was frozen (`2617c05`) and before any model was trained.
+
+| submitted proposal | this report |
+|---|---|
+| 1. a nonlinear model beats linear regression on band-pass gravity | **H1** ML on all inputs beats the classical method; **H2** with *identical* inputs, a nonlinear model beats a linear one (new) |
+| 2. the vertical gravity gradient (VGG) helps most on seamounts and ridges | **H3** |
+| 3. random splits give clearly lower errors than geographic block splits | **H4** |
+
+A comparison is **confirmed** if one model is better in every seed, and **supported** if it is better in
+all but one of 5 seeds (at least 8 of 10) and the mean paired gain is larger than the standard deviation of the paired
+differences (Section 3.5). Otherwise it is **not confirmed**.
 
 ## What we have found so far
 
-All numbers are test RMSE in metres on held-out tiles, mean ± standard deviation over 10 tile assignments.
+Test RMSE in metres on held-out tiles, mean ± standard deviation across tile assignments (descriptive
+spread). Seeds 0–4 were used while the models were developed; seeds 5–9 were first used after the
+designs were fixed.
 
-| model | RMSE (m) |
-|---|---|
-| classical linear method (sounding trend + band-pass gravity) | 674 ± 140 |
-| LightGBM, all features | 370 ± 41 |
-| ridge, all features | 328 ± 63 |
-| ridge + residual U-Net with geology channels | 298 ± 30 |
+| model | seeds 0–4 (development) | seeds 5–9 (after the design was fixed) |
+|---|---|---|
+| classical linear method (sounding trend + band-pass gravity) | 653 ± 171 | 695 ± 117 |
+| ridge, all features | 331 ± 76 | 325 ± 57 |
+| LightGBM, all features | 363 ± 33 | 377 ± 50 |
+| ridge + residual U-Net with geology channels | 285 ± 25 | 311 ± 32 |
+| *paired: ridge − classical* | *−322 (better in 5/5)* | *−370 (5/5): confirmed* |
+| *paired: U-Net − ridge* | *−46 (3/5)* | *−14 (3/5): not confirmed* |
 
-1. **How you evaluate decides what you conclude.** With a random cell split instead of the geographic
-   split, LightGBM looks 6.5 times better (56 m instead of 363 m, seeds 0–4) and the model ranking changes.
-   Neighbouring labelled cells differ by a median of only 3.8 m, so a random split leaks.
-2. **Global products are not independent of our labels.** GEBCO_2026 marks 69% of our labelled cells as
-   directly measured and scores 60 m RMSE against them, which is why we treat it as a reference only.
-3. **Machine learning beats the classical method only with geological inputs.** With gravity alone the
-   models score about 890–1060 m against 653 m for the classical method (seeds 0–4). With the covariates
-   they roughly halve the error, and this held on fresh tile assignments.
-4. **Spatial context helps less than it first appeared.** The U-Net has the lowest mean error, but its
-   gain over ridge regression did not replicate on fresh splits, so we report the two as comparable.
-5. **The vertical gravity gradient helps most on seamounts, but the effect is within the noise** (our
-   third hypothesis is not confirmed).
+Seeds 5–9 are new assignments of the same 70 labelled tiles, so they test whether results replicate on
+new block assignments, not whether they transfer to a new region. Over all 10 seeds the means are 674,
+328, 370 and 298 m (descriptive only).
 
-These are preliminary: the U-Net hyperparameters were not tuned, and some choices (the residual U-Net, the geology
-channels) were made after seeing earlier test results. We say this openly and checked those choices on
-tile assignments nobody had looked at.
+1. **How you evaluate decides what you conclude (H4).** Under a random cell split, LightGBM scores 56 m
+   instead of 363 m under our geographic split (seeds 0–4), 6.5 times lower, while ridge barely changes
+   (340 m vs 331 m). The model ranking flips. The two protocols differ in two ways at once (blocks and the
+   16 km buffer), so this is a difference between evaluation protocols. Neighbouring labelled cells
+   differ by a median of only 3.8 m, which is why a random split leaks.
+2. **Global products are probably not independent of our labels.** GEBCO's Type Identifier (TID) grid
+   marks 69% of our labelled cells as based on direct measurements, and GEBCO_2026 scores 60 m RMSE
+   against all labelled cells. TID records the type of source data, not which cruise, so this makes an
+   overlap with our surveys likely but does not prove it. We therefore use GEBCO as a separate reference
+   only.
+3. **ML beats the classical method only with geological inputs (H1), and most of the gain comes from the
+   inputs.** With the covariates, ridge beats the classical method in all 10 tile assignments. Linear
+   ridge is as good as or better than LightGBM with the same inputs (better in 8/10 seeds, not confirmed),
+   so nonlinearity is not what makes the difference here (H2 depends on the inputs). With gravity alone
+   the models score about 890–1060 m against 653 m for the classical method (seeds 0–4). Without gravity,
+   the error with geology alone roughly doubles, so gravity is not redundant.
+4. **The U-Net's advantage over ridge was not confirmed.** The residual U-Net has the lowest mean error,
+   but it beat ridge in only 3 of 5 seeds both during development and on the fresh assignments, and its
+   mean gain shrank from 46 m to 14 m once the design was fixed. We do not claim the two are equivalent:
+   that would need an equivalence margin defined in advance.
+5. **The VGG gain is slightly larger on locally elevated cells, but H3 is not confirmed.** For LightGBM,
+   adding the VGG lowered RMSE by 3.8% on cells at least 100 m above their surroundings (topographic
+   position index ≥ 100 m, our "seamount/ridge" class) and by 2.7% on the abyssal plain. The direction
+   matched H3 in 8 of 10 seeds, but the mean difference was within the seed spread. The class selects
+   locally elevated cells; we did not check that each is a geomorphological seamount or ridge. A later
+   pre-registered check with a feature-scale relief metric found a small VGG gain for LightGBM (5 m,
+   9/10 seeds) and showed that every model flattens seamounts to a third to a half of their true height.
+
+These results are preliminary. The U-Net hyperparameters were not tuned. Two choices were made after
+seeing test results on seeds 0–4: the residual U-Net (after the tabular test results) and its geology
+channels (after the first U-Net test results). We say this openly and re-tested the main claims, with
+verdict rules committed in advance, on seeds 5–9, which nobody had looked at.
 
 ## Outline of this report
 

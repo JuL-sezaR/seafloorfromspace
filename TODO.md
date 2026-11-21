@@ -126,4 +126,4 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 - Models are compared with **paired per-seed differences**; "better" = better in every seed and by more than the std
 - Confirmation seeds 5–9 live in `splits/tiles_confirm.csv`; `splits/tiles.csv` (seeds 0–4) is never rewritten (`build_tiles` refuses)
 - GlobSed sediment is kept as an input: in our region it is the Divins (2003) seismic/drilling compilation (no bathymetry step). The sediment-free pipeline is reported as a robustness check
-- Residual U-Net (predicts ridge's error) was added after the tabular results (disclosed). Its gain over ridge did not replicate on seeds 5–9: report ridge and U-Net as comparable
+- Residual U-Net (predicts ridge's error) was added after the tabular results (disclosed). Its gain over ridge was not confirmed on seeds 5–9 (3/5, also 3/5 on seeds 0–4): report it as not confirmed, not as equivalence

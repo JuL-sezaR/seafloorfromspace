@@ -16,12 +16,14 @@ Conventions used below:
 - The headline story: **how you evaluate decides what you conclude.**
   - A random split makes the best model look 6.5× better than it is on new regions (56 m vs 363 m).
   - It also picks a different winner.
-  - Global products (GEBCO) already contain our surveys (69% of labelled cells).
+  - Global products (GEBCO) probably draw on our surveys: TID marks 69% of labelled cells as directly
+    measured. TID gives the source *type*, not the cruise, so this is likely overlap, not proof.
 - We now have evidence for the proposal's third motivation bullet ("easy to evaluate on data the product
   has already seen"); see sections 3 and 6.
 - **Second headline: on unsurveyed tiles, ML with large-scale geology beats the classical method.** This
   is confirmed on fresh splits (§7.10). The ridge + residual U-Net has the lowest mean error, but its
-  advantage over ridge alone did **not** replicate on fresh splits; report them as comparable.
+  advantage over ridge alone was **not confirmed** (3/5 seeds in both groups); report it as not confirmed,
+  not as equivalent (equivalence would need a margin defined in advance).
 
   | pipeline | test RMSE |
   |---|---|
@@ -247,14 +249,19 @@ Model ranking:
   small and smooth.
 
 ### 7.2 Crustal age is a location proxy here, not physics
-- All crust in the area is 46–194 Ma. GDH1 is flat there: 5501–5640 m, a 140 m range. The observed depth
-  spans 0–5900 m because of the margin.
+- Two populations, not to be mixed:
+  - whole study area: crust 46–194 Ma, where GDH1 spans 4963–5640 m (~680 m);
+  - **labelled cells: 90–194 Ma** (99% older than 99 Ma), where GDH1 spans only **5451–5640 m (~190 m)**.
+  - The observed depth of the labelled cells spans 0–5900 m because of the margin.
+  - (An earlier version said "46–194 Ma → 5501–5640 m"; that mixed the two ranges. Corrected after review.)
+- **Why it was rejected:** validation RMSE (below). The small GDH1 range on labelled cells is a likely
+  physical reason, not a proof.
 - On train cells:
   - corr(depth, age) = **+0.58**, opposite to cooling physics (older should be deeper);
   - corr(age, distance to coast) = −0.38;
   - corr(depth, distance to coast) = −0.56.
-- The fitted age-depth model came out with the wrong sign. Validation RMSE: physical 711 m vs sounding
-  trend 666 m, so it was rejected.
+- The fitted age-depth model came out with the wrong sign. Validation RMSE (seed 0): physical 711 m vs
+  sounding trend 666 m, so it was rejected.
 - LightGBM puts **48%** of its gain on age. With age, LightGBM loses to ridge (+30 m, 4/5 seeds). Without
   age (sets A–D), LightGBM beats ridge.
 - Interpretation: tree models use age to memorise regions, which does not transfer to new tiles; ridge
@@ -515,7 +522,8 @@ Pre-registered verdicts on seeds 5–9 (paired; negative = first model better). 
   - It looked like −46 m on seeds 0–4. On fresh splits it shrinks to −14 m with 3/5 wins; pooled it is
     6/10.
   - The U-Net has the lowest mean RMSE and the smallest seed spread, but **we cannot claim it is better
-    than ridge**. Report them as comparable, with the U-Net slightly ahead on average.
+    than ridge**. Report the advantage as not confirmed (not as "comparable": that is an equivalence
+    claim we did not test). Note it was also only 3/5 on the development seeds 0–4.
   - This is the forking-paths effect the confirmation was meant to catch.
 - **Sediment-free U-Net is less stable on fresh splits** (439 ± 107). In seed 8 it is even worse than
   Baseline 1 (560 vs 533 m).
@@ -583,7 +591,8 @@ H3 statistic D = G_seamount − G_plain:
 | ridge (secondary) | +0.127 | 0.193 | 7/10 | not confirmed |
 
 **Reading:**
-- The direction matches H3 for both models: VGG helps most on seamounts/ridges and least on the plain.
+- The direction matches H3 for both models: the VGG gain is largest on the seamount/ridge class and
+  smallest on the plain. The class is TPI ≥ 100 m, i.e. locally elevated cells, not verified seamounts.
 - The effect is small and noisy. One seed (8) reverses it strongly: −13% on seamounts for LightGBM.
 - The likely reason is that all gravity-only models are poor here (RMSE ~900–1,000 m). Their error is
   dominated by the long-wavelength margin structure, which buries the local signal VGG carries.
@@ -631,7 +640,7 @@ U-Net residual + geology channels, test RMSE per seed 0–9:
   geology channels, and the extra context adds no transferable signal.
 - Training on 128 patches stopped after 7–20 epochs (64: 2–18), with a similar validation-train gap.
 - Ridge on the same seeds: 328 ± 63. Patch-128 U-Net vs ridge: −27 m, better in 7/10. This matches the
-  patch-64 picture: comparable to ridge, slightly ahead on average, not reliably better.
+  patch-64 picture: slightly ahead of ridge on average, not reliably better.
 
 ### 7.14 Where the models fail: error by depth, sediment and gravity error (descriptive)
 Source: `python -m src.error_analysis`, `results/error_analysis.json`, `figures/results_error_by_bins.png`.
@@ -898,7 +907,7 @@ metric.
 |---|---|---|---|
 | H1 | ML beats the classical method | **Yes, with covariates (also without sediment); no with gravity only** | Ridge −322, LightGBM −290 (5/5 seeds); sediment-free U-Net pipeline −257 (5/5); gravity-only models 887–1062 vs 653 |
 | H2 | nonlinearity helps (same inputs) | **Depends on inputs** | LightGBM better with gravity-only inputs (A: −126, 5/5); worse with age (E: +30, 1/5). A CNN on top of ridge helps more than a tree model: −46 (with sediment, 3/5) and −66 (without sediment, 4/5). Controlled test (E24): a spline instead of the linear k in Baseline 1 lowers RMSE by 34.5 m, 10/10 (**confirmed**) |
-| H3 | VGG helps most on steep features | **Not confirmed** (pre-registered, 10 seeds): right direction (LightGBM seamount +3.8% vs plain +2.7%, D > 0 in 8/10) but within the noise, §7.12. | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Feature-scale metric (E23, §7.20): VGG lowers LightGBM's seamount relief RMSE by 5 m (9/10, **supported**) but raises ridge's; all models flatten seamounts (amplitude 0.25–0.6) |
+| H3 | VGG gain is larger on seamounts/ridges (TPI ≥ 100 m) | **Not confirmed** (pre-registered, 10 seeds): right direction (LightGBM seamount +3.8% vs plain +2.7%, D > 0 in 8/10) but within the noise, §7.12. | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Feature-scale metric (E23, §7.20): VGG lowers LightGBM's seamount relief RMSE by 5 m (9/10, **supported**) but raises ridge's; all models flatten seamounts (amplitude 0.25–0.6) |
 | H4 | random split overestimates | **Strongly supported** | 2.3–6.5× lower RMSE for all models except ridge; ranking flips |
 
 **CNN (proposal's "tabular vs CNN" ablation):**
@@ -912,36 +921,30 @@ metric.
 - **[DISCLOSE]** The geology U-Net was designed after earlier test results; the sediment-free version was
   fixed before its own results.
 
-## 9. Limitations and next steps
-- **Resolution floor:** satellite gravity resolves ~10–15 km; labels are 480 m. Not yet quantified
-  (planned: error by spatial scale, coarser 1–2 km target).
+## 9. Limitations and next steps (status 22 Nov; earlier "to do" items are done and moved to §7)
+- **Done since this list was first written:** terrain classes fixed before results (§7.11–7.12); residual
+  U-Net with geology channels (§7.6–7.8); error analysis by depth, sediment, distance and gravity error
+  (§7.14); error maps (seed 0); resolution floor (§7.15).
 - **Label noise:** 6 echosounder systems over 35 years. Weighting by validfrac is not tried yet.
-- **H3 needs terrain classes defined before looking at results:**
-  - inputs: slope and roughness of the true depth;
-  - classes: seamount/ridge, slope/canyon, abyssal plain.
-- **CNN (U-Net, GPU) suggested design:**
-  - predict the **residual of the ridge model** from 64 × 64 gravity + VGG patches;
-  - optionally add covariates as channels;
-  - masked loss on train cells only.
-  - Reason: a 31 km patch cannot see the 100–200 km margin structure that dominates the error.
-- **Error analysis still to do:**
-  - by depth, by sediment thickness, by distance to the nearest train cell;
-  - against the gravity error grid;
-  - error maps per model.
+- **Error maps** exist for one seed-0 window only.
+- **Scope of the scores:** validation/test blocks are depth-balanced to train (mean within 150 m, shallow
+  share within 2 points). Transfer to clearly different settings is only probed by the Aegean test (E20).
+- **Final numbers:** holdout seeds 10–14 are unused; use them once for any model changed from now on.
 
-## 10. Figures to make
-- [x] `figures/split_seed0.png`: frozen split with buffer.
-- [x] `figures/data_and_split_overview.png`: labelled cells + frozen tile split (`plot_explainers.py`).
-- [x] `figures/buffer_16km_vs_32km.png`: the same zoom with both buffers (`plot_explainers.py`).
-- [x] `figures/results_main_models.png`: Baseline 1 vs ridge vs LightGBM, per seed, paired.
-- [x] `figures/results_error_vs_distance.png`: RMSE by distance to the nearest train cell, 3 models.
-- [x] `figures/results_ablation.png`: input ablation, per-seed points, with a footnote on the sediment
-  caveat.
-- [x] `figures/results_random_vs_block.png`: key figure for H4.
-- [x] `figures/results_gebco_tid.png`: GEBCO error split by TID.
+## 10. Figures (seeds shown in each caption)
+- [x] `figures/split_seed0.png`: frozen split with buffer (seed 0).
+- [x] `figures/data_and_split_overview.png`: labelled cells + frozen tile split, seed 0 (`plot_explainers.py`).
+- [x] `figures/buffer_16km_vs_32km.png`: the same zoom with both buffers, seed 0 (`plot_explainers.py`).
+- [x] `figures/results_main_models.png`: Baseline 1 vs ridge vs LightGBM, seeds 0–4, paired.
+- [x] `figures/results_error_vs_distance.png`: RMSE by distance to the nearest train cell, 3 models, seed 0.
+- [x] `figures/results_ablation.png`: input ablation, seeds 0–4, with a footnote on the sediment caveat.
+- [x] `figures/results_random_vs_block.png`: key figure for H4, seeds 0–4.
+- [x] `figures/results_gebco_tid.png`: GEBCO error split by TID, seed-0 test cells.
 - [x] `figures/results_error_maps.png`: true depth + error maps on seed-0 test tiles.
-- [x] `figures/results_cnn_learning_curves.png`: U-Net train/validation RMSE per epoch, best epochs,
-  no-skill reference lines.
+- [x] `figures/results_cnn_learning_curves.png`: U-Net train/validation RMSE per epoch, seeds 0–4, best
+  epochs, no-skill reference lines.
+- [x] `figures/results_error_by_bins.png`, `figures/results_resolution_floor.png`: see §7.14–7.15 for seeds.
+- [x] `figures/results_vgg_profile.png`: one profile on a seed-0 test tile (illustration only, E23).
 
 All result figures come from `plot_results.py`. It reads `results/*.json` and
 `results/predictions_seed0_test.npz`, which are written by the experiment scripts. A rerun of all three
@@ -984,3 +987,28 @@ Each item was read in the paper itself, not taken from a summary. Safe to cite a
   - The VGG was used to update the global seamount catalogue: 19,325 new seamounts.
   - 739 well-surveyed seamounts (heights 421–2500 m) were used to estimate their typical morphology.
   - This supports E23 (VGG and seamount heights).
+
+## 13. External review of the progress-report drafts (22 Nov): what we changed
+The review's points were checked against the result files and code before changing anything; all held.
+- **GDH1 arithmetic.** "46–194 Ma → 5501–5640 m" mixed two populations. Whole area 46–194 Ma (GDH1
+  4963–5640 m); labelled cells 90–194 Ma (5451–5640 m). The rejection rests on validation RMSE (711 vs
+  666 m); flatness is a likely reason, not a proof. Fixed in §7.2, E3, `src/linear_baseline.py`, related
+  work.
+- **Headline table** now separates seeds 0–4 (development) from 5–9 (after the design was fixed). The
+  U-Net's advantage over ridge is "not confirmed" (3/5 in both groups; −46 → −14 m), not "comparable".
+- **Hypothesis numbering** mapped to the submitted proposal (its H1 was split into H1 + H2 in the revised
+  proposal, `3d513e1`, before the split was frozen and before any model ran).
+- **H3 wording:** "the VGG gain is larger on the seamount/ridge class" with numbers; the class is TPI ≥
+  100 m (locally elevated cells), not verified seamounts.
+- **GEBCO:** TID gives the source type, not the cruise, so overlap is likely, not proven. Populations
+  for each number made explicit (60.3 m all labelled; 76.5 / 58.6 / 101.7 m seed-0 test all / direct /
+  other). GEBCO depths are never inputs, but its land mask gives distance to coast.
+- **Random vs block** is a difference between two protocols (blocks and buffer change together).
+- **Verdict rules** unified (confirmed / supported / not confirmed) in the report drafts; the proposal's
+  "every seed and > spread" is the strictest form.
+- **Disclosure** of post-hoc choices moved from these notes into the data/split section of the report.
+- **Citations checked in the source:** Harper & Sandwell 2024 (ESS 11(3), e2023EA003199; 50 million
+  soundings; 165 → 138 m), Annan & Wan 2022 (Surv. Geophys. 43, 1541–1561; error SD 123.93 m CNN vs
+  151.60 m conventionally derived models), Stein & Stein 1992 (Nature 359, 123–129). Divins (2003) full
+  citation still to check.
+

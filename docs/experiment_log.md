@@ -43,7 +43,8 @@ so; those are often the most useful findings.
 - **Question:** can a cooling-plate age–depth curve (GDH1) replace the sounding trend?
 - **Expectation:** yes; thermal subsidence should give the regional depth without soundings.
 - **Result:** worse on validation (711 vs 666 m), with a fitted coefficient of the wrong sign.
-  - Crust here is 46–194 Ma, where GDH1 is flat (140 m range), while observed depth spans 0–5900 m.
+  - Labelled cells lie on 90–194 Ma crust (whole area 46–194 Ma), where GDH1 varies only ~190 m
+    (5451–5640 m), while observed depth spans 0–5900 m. The rejection itself rests on validation RMSE.
   - corr(depth, age) = +0.58, opposite to the physics.
 - **Meaning:** on this passive margin, depth is controlled by the margin structure, not plate age. Age acts
   as a location proxy.
@@ -189,7 +190,8 @@ so; those are often the most useful findings.
   | C4 same, without sediment | **not confirmed** | 7/10 |
   | C6 ridge < LightGBM | **not confirmed** | 8/10 |
 
-- **Meaning:** the U-Net's edge over ridge was partly forking paths. Report the two as comparable.
+- **Meaning:** the U-Net's edge over ridge was partly forking paths. Report it as not confirmed, not as
+  equivalence.
 
 ## E14. H3 by terrain class (pre-registered, §7.11–7.12)
 - **Question:** does VGG help most on seamounts/ridges?
@@ -320,7 +322,7 @@ so; those are often the most useful findings.
 - 584,110 labelled Aegean cells (27% of the grid).
 - Depth −2 to −4468 m; median −1225 m, vs −3767 m in NW Africa.
 - Crustal age is missing on 93.5% of the labelled cells. Where present it is 289–321 Ma, far outside the NW
-  Africa training range of 46–194 Ma.
+  Africa labelled-cell range of 90–194 Ma.
 
 **Result** (`results/aegean_transfer.json`): test RMSE on the Aegean 1° tiles, seeds 0–4.
 
