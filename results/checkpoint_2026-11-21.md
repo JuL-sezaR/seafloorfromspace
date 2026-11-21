@@ -144,6 +144,30 @@ LightGBM − ridge per input set:
 | D | −55 | 4/5 |
 | E | +30 | 1/5 |
 
+## 6b. Random cell split vs block split (`src/split_comparison.py`, hypothesis 4)
+Same models, same seeds. "Random" = labelled cells shuffled into 70/15/15, no buffer.
+
+| model | block | random | random − block (per seed) | block / random |
+|---|---|---|---|---|
+| Baseline 1 | 653 ± 172 | 236 ± 0.8 | −417 (−677 −422 −199 −364 −423) | 2.8× |
+| Ridge (all) | 331 ± 76 | 340 ± 0.4 | +9 (−2 +71 +46 −119 +48) | 1.0× |
+| LightGBM (all) | 363 ± 33 | **56 ± 0.2** | −307 (−309 −251 −338 −316 −323) | **6.5×** |
+| LightGBM (gravity only) | 936 ± 111 | 401 ± 1.5 | −535 (−496 −626 −677 −433 −443) | 2.3× |
+
+- **Random split is far too optimistic for every model that can use neighbours:**
+  - LightGBM (all) reaches 56 m and 94.8% of cells within ±100 m, i.e. GEBCO-on-measured-cells level.
+  - LightGBM hits the 3000-tree cap without early stopping, because validation neighbours are also in
+    train.
+- **Ridge is unaffected (1.0×).** A linear model cannot memorise neighbours. This is a useful control:
+  the gap is spatial memorisation.
+- **The model ranking flips:**
+  - block: Ridge < LightGBM (all) < Baseline 1 < LightGBM (gravity);
+  - random: LightGBM (all) < Baseline 1 < Ridge < LightGBM (gravity).
+
+  A random split would not just inflate scores; it would pick the wrong model.
+- **False certainty:** under the random split the seed-to-seed std is < 2 m, against 33–172 m under
+  the block split.
+
 ## 7. Hypotheses: where they stand
 - **H1 (ML beats classical):** yes with geological inputs (all 5 seeds, ~300 m better). **No with
   gravity only**: 936–1062 m vs 653 m, because the classical method gets long wavelengths from nearby
@@ -153,7 +177,9 @@ LightGBM − ridge per input set:
   age.
 - **H3 (VGG on steep features):** first sign only. VGG helps LightGBM a little in 5/5 seeds. The terrain
   classes still need to be defined (before looking at results).
-- **H4 (random vs block split):** not run yet. The tile-size experiment already points the same way.
+- **H4 (random vs block split):** strongly supported. For every model except ridge, the random split
+  gives lower RMSE in all 5 seeds (2.3–6.5×, gaps far larger than the seed spread). It also flips the
+  model ranking (section 6b).
 
 ## 8. Open issues
 1. **GlobSed leakage, unverified.** Sediment gives the biggest gain (−330 to −410 m, 5/5 seeds).
@@ -178,6 +204,7 @@ python -m src.evaluate           # GEBCO reference table
 python -m src.linear_baseline    # Baseline 1 (+ physical-trend check on validation)
 python -m src.tabular_models     # ridge + LightGBM vs Baseline 1
 python -m src.ablation           # input ablation
+python -m src.split_comparison   # random vs block split (hypothesis 4)
 ```
 
 Runtime on a 16-thread laptop: a few minutes per script.
