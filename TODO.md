@@ -29,7 +29,7 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 - [x] M: Build the 2°×2° tile split: assign tiles 70/15/15, add a buffer zone, save `tile_id` per cell (`src/split.py`, `splits/tiles.csv`)
 - [x] M: **Freeze the split** (commit it, note the commit hash in Decisions below)
 - [x] M: Repo structure: `data/`, `src/`, `figures/`, `results/`, `splits/`, `docs/`, `experiments/` (no `notebooks/` yet)
-- [ ] README: what the project is, how to run with `uv sync` / `uv run` (run order is at the end of `results/checkpoint_2026-11-21.md`; `uv.lock` must be regenerated after adding scikit-learn, lightgbm, torch)
+- [x] M: README: what the project is, how to run with `uv sync` / `uv run` (`README.md`; `uv.lock` regenerated with scikit-learn, lightgbm, CUDA PyTorch, pytest)
 - [x] M: Shared evaluation function: RMSE, MAE, bias, % within ±100 m (`src/evaluate.py`)
 
 ## Week 2 (16–22 Nov): features and baselines
@@ -69,7 +69,7 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 - [ ] [GPU] Patch size ablation: 64 vs 128
 - [x] M: Tabular (gradient boosting) vs CNN comparison (geology U-Net beats LightGBM 9/10 seeds; vs ridge only 6/10)
 - [x] M: Repeat main results over tile assignments: seeds 0–4 + confirmation seeds 5–9, paired comparisons
-- [ ] Error analysis by terrain (seamount / slope / plain) using slope + roughness from true depth: **define the classes and commit them before looking at results** (only open hypothesis, H3)
+- [x] M: Error analysis by terrain (seamount / slope / plain) using slope + roughness from true depth (H3): classes and plan committed first (`src/terrain.py`, `src/h3.py`). **H3 not confirmed**: VGG gain is larger on seamounts than on the plain in 8/10 seeds, but within the noise (report notes 7.11–7.12)
 - [ ] Error analysis by depth and sediment thickness
 - [ ] Errors vs gravity error grid
 - [ ] Error maps for each model (done for one seed-0 window; extend if needed)

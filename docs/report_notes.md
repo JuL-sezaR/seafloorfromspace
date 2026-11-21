@@ -548,7 +548,7 @@ Pre-registered verdicts on seeds 5–9 (paired; negative = first model better). 
   | other | everything else | 46.1% |
 
 - **Test cells per seed** (0–9): seamount/ridge 8,285–17,905; slope/canyon 60,922–89,380; plain
-  124,019–178,562.
+  124,455–178,562. (The plan commit said 124,019, a typo corrected afterwards; it does not affect the test.)
 
 **Comparison:**
 - Gravity-only inputs (ablation set A) vs the same + VGG (set B: + `vgg`, `vgg_s20`).
@@ -564,13 +564,42 @@ Pre-registered verdicts on seeds 5–9 (paired; negative = first model better). 
 - **supported:** D > 0 in ≥ 8/10 AND mean(D) > std(D);
 - **not confirmed:** anything else.
 
+### 7.12 H3 RESULTS (`python -m src.h3`, `results/h3.json`, seeds 0–9)
+
+Relative RMSE gain from adding VGG to gravity-only inputs (mean over 10 seeds):
+
+| class | LightGBM (primary) | ridge (secondary) |
+|---|---|---|
+| all test cells | +2.7% | +2.6% |
+| seamount/ridge | **+3.8%** | **+9.2%** |
+| slope/canyon | +2.5% | +5.9% |
+| abyssal plain | +2.7% | −3.6% |
+
+H3 statistic D = G_seamount − G_plain:
+
+| model | mean D | std D | D > 0 in | verdict |
+|---|---|---|---|---|
+| LightGBM (primary) | +0.010 | 0.058 | 8/10 | **NOT CONFIRMED** (mean < std) |
+| ridge (secondary) | +0.127 | 0.193 | 7/10 | not confirmed |
+
+**Reading:**
+- The direction matches H3 for both models: VGG helps most on seamounts/ridges and least on the plain.
+- The effect is small and noisy. One seed (8) reverses it strongly: −13% on seamounts for LightGBM.
+- The likely reason is that all gravity-only models are poor here (RMSE ~900–1,000 m). Their error is
+  dominated by the long-wavelength margin structure, which buries the local signal VGG carries.
+- An optional follow-up for the final report, which would need its own plan before running: test H3 where
+  the large-scale part is already handled, e.g. VGG added on top of the geology inputs, or in the residual
+  U-Net.
+- **Report wording:** "H3 is not confirmed. The VGG gain is larger on seamounts/ridges than on the abyssal
+  plain on average and in 8/10 seeds, but the difference is smaller than its seed-to-seed spread."
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
 |---|---|---|---|
 | H1 | ML beats the classical method | **Yes, with covariates (also without sediment); no with gravity only** | Ridge −322, LightGBM −290 (5/5 seeds); sediment-free U-Net pipeline −257 (5/5); gravity-only models 887–1062 vs 653 |
 | H2 | nonlinearity helps (same inputs) | **Depends on inputs** | LightGBM better with gravity-only inputs (A: −126, 5/5); worse with age (E: +30, 1/5). A CNN on top of ridge helps more than a tree model: −46 (with sediment, 3/5) and −66 (without sediment, 4/5) |
-| H3 | VGG helps most on steep features | **Open** | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Terrain classes not yet defined |
+| H3 | VGG helps most on steep features | **Not confirmed** (pre-registered, 10 seeds): right direction (LightGBM seamount +3.8% vs plain +2.7%, D > 0 in 8/10) but within the noise, §7.12. | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Terrain classes not yet defined |
 | H4 | random split overestimates | **Strongly supported** | 2.3–6.5× lower RMSE for all models except ridge; ranking flips |
 
 **CNN (proposal's "tabular vs CNN" ablation):**

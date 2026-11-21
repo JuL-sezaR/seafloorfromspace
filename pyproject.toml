@@ -16,3 +16,16 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=9.2.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]   # so `uv run pytest` can import src/ and tests/
+testpaths = ["tests"]
+
+# PyTorch with CUDA 12.8 from the PyTorch index (the U-Net runs on an NVIDIA GPU; it also runs, slowly, on CPU)
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'win32' or sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true

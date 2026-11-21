@@ -13,3 +13,4 @@ data/tid_measured_frac_480m.tif
 results/*.npz
 !results/predictions_seed0_test.npz
 __pycache__/
+.venv/
