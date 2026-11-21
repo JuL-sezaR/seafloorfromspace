@@ -373,6 +373,17 @@ so; those are often the most useful findings.
    - Predicted bathymetry from satellite gravity needs regional calibration from soundings: the same
      reason Baseline 1 needs nearby soundings (E2).
 
+## E21–E24. Checks from an external review (pre-registered, `docs/report_notes.md` §7.19)
+
+| exp | question | expectation |
+|---|---|---|
+| E21 | given geology, how many metres does satellite gravity add? | positive, smaller than the sediment gain |
+| E22 | does a 32 km buffer change the results? | < ±5% RMSE change; same ranking |
+| E23 | does VGG get seamount/ridge heights right (relief, amplitude)? | open |
+| E24 | does a spline gravity–depth relation beat the linear one in Baseline 1? | small gain at most |
+
+**Results:** *(pending)*
+
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any
 model that is changed from now on.

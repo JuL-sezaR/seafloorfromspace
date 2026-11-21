@@ -814,6 +814,45 @@ otherwise not confirmed):
   shallow.
 - Full reading: `docs/experiment_log.md` E20.
 
+### 7.19 Four further checks from an external review: PLAN (committed before any of them ran)
+
+**Common setup:**
+- block split seeds 0–9;
+- same protocol as `src/tabular_models.py`;
+- paired per-seed differences;
+- verdicts: confirmed = 10/10; supported = ≥ 8/10 AND mean > std; otherwise not confirmed.
+
+**E21. Geology only** (`experiments/geology_only.py`):
+- Ridge and LightGBM on {distance to coast, sediment, age} vs all 12 features.
+- Gravity's added value = RMSE(geology only) − RMSE(all).
+- Claims:
+  - **G-ridge:** gravity + VGG lower ridge RMSE.
+  - **G-lgbm:** same for LightGBM.
+- Expectation: yes, but by less than the 330–410 m that sediment added on top of gravity (E6).
+
+**E22. Buffer 16 vs 32 km** (`experiments/buffer_sensitivity.py`):
+- Ridge and LightGBM (all features); the test tiles and test cells are identical by construction.
+- Descriptive, with a stated expectation:
+  - RMSE changes by less than ±5% on average;
+  - the model ranking (ridge < LightGBM on average) stays the same.
+
+**E23. VGG and seamount heights** (`experiments/vgg_relief.py`): H3 re-tested with a feature-scale
+metric.
+- Relief = value − mean over a 21×21-cell (~10 km) window, on test cells only, for both truth and
+  predictions.
+- On seamount/ridge test cells (`src/terrain.py` class 1):
+  - relief RMSE;
+  - amplitude = slope of predicted relief on true relief (1 = right height, < 1 = flattened).
+- Models: all features vs all minus {vgg, vgg_s20}. LightGBM primary, ridge secondary.
+- **Claim V1:** with VGG, the seamount relief RMSE is lower. Amplitude is reported alongside.
+- Profile figure across a seamount in a seed-0 test tile.
+
+**E24. Spline Baseline 1** (`experiments/spline_baseline.py`), H2 in a controlled form:
+- Same sounding trend and band-pass gravity; the linear k is replaced by a cubic spline (10 quantile
+  knots).
+- **Claim S1:** the spline has lower RMSE than the linear version.
+- Expectation: a small gain at most, since Baseline 1's error is mostly trend error (E2, E17).
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
