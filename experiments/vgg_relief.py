@@ -102,24 +102,28 @@ def main():
         print(f"   amplitude (1 = right height): without VGG {amp_a.mean():.2f}, with VGG {amp_b.mean():.2f} "
               f"(higher with VGG in {(amp_b > amp_a).sum()}/10)")
 
-    # ship-track profile across the highest seamount cell of seed 0 (LightGBM), along its grid row
+    # profile across a seamount/ridge in a seed-0 test tile, along its grid row: the highest-relief seamount
+    # cell whose row is >= 80% covered by multibeam within +-40 cells (so the profile is not mostly gaps).
+    # Gaps are left as breaks in the lines (no interpolation across unsurveyed cells).
     true_grid, preds_seed, r_true, sm = profile_data
     rr, cc = np.nonzero(sm)
-    k = np.argmax(r_true[rr, cc])
-    r0, c0 = rr[k], cc[k]
-    cols = np.arange(max(c0 - 80, 0), min(c0 + 80, true_grid.shape[1]))
-    keep = np.isfinite(true_grid[r0, cols])
+    for k in np.argsort(r_true[rr, cc])[::-1]:
+        r0, c0 = rr[k], cc[k]
+        cols = np.arange(max(c0 - 40, 0), min(c0 + 40, true_grid.shape[1]))
+        if np.isfinite(true_grid[r0, cols]).mean() >= 0.8:
+            break
     x_km = (cols - c0) * 0.4787 * np.cos(np.radians(21.5))
     fig, ax = plt.subplots(figsize=(9, 4.2), constrained_layout=True)
-    ax.plot(x_km[keep], true_grid[r0, cols][keep], "k-", lw=2, label="multibeam (truth)")
-    ax.plot(x_km[keep], preds_seed[("lgbm", "all")][r0, cols][keep], "-", color="#d62828", label="LightGBM with VGG")
-    ax.plot(x_km[keep], preds_seed[("lgbm", "no VGG")][r0, cols][keep], "--", color="#2f6fd0",
-            label="LightGBM without VGG")
+    ax.plot(x_km, true_grid[r0, cols], "k-", lw=2, label="multibeam (truth)")
+    ax.plot(x_km, preds_seed[("lgbm", "all")][r0, cols], "-", color="#d62828", label="LightGBM with VGG")
+    ax.plot(x_km, preds_seed[("lgbm", "no VGG")][r0, cols], "--", color="#2f6fd0", label="LightGBM without VGG")
+    ax.plot(x_km, preds_seed[("ridge", "no VGG")][r0, cols], ":", color="#555555", label="ridge without VGG")
     ax.set_xlabel("Distance along the row through the seamount (km)")
     ax.set_ylabel("Depth (m)")
     ax.grid(alpha=0.3)
     ax.legend(frameon=False)
-    ax.set_title("Seed-0 test tile: profile across the highest seamount/ridge cell", loc="left", fontsize=10)
+    ax.set_title("Seed-0 test tile: profile across a seamount/ridge (gaps = unsurveyed); "
+                 "all models flatten it", loc="left", fontsize=10)
     fig.savefig("figures/results_vgg_profile.png", dpi=150)
     print("saved figures/results_vgg_profile.png")
     save_runs("vgg_relief", {f"{m} | {s}": v for (m, s), v in res.items()}, seeds=seeds, summary=out)

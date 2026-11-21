@@ -853,13 +853,52 @@ metric.
 - **Claim S1:** the spline has lower RMSE than the linear version.
 - Expectation: a small gain at most, since Baseline 1's error is mostly trend error (E2, E17).
 
+### 7.20 Four further checks: RESULTS (seeds 0–9; `results/geology_only.json`, `buffer_sensitivity.json`, `vgg_relief.json`, `spline_baseline.json`)
+
+**E21 geology only:**
+- Ridge: geology only 634.9 ± 115.6 m vs all 328.0 ± 63.4 m → gravity + VGG add **306.9 m**, 10/10 →
+  G-ridge **confirmed**.
+- LightGBM: 612.8 ± 66.4 vs 369.8 ± 40.5 → **243.0 m**, 10/10 → G-lgbm **confirmed**.
+- As expected, smaller than the 330–410 m that sediment added on top of gravity (E6).
+- **Report wording:** "Satellite gravity is not redundant with the geological layers: removing it roughly
+  doubles the error."
+
+**E22 buffer 32 vs 16 km (identical test cells):**
+- Ridge 336.1 vs 328.0 m: +8.0 m (+2.4%), inside the ±5% expectation.
+- LightGBM 400.8 vs 369.8 m: +31.0 m (+8.4%), worse in 9/10: **outside** the expectation.
+- Ranking unchanged (ridge < LightGBM with both buffers).
+- Reading: LightGBM benefits more from train cells 16–32 km away, so its 16 km number is slightly
+  optimistic. The 16 km buffer stays (frozen), and the report mentions this sensitivity.
+
+**E23 VGG and seamount heights (relief metric):**
+- LightGBM (primary): relief RMSE 202 → 197 m with VGG (−5.3 m, 9/10) → V1 **supported**. Amplitude
+  0.34 → 0.36 (higher in 9/10).
+- Ridge (secondary): 187 → 198 m (VGG worse in all 10) → **not confirmed**. Amplitude 0.40 → 0.35.
+- All models flatten seamounts: amplitude 0.25–0.6 per seed, i.e. a third to a half of the true relief.
+- Profile (`figures/results_vgg_profile.png`, seed 0, one row through a test-tile seamount):
+  - a ~1 km high, <1 km wide pinnacle is missed by every model;
+  - a broad hill (~5 km wide, ~700 m high) is followed only as a gentle bump;
+  - LightGBM with VGG is ~500 m too shallow along the whole profile, without VGG it is closer;
+  - ridge has a smooth, roughly right shape but is ~800 m too deep (large-scale offset, as in E17).
+  - One profile is an illustration, not evidence; the 10-seed numbers above are the result.
+- Reading: a feature-scale metric shows the VGG effect for LightGBM more clearly than RMSE did (§7.12), but
+  the effect is small. A seamount ~8 km across is near the ~15 km shortest wavelength that satellite
+  gravity resolves (our band-pass lower limit; Smith & Sandwell 1994), so its height is poorly constrained.
+
+**E24 spline Baseline 1:**
+- 639.6 ± 139.5 vs linear 674.2 ± 140.3 m → **−34.5 m**, 10/10 → S1 **confirmed**.
+- A small gain (5%), as expected: Baseline 1's error is mostly trend error, not the shape of the
+  gravity–depth relation.
+- This is the cleanest H2 test we have: same inputs, same trend, same train cells; only the relation
+  changes.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
 |---|---|---|---|
 | H1 | ML beats the classical method | **Yes, with covariates (also without sediment); no with gravity only** | Ridge −322, LightGBM −290 (5/5 seeds); sediment-free U-Net pipeline −257 (5/5); gravity-only models 887–1062 vs 653 |
-| H2 | nonlinearity helps (same inputs) | **Depends on inputs** | LightGBM better with gravity-only inputs (A: −126, 5/5); worse with age (E: +30, 1/5). A CNN on top of ridge helps more than a tree model: −46 (with sediment, 3/5) and −66 (without sediment, 4/5) |
-| H3 | VGG helps most on steep features | **Not confirmed** (pre-registered, 10 seeds): right direction (LightGBM seamount +3.8% vs plain +2.7%, D > 0 in 8/10) but within the noise, §7.12. | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Terrain classes not yet defined |
+| H2 | nonlinearity helps (same inputs) | **Depends on inputs** | LightGBM better with gravity-only inputs (A: −126, 5/5); worse with age (E: +30, 1/5). A CNN on top of ridge helps more than a tree model: −46 (with sediment, 3/5) and −66 (without sediment, 4/5). Controlled test (E24): a spline instead of the linear k in Baseline 1 lowers RMSE by 34.5 m, 10/10 (**confirmed**) |
+| H3 | VGG helps most on steep features | **Not confirmed** (pre-registered, 10 seeds): right direction (LightGBM seamount +3.8% vs plain +2.7%, D > 0 in 8/10) but within the noise, §7.12. | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Feature-scale metric (E23, §7.20): VGG lowers LightGBM's seamount relief RMSE by 5 m (9/10, **supported**) but raises ridge's; all models flatten seamounts (amplitude 0.25–0.6) |
 | H4 | random split overestimates | **Strongly supported** | 2.3–6.5× lower RMSE for all models except ridge; ranking flips |
 
 **CNN (proposal's "tabular vs CNN" ablation):**
@@ -915,3 +954,33 @@ See the end of `results/checkpoint_2026-11-21.md`. Scripts:
 - `src/linear_baseline.py`, `src/tabular_models.py`, `src/ablation.py`, `src/split_comparison.py`
 
 The tile-size experiment script was local only (not in the repo).
+
+## 12. Literature facts checked against the papers (22 Nov 2026)
+Each item was read in the paper itself, not taken from a summary. Safe to cite as stated.
+
+- **Harper & Sandwell (2024), Earth and Space Science, doi:10.1029/2023EA003199.**
+  - Random train/test partitions at data resolution make the sets dependent, so "model misfit results will
+    be too optimistic". This supports our H4 framing.
+  - They partition with geographic bins of **30 arc-min (~50 km at the equator)**, chosen at random for
+    training/validation/test.
+  - They add that "it is important not to tune the bin size by model loss performance", which supports our
+    frozen-split rule. Our 2° tiles + 16 km buffer are our own choice for a regional study.
+  - Their RMSE improved **from 165 to 138 m** (16%), confirming the number quoted in the proposal.
+  - Adding **crustal age, paleo-spreading rate and sediment thickness** (Seton et al. 2020; Whittaker et al.
+    grid) did **not** improve their global model; loss was worse.
+    - Our NW Africa result is the opposite: sediment gives a large gain (E6, E12).
+    - Possible reasons: a regional passive margin vs a global model, and our block evaluation far from
+      soundings.
+- **Smith & Sandwell (1994), JGR Solid Earth, doi:10.1029/94JB00988.**
+  - Bathymetry and gravity "may show linear correlation in a band of wavelengths 15–160 km, **if sediment
+    cover is thin and seafloor relief is moderate**".
+  - This is the basis of our band-pass choice, and a physical reason why errors are largest on the
+    thick-sediment continental slope and rise (E16).
+- **Zhou et al. (2026), JGR Machine Learning and Computation, doi:10.1029/2026JH001392.**
+  - Transformer U-Net on SWOT-derived gravity products.
+  - Independent ship-cell test cells are held **≥ 4 km from any training cell, with 10 and 20 km
+    distance-split checks**. This supports reporting a buffer sensitivity check (E22).
+- **Gevorgian et al., "Global Distribution and Morphology of Small Seamounts"** (Zenodo record 7718512).
+  - The VGG was used to update the global seamount catalogue: 19,325 new seamounts.
+  - 739 well-surveyed seamounts (heights 421–2500 m) were used to estimate their typical morphology.
+  - This supports E23 (VGG and seamount heights).

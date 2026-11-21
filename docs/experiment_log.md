@@ -382,7 +382,27 @@ so; those are often the most useful findings.
 | E23 | does VGG get seamount/ridge heights right (relief, amplitude)? | open |
 | E24 | does a spline gravity–depth relation beat the linear one in Baseline 1? | small gain at most |
 
-**Results:** *(pending)*
+**Results** (block split seeds 0–9, paired per seed; files `results/geology_only.json`,
+`buffer_sensitivity.json`, `vgg_relief.json`, `spline_baseline.json`):
+
+| exp | result | verdict vs expectation |
+|---|---|---|
+| E21 | geology only: ridge 634.9 ± 115.6 vs all 328.0 ± 63.4 → gravity + VGG add **307 m** (10/10); LightGBM 612.8 ± 66.4 vs 369.8 ± 40.5 → **243 m** (10/10) | G-ridge and G-lgbm **confirmed**; as expected, smaller than the 330–410 m that sediment added |
+| E22 | 32 km vs 16 km buffer, identical test cells: ridge 336.1 vs 328.0 (+8.0 m, **+2.4%**); LightGBM 400.8 vs 369.8 (+31.0 m, **+8.4%**, worse in 9/10) | ridge inside ±5%, LightGBM outside; ranking (ridge < LightGBM) unchanged |
+| E23 | seamount/ridge relief RMSE, LightGBM: 202 m without VGG → 197 m with (−5.3 m, 9/10); amplitude 0.34 → 0.36 (9/10). Ridge: 187 → 198 m (VGG worse, 0/10); amplitude 0.40 → 0.35 | V1 **supported** for LightGBM (primary), **not confirmed** for ridge |
+| E24 | Baseline 1 with spline f(g_bp): 639.6 ± 139.5 vs linear 674.2 ± 140.3 → **−34.5 m** (10/10) | S1 **confirmed**; a small gain (5%), as expected |
+
+1. **Gravity carries real information beyond geology** (E21). Without gravity, both models are ~2× worse.
+   The sediment + age + coast-distance layers are not doing all the work.
+2. **The 16 km buffer is mostly adequate** (E22). LightGBM loses more than ridge when nearby train cells
+   are removed: it relies more on near neighbours, so its 16 km score is slightly optimistic. Ridge's is not.
+3. **All models flatten seamounts** (E23). Amplitude 0.25–0.6: predicted relief is a third to a half of the
+   true relief. VGG helps LightGBM a little (consistent with E9/§7.12) but hurts ridge, whose linear
+   use of VGG adds noise. Profile (`figures/results_vgg_profile.png`, seed 0): a ~1 km high, <1 km wide
+   pinnacle is missed by every model; a broad ~5 km wide hill is followed only as a gentle bump; the
+   ridge prediction has the right smooth shape but is ~800 m too deep.
+4. **Nonlinearity helps even in the classical method** (E24), when everything else is held fixed. The
+   gain (35 m) is small next to the trend error that dominates Baseline 1 (E2, E17).
 
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any

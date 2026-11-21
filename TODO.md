@@ -85,6 +85,12 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 - [x] M: ~~SatCLIP~~ location-feature ablation (does it help or just memorise?): SatCLIP is too coarse for our region, so we used our own sin/cos location features at 3 scales (`experiments/location_features.py`). Location helps only by interpolating from neighbours (ridge −64 m random split vs +5.5 m block split) and makes LightGBM unstable on unsurveyed tiles (experiment log E19)
 - [x] M: Coarser target test to measure the resolution floor (`src/resolution.py`): detail < 15 km is only ~60 m RMS (~3% of ridge MSE); errors stay ~310–330 m even at 15 km blocks → the error is large-scale (report notes 7.15)
 - [x] M: Second region (EMODnet, Aegean) transfer test (`experiments/aegean_prepare.py`, `experiments/aegean_transfer.py`; plan committed first). Transfer fails for ridge / U-Net (~1.9–2.1 km RMSE, too deep); transfer LightGBM 731 m only via the missing-age proxy; in-region models 440–620 m (experiment log E20)
+- [x] M: Checks from an external review, each pre-registered (report notes 7.19–7.20, experiment log E21–E24):
+  - geology only (`experiments/geology_only.py`): gravity + VGG add 307 m (ridge) / 243 m (LightGBM), 10/10
+  - buffer 16 vs 32 km (`experiments/buffer_sensitivity.py`): ridge +2.4%, LightGBM +8.4%; ranking unchanged
+  - VGG and seamount heights (`experiments/vgg_relief.py`): VGG helps LightGBM relief by 5 m (9/10, supported), hurts ridge; all models flatten seamounts
+  - spline Baseline 1 (`experiments/spline_baseline.py`): −34.5 m vs linear, 10/10 (H2 confirmed in a controlled form)
+  - citations of the review checked against the papers (report notes §12)
 
 ## 19–22 Dec: presentation
 - [ ] Slides: problem, data, method, main results, strengths and weaknesses
