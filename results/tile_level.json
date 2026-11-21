@@ -1,0 +1,530 @@
+{
+ "n_tiles": 59,
+ "n_tiles_big": 55,
+ "cell_weighted_rmse": {
+  "ridge": 333.3909255708593,
+  "pointwise": 291.3054444890647,
+  "unet": 299.966746970502
+ },
+ "pairs": {
+  "pointwise vs ridge": {
+   "all tiles": {
+    "tiles": 59,
+    "a_wins": 40,
+    "median_diff": -36.60462036162326,
+    "tile_mean_diff": -52.84346765605335
+   },
+   ">= 2000 cells": {
+    "tiles": 55,
+    "a_wins": 38,
+    "median_diff": -36.60462036162326,
+    "tile_mean_diff": -45.26470943123534
+   },
+   "cell_weighted_diff": -42.08548108179457
+  },
+  "unet vs ridge": {
+   "all tiles": {
+    "tiles": 59,
+    "a_wins": 36,
+    "median_diff": -18.42740930035265,
+    "tile_mean_diff": -31.366353951844157
+   },
+   ">= 2000 cells": {
+    "tiles": 55,
+    "a_wins": 34,
+    "median_diff": -18.42740930035265,
+    "tile_mean_diff": -29.166482284494904
+   },
+   "cell_weighted_diff": -33.424178600357266
+  },
+  "unet vs pointwise": {
+   "all tiles": {
+    "tiles": 59,
+    "a_wins": 27,
+    "median_diff": 7.630065482385078,
+    "tile_mean_diff": 21.477113704209188
+   },
+   ">= 2000 cells": {
+    "tiles": 55,
+    "a_wins": 26,
+    "median_diff": 4.20605482564298,
+    "tile_mean_diff": 16.098227146740445
+   },
+   "cell_weighted_diff": 8.661302481437303
+  }
+ },
+ "tiles": [
+  {
+   "tile": "-30E14N",
+   "occurrences": 2,
+   "cells": 35046,
+   "rmse_ridge": 292.42074611627936,
+   "rmse_pointwise": 77.81783610033081,
+   "rmse_unet": 70.83029031512326
+  },
+  {
+   "tile": "-28E10N",
+   "occurrences": 3,
+   "cells": 82422,
+   "rmse_ridge": 224.1014744788443,
+   "rmse_pointwise": 179.60524019215555,
+   "rmse_unet": 176.3255425513293
+  },
+  {
+   "tile": "-28E14N",
+   "occurrences": 2,
+   "cells": 32438,
+   "rmse_ridge": 488.77567564473577,
+   "rmse_pointwise": 273.0650826316058,
+   "rmse_unet": 294.51538978838647
+  },
+  {
+   "tile": "-26E8N",
+   "occurrences": 2,
+   "cells": 18276,
+   "rmse_ridge": 359.474820644204,
+   "rmse_pointwise": 189.7686695034731,
+   "rmse_unet": 156.4413627811412
+  },
+  {
+   "tile": "-26E10N",
+   "occurrences": 2,
+   "cells": 109950,
+   "rmse_ridge": 276.41859695385756,
+   "rmse_pointwise": 170.59240753736603,
+   "rmse_unet": 160.1908272055221
+  },
+  {
+   "tile": "-26E12N",
+   "occurrences": 1,
+   "cells": 24758,
+   "rmse_ridge": 120.4394579737056,
+   "rmse_pointwise": 115.1736037252246,
+   "rmse_unet": 100.30717209573865
+  },
+  {
+   "tile": "-26E14N",
+   "occurrences": 2,
+   "cells": 153928,
+   "rmse_ridge": 237.6654667325994,
+   "rmse_pointwise": 181.77121244319258,
+   "rmse_unet": 180.7162767199788
+  },
+  {
+   "tile": "-26E16N",
+   "occurrences": 3,
+   "cells": 127851,
+   "rmse_ridge": 213.11285635076376,
+   "rmse_pointwise": 176.5082359891405,
+   "rmse_unet": 184.13830147152558
+  },
+  {
+   "tile": "-26E18N",
+   "occurrences": 2,
+   "cells": 17052,
+   "rmse_ridge": 94.85442421159428,
+   "rmse_pointwise": 141.36898077318122,
+   "rmse_unet": 176.2649835005852
+  },
+  {
+   "tile": "-24E10N",
+   "occurrences": 1,
+   "cells": 92051,
+   "rmse_ridge": 306.4456433733714,
+   "rmse_pointwise": 324.3031160519353,
+   "rmse_unet": 323.2284424953513
+  },
+  {
+   "tile": "-24E14N",
+   "occurrences": 3,
+   "cells": 231501,
+   "rmse_ridge": 242.9155187135175,
+   "rmse_pointwise": 200.3962718389322,
+   "rmse_unet": 196.0524776344388
+  },
+  {
+   "tile": "-24E16N",
+   "occurrences": 4,
+   "cells": 329048,
+   "rmse_ridge": 168.0141965981069,
+   "rmse_pointwise": 186.05353566445697,
+   "rmse_unet": 231.15955510948842
+  },
+  {
+   "tile": "-24E18N",
+   "occurrences": 2,
+   "cells": 48864,
+   "rmse_ridge": 147.4364038532173,
+   "rmse_pointwise": 117.09893127621048,
+   "rmse_unet": 142.14693945212267
+  },
+  {
+   "tile": "-24E24N",
+   "occurrences": 2,
+   "cells": 41886,
+   "rmse_ridge": 114.79599489034996,
+   "rmse_pointwise": 159.05532865525998,
+   "rmse_unet": 151.58185414856035
+  },
+  {
+   "tile": "-24E26N",
+   "occurrences": 1,
+   "cells": 44142,
+   "rmse_ridge": 264.4928334289798,
+   "rmse_pointwise": 197.00943029707176,
+   "rmse_unet": 337.5707830428448
+  },
+  {
+   "tile": "-24E28N",
+   "occurrences": 2,
+   "cells": 40000,
+   "rmse_ridge": 188.3258048171982,
+   "rmse_pointwise": 155.64632514908374,
+   "rmse_unet": 213.1381931542528
+  },
+  {
+   "tile": "-22E8N",
+   "occurrences": 1,
+   "cells": 73581,
+   "rmse_ridge": 870.4138035091752,
+   "rmse_pointwise": 440.3107076670274,
+   "rmse_unet": 460.55183920294024
+  },
+  {
+   "tile": "-22E10N",
+   "occurrences": 2,
+   "cells": 254372,
+   "rmse_ridge": 283.59274622932406,
+   "rmse_pointwise": 223.52407002462522,
+   "rmse_unet": 295.8727376263943
+  },
+  {
+   "tile": "-22E14N",
+   "occurrences": 2,
+   "cells": 77674,
+   "rmse_ridge": 161.6783218361266,
+   "rmse_pointwise": 186.77190991748242,
+   "rmse_unet": 143.25091253577395
+  },
+  {
+   "tile": "-22E16N",
+   "occurrences": 2,
+   "cells": 120458,
+   "rmse_ridge": 245.31058367747315,
+   "rmse_pointwise": 348.12859389659053,
+   "rmse_unet": 324.56802955264004
+  },
+  {
+   "tile": "-22E18N",
+   "occurrences": 1,
+   "cells": 82842,
+   "rmse_ridge": 169.70663757657888,
+   "rmse_pointwise": 196.27212071397435,
+   "rmse_unet": 271.72439916191973
+  },
+  {
+   "tile": "-22E20N",
+   "occurrences": 1,
+   "cells": 94605,
+   "rmse_ridge": 137.4748226955654,
+   "rmse_pointwise": 73.51275768892738,
+   "rmse_unet": 149.9135620413924
+  },
+  {
+   "tile": "-22E22N",
+   "occurrences": 1,
+   "cells": 69705,
+   "rmse_ridge": 223.21711638144774,
+   "rmse_pointwise": 154.73726548981713,
+   "rmse_unet": 189.00073070307826
+  },
+  {
+   "tile": "-22E24N",
+   "occurrences": 2,
+   "cells": 104878,
+   "rmse_ridge": 214.9286917230857,
+   "rmse_pointwise": 270.80679104585045,
+   "rmse_unet": 275.0128458714934
+  },
+  {
+   "tile": "-22E26N",
+   "occurrences": 2,
+   "cells": 35300,
+   "rmse_ridge": 337.1213915285548,
+   "rmse_pointwise": 271.4984597520397,
+   "rmse_unet": 305.3423519612997
+  },
+  {
+   "tile": "-22E28N",
+   "occurrences": 3,
+   "cells": 4569,
+   "rmse_ridge": 269.46086318142693,
+   "rmse_pointwise": 316.72491563820216,
+   "rmse_unet": 396.9324609643772
+  },
+  {
+   "tile": "-20E8N",
+   "occurrences": 2,
+   "cells": 65664,
+   "rmse_ridge": 356.9096189163025,
+   "rmse_pointwise": 265.35144657282353,
+   "rmse_unet": 319.303181423691
+  },
+  {
+   "tile": "-20E12N",
+   "occurrences": 2,
+   "cells": 125772,
+   "rmse_ridge": 451.0817606170103,
+   "rmse_pointwise": 262.0051894829948,
+   "rmse_unet": 232.3638600640075
+  },
+  {
+   "tile": "-20E14N",
+   "occurrences": 3,
+   "cells": 147528,
+   "rmse_ridge": 349.84669382775667,
+   "rmse_pointwise": 247.99621659841347,
+   "rmse_unet": 231.60908386492792
+  },
+  {
+   "tile": "-20E16N",
+   "occurrences": 2,
+   "cells": 74238,
+   "rmse_ridge": 255.4855802592114,
+   "rmse_pointwise": 355.54113731657054,
+   "rmse_unet": 351.7802932726356
+  },
+  {
+   "tile": "-20E18N",
+   "occurrences": 1,
+   "cells": 84665,
+   "rmse_ridge": 447.9866696977407,
+   "rmse_pointwise": 622.6539077746934,
+   "rmse_unet": 484.1771935570756
+  },
+  {
+   "tile": "-20E22N",
+   "occurrences": 4,
+   "cells": 293512,
+   "rmse_ridge": 242.56658016181976,
+   "rmse_pointwise": 275.41831214978265,
+   "rmse_unet": 209.89523974581581
+  },
+  {
+   "tile": "-20E24N",
+   "occurrences": 1,
+   "cells": 27378,
+   "rmse_ridge": 141.71497478274003,
+   "rmse_pointwise": 182.94047110874908,
+   "rmse_unet": 298.76853233325426
+  },
+  {
+   "tile": "-20E28N",
+   "occurrences": 2,
+   "cells": 40334,
+   "rmse_ridge": 228.6241875836869,
+   "rmse_pointwise": 173.83869811218344,
+   "rmse_unet": 198.67947053293827
+  },
+  {
+   "tile": "-20E30N",
+   "occurrences": 1,
+   "cells": 53824,
+   "rmse_ridge": 185.9541389642475,
+   "rmse_pointwise": 164.63688273108403,
+   "rmse_unet": 220.456471090509
+  },
+  {
+   "tile": "-20E32N",
+   "occurrences": 5,
+   "cells": 15480,
+   "rmse_ridge": 395.5810301633927,
+   "rmse_pointwise": 374.79164207084995,
+   "rmse_unet": 323.80604236628824
+  },
+  {
+   "tile": "-18E8N",
+   "occurrences": 1,
+   "cells": 106,
+   "rmse_ridge": 628.1657554344646,
+   "rmse_pointwise": 92.22768030729765,
+   "rmse_unet": 225.2271199342949
+  },
+  {
+   "tile": "-18E10N",
+   "occurrences": 2,
+   "cells": 7600,
+   "rmse_ridge": 408.0789031542662,
+   "rmse_pointwise": 452.40585334226546,
+   "rmse_unet": 475.798567763277
+  },
+  {
+   "tile": "-18E12N",
+   "occurrences": 2,
+   "cells": 39454,
+   "rmse_ridge": 448.7912519915507,
+   "rmse_pointwise": 718.2033759378016,
+   "rmse_unet": 584.070107146579
+  },
+  {
+   "tile": "-18E18N",
+   "occurrences": 1,
+   "cells": 52711,
+   "rmse_ridge": 353.2899493454217,
+   "rmse_pointwise": 339.6877414649898,
+   "rmse_unet": 449.7447658687908
+  },
+  {
+   "tile": "-18E20N",
+   "occurrences": 3,
+   "cells": 36189,
+   "rmse_ridge": 750.8735530476357,
+   "rmse_pointwise": 706.6511857025273,
+   "rmse_unet": 827.5449140195556
+  },
+  {
+   "tile": "-18E22N",
+   "occurrences": 2,
+   "cells": 24010,
+   "rmse_ridge": 460.79469719094305,
+   "rmse_pointwise": 199.78416523866161,
+   "rmse_unet": 293.79912864404247
+  },
+  {
+   "tile": "-18E24N",
+   "occurrences": 1,
+   "cells": 79065,
+   "rmse_ridge": 313.8106358429872,
+   "rmse_pointwise": 323.63494754401904,
+   "rmse_unet": 474.7269521950825
+  },
+  {
+   "tile": "-18E28N",
+   "occurrences": 3,
+   "cells": 183000,
+   "rmse_ridge": 377.8677575064501,
+   "rmse_pointwise": 325.55912429682115,
+   "rmse_unet": 365.6264784068472
+  },
+  {
+   "tile": "-18E30N",
+   "occurrences": 1,
+   "cells": 25538,
+   "rmse_ridge": 177.97213354872574,
+   "rmse_pointwise": 173.119699363989,
+   "rmse_unet": 173.2310816390712
+  },
+  {
+   "tile": "-18E32N",
+   "occurrences": 3,
+   "cells": 94755,
+   "rmse_ridge": 370.68334322594535,
+   "rmse_pointwise": 344.18697991614,
+   "rmse_unet": 341.3871218640974
+  },
+  {
+   "tile": "-16E24N",
+   "occurrences": 2,
+   "cells": 2446,
+   "rmse_ridge": 469.88933195660246,
+   "rmse_pointwise": 677.0919969555209,
+   "rmse_unet": 656.6818557870528
+  },
+  {
+   "tile": "-16E26N",
+   "occurrences": 1,
+   "cells": 55696,
+   "rmse_ridge": 633.7646817738163,
+   "rmse_pointwise": 383.06073256315284,
+   "rmse_unet": 433.5676794045403
+  },
+  {
+   "tile": "-16E28N",
+   "occurrences": 1,
+   "cells": 92110,
+   "rmse_ridge": 454.31012330472515,
+   "rmse_pointwise": 366.8378160379527,
+   "rmse_unet": 273.4070069628822
+  },
+  {
+   "tile": "-16E30N",
+   "occurrences": 2,
+   "cells": 60654,
+   "rmse_ridge": 254.82056021249275,
+   "rmse_pointwise": 226.52447099182274,
+   "rmse_unet": 218.31747077127383
+  },
+  {
+   "tile": "-16E32N",
+   "occurrences": 2,
+   "cells": 39912,
+   "rmse_ridge": 335.94805640063777,
+   "rmse_pointwise": 271.98269285267605,
+   "rmse_unet": 322.83735163525324
+  },
+  {
+   "tile": "-14E26N",
+   "occurrences": 4,
+   "cells": 24128,
+   "rmse_ridge": 701.4377203829785,
+   "rmse_pointwise": 418.7473690767945,
+   "rmse_unet": 521.268275951768
+  },
+  {
+   "tile": "-14E28N",
+   "occurrences": 1,
+   "cells": 27909,
+   "rmse_ridge": 418.3715238885701,
+   "rmse_pointwise": 393.55131136865685,
+   "rmse_unet": 349.3471118330004
+  },
+  {
+   "tile": "-14E30N",
+   "occurrences": 1,
+   "cells": 41611,
+   "rmse_ridge": 296.0164188143269,
+   "rmse_pointwise": 255.10271961896422,
+   "rmse_unet": 291.701725632928
+  },
+  {
+   "tile": "-14E32N",
+   "occurrences": 2,
+   "cells": 123562,
+   "rmse_ridge": 226.55224727600606,
+   "rmse_pointwise": 283.51009496737805,
+   "rmse_unet": 276.7399984527189
+  },
+  {
+   "tile": "-12E28N",
+   "occurrences": 2,
+   "cells": 75080,
+   "rmse_ridge": 632.6135928358835,
+   "rmse_pointwise": 484.6027174097099,
+   "rmse_unet": 478.69374270630436
+  },
+  {
+   "tile": "-12E30N",
+   "occurrences": 1,
+   "cells": 100952,
+   "rmse_ridge": 367.7317277571656,
+   "rmse_pointwise": 376.436196564941,
+   "rmse_unet": 362.0545108541438
+  },
+  {
+   "tile": "-10E30N",
+   "occurrences": 2,
+   "cells": 3724,
+   "rmse_ridge": 1243.0910602715496,
+   "rmse_pointwise": 896.3568449538192,
+   "rmse_unet": 1085.3072166467327
+  },
+  {
+   "tile": "-10E32N",
+   "occurrences": 1,
+   "cells": 8131,
+   "rmse_ridge": 594.8885293576894,
+   "rmse_pointwise": 548.3836708504753,
+   "rmse_unet": 518.7969859969422
+  }
+ ]
+}

@@ -55,5 +55,8 @@ U-Net–ridge (P2), with the LightGBM comparisons (P3, P4) secondary.
 ## Reporting
 - Holdout results appear as their own column next to seeds 0–4 (development) and 5–9 (confirmation).
 - Means pooled over seeds are descriptive only; verdicts use the holdout seeds alone.
+- Descriptive output (added 22 Nov, before freezing; no effect on the claims): the tile-level comparison of
+  ridge, ridge + 1×1 MLP and ridge + U-Net as in `experiments/tile_level.py` (tiles won, median per-tile
+  difference, cell-weighted difference) on the holdout test tiles.
 - A single script (to be written and reviewed before the freeze) runs all models on seeds 10–14 and writes
   `results/holdout.json`. It prints nothing about seeds 10–14 before the freeze commit exists.

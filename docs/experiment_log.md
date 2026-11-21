@@ -560,6 +560,52 @@ Follow-up experiments on seeds 0–9, which had already been examined: not a fre
   - every "narrow" feature is ≤ 3.4 km wide at half height, below the ~10–15 km that satellite gravity
     resolves.
 
+## E28. Seed 8: why VGG made seamount/ridge cells worse (exploratory error inspection)
+- **Status:** exploratory, not a hypothesis test. Seed 8 was chosen after E14 showed VGG raising the
+  LightGBM (gravity-only) RMSE on seamount/ridge cells by ~121 m there. Suggested by a sixth review.
+- **Design** (`experiments/seed8_vgg.py`): the two E14 LightGBM models of seed 8 retrained exactly as
+  `src/h3.py` (reproduced: 943.9 and 1,064.6 m); per test tile: cells, RMSE, mean signed error (prediction
+  − truth) and the tile's share of the total increase in squared error; a profile through the cell with
+  the largest increase in the top tile.
+- **Result** (`results/seed8_vgg.json`, `figures/seed8_vgg_profile.png`):
+
+  | tile | seamount/ridge cells | RMSE without VGG | with VGG | bias without | bias with | share of the increase |
+  |---|---|---|---|---|---|---|
+  | −24E10N | 2,578 | 978 | 1,140 | +837 | +963 | 44% |
+  | −20E8N | 1,120 | 723 | 957 | +446 | +674 | 22% |
+  | −18E28N | 2,513 | 758 | 856 | −472 | −556 | 20% |
+  | −18E20N | 418 | 2,211 | 2,302 | −2,202 | −2,293 | 9% |
+  | 5 other tiles | 1,656 | | | | | 5% |
+
+  - The worsening is spread over several tiles: the top tile has 44%, the top three 86%.
+  - In 7 of 9 tiles VGG enlarges the existing bias in the same direction (too shallow → shallower, too
+    deep → deeper); the two exceptions are small (37 and 101 cells).
+  - Profile (tile −24E10N): the gravity-only model is already 1–2.5 km too shallow along the row; with VGG
+    it predicts a ~2 km high feature at 0–8 km where the multibeam shows bumps of ~200 m on a regional
+    rise.
+- **Reading (descriptive only):** in seed 8 the VGG model mainly amplified large existing offsets of the
+  gravity-only model across several tiles, rather than mis-shaping one feature. This does not test H3.
+
+## E29. Tile-level comparison of ridge, ridge + 1×1 MLP, ridge + U-Net (descriptive)
+- **Question** (suggested by a sixth review): does the mean advantage spread over many test tiles or come
+  from a few large ones?
+- **Design** (`experiments/tile_level.py`): E25 test predictions (seeds 0–9; the E25 rerun that saved them
+  reproduced every number exactly). Each distinct 2° test tile counted once: its repeats over seeds are
+  pooled (RMSE over all its test cells). 59 distinct test tiles (1–5 occurrences each); 55 have ≥ 2,000
+  test cells per occurrence.
+- **Result** (`results/tile_level.json`, `figures/tile_level.png`; difference = RMSE(a) − RMSE(b), negative
+  = a better):
+
+  | pair (a vs b) | a better in (all 59 tiles) | median per-tile diff | tile-equal mean | a better in (55 tiles ≥ 2,000 cells) | cell-weighted diff |
+  |---|---|---|---|---|---|
+  | 1×1 vs ridge | 40/59 | −36.6 | −52.8 | 38/55 | −42.1 |
+  | U-Net vs ridge | 36/59 | −18.4 | −31.4 | 34/55 | −33.4 |
+  | U-Net vs 1×1 | 27/59 | +7.6 | +21.5 | 26/55 | +8.7 |
+
+- **Reading (descriptive only):** the 1×1 model's advantage over ridge is spread over most tiles (40/59).
+  U-Net vs 1×1 is close to an even split by tiles (27/59 for the U-Net); the 1×1 model's lower mean comes
+  with a median per-tile difference of only 7.6 m.
+
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any
 model that is changed from now on.

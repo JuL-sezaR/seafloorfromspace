@@ -28,6 +28,8 @@ from src.split import CONFIRM_SEEDS, ROLE_TEST, SEEDS, load_labels, load_roles
 from src.terrain import load_classes
 
 MODELS = {"pointwise": "Ridge + pointwise MLP (1x1)", "unet": "Ridge + residual U-Net"}
+SHORT = {"Ridge (all)": "ridge", MODELS["pointwise"]: "pointwise", MODELS["unet"]: "unet"}
+PREDS = "context_vs_pointwise_preds.npz"
 CLASSES = {1: "seamount/ridge", 3: "abyssal plain"}
 
 
@@ -53,6 +55,7 @@ def main():
     runs = {"Ridge (all)": [], **{name: [] for name in MODELS.values()}}
     by_class = {f"{name} | {c}": [] for name in runs for c in CLASSES.values()}
     info = {"n_params": {}, "epochs": {k: [] for k in MODELS}, "best_val": {k: [] for k in MODELS}}
+    saved = {}  # test-cell predictions per seed (for the tile-level comparison; results/*.npz is not committed)
 
     for seed in seeds:
         role = load_roles(seed)
@@ -68,6 +71,10 @@ def main():
             info["best_val"][arch].append(float(best))
             preds[name] = pred
             print(f"seed {seed} {arch:9s}: val {best:.0f} m, {epochs} epochs, {time.time() - t0:.0f} s", flush=True)
+        flat = np.flatnonzero(test)
+        saved[f"s{seed}_flat"] = flat.astype("int64")
+        for name, p in preds.items():
+            saved[f"s{seed}_{SHORT[name]}"] = p.ravel()[flat].astype("float32")
         for name, p in preds.items():
             runs[name].append(metrics(depth[test], p[test]))
             for c, cname in CLASSES.items():
@@ -113,6 +120,8 @@ def main():
     old += [m["rmse"] for m in json.load(open(RESULTS / "confirm.json"))["runs"]["U-Net residual + geology"]]
     diff = r[un] - np.array(old)
     print(f"U-Net rerun vs earlier runs: per seed {' '.join(f'{x:+.0f}' for x in diff)} m")
+    np.savez_compressed(RESULTS / PREDS, **saved)
+    print(f"saved results/{PREDS}")
     save_runs("context_vs_pointwise", {**runs, **by_class}, seeds=seeds, claims=claims, info=info,
               share_of_unet_gain_by_pointwise=share, unet_rerun_minus_earlier=diff.round(1).tolist())
 

@@ -1047,6 +1047,37 @@ True depth only; no model trained, no model error looked at. Rules and full numb
   satellite gravity do not allow the VGG contribution to be separated reliably by width and steepness."
 
 
+### 7.24 Seed 8 VGG inspection (exploratory; `experiments/seed8_vgg.py`)
+Seed 8 was chosen after its result was seen; this inspects one anomaly and does not test H3.
+
+| tile | seamount/ridge cells | RMSE without VGG | with VGG | bias without | bias with | share of the increase |
+|---|---|---|---|---|---|---|
+| −24E10N | 2,578 | 978 | 1,140 | +837 | +963 | 44% |
+| −20E8N | 1,120 | 723 | 957 | +446 | +674 | 22% |
+| −18E28N | 2,513 | 758 | 856 | −472 | −556 | 20% |
+| −18E20N | 418 | 2,211 | 2,302 | −2,202 | −2,293 | 9% |
+| 5 other tiles | 1,656 | | | | | 5% |
+
+- Spread over tiles (top tile 44%, top three 86%); in 7/9 tiles VGG enlarges the existing bias in the same
+  direction. Profile in −24E10N: a ~2 km high predicted feature where the multibeam has ~200 m bumps.
+- Report wording: "In the one seed where VGG clearly hurt (seed 8), it mainly amplified existing large-scale
+  offsets of the gravity-only model across several tiles."
+
+### 7.25 Tile-level comparison (descriptive; `experiments/tile_level.py`)
+59 distinct test tiles over seeds 0–9, repeats pooled per tile; difference = RMSE(a) − RMSE(b).
+
+| pair (a vs b) | a better in (all 59 tiles) | median per-tile diff | tile-equal mean | a better in (55 tiles ≥ 2,000 cells) | cell-weighted diff |
+|---|---|---|---|---|---|
+| 1×1 vs ridge | 40/59 | −36.6 | −52.8 | 38/55 | −42.1 |
+| U-Net vs ridge | 36/59 | −18.4 | −31.4 | 34/55 | −33.4 |
+| U-Net vs 1×1 | 27/59 | +7.6 | +21.5 | 26/55 | +8.7 |
+
+- The 1×1 model's advantage over ridge spreads over most tiles (40/59; median −36.6 m).
+- U-Net vs 1×1: the U-Net is better in 27/59 tiles, median per-tile difference +7.6 m.
+- **Planned use:** the table the review recommends for the final report ("which method can be trusted in a
+  new tile"). It is also added to the holdout protocol as a descriptive output, without changing the
+  primary claims.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
