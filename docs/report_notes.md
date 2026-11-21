@@ -696,6 +696,21 @@ error of a perfect predictor that only resolves features longer than L:
 - Implication: improvements should target the long wavelengths (regional depth on the margin), not finer
   detail. This also explains why a bigger U-Net patch and VGG (local detail) changed little.
 
+### 7.16 Leave a latitude band out (descriptive; `experiments/leave_region_out.py`)
+The whole south (8–16N), middle (16–24N) or north (24–34N) band is held out; the model trains on the rest.
+Mean test RMSE over the 3 bands, compared with the main block split:
+
+| model | mean RMSE | main split | ratio |
+|---|---|---|---|
+| Baseline 1 | 1278 | 653 | 1.96 |
+| ridge | **427** | 331 | 1.29 |
+| LightGBM | 501 | 363 | 1.38 |
+| U-Net residual + geology | 428 | 285 | 1.50 |
+
+- Under extrapolation the U-Net's edge over ridge disappears, and ridge is the most robust model.
+- Strong band-wide biases appear, e.g. the middle band is predicted too deep by every model.
+- Details and interpretation: `docs/experiment_log.md` E18.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |

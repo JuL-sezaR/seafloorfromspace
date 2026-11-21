@@ -75,6 +75,9 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 - [x] M: Errors vs gravity error grid: ridge error rises from 311 m (< 1 mGal) to 483 m (> 4 mGal), partly confounded with slope (report notes 7.14)
 - [ ] Error maps for each model (done for one seed-0 window; extend if needed)
 - [x] M: Extra: Baseline 1 error vs distance to training data; tile-size sensitivity (`experiments/`)
+- [x] M: Extra: leave-a-latitude-band-out stress test (`experiments/leave_region_out.py`): all models degrade (ridge 1.29×, U-Net 1.50×, Baseline 1 1.96×); ridge is the most robust (report notes 7.16, experiment log E18)
+- [x] M: Extra: final holdout split seeds 10–14 reserved, unseen (`splits/tiles_holdout.csv`); use once, for any model changed from now on
+- [x] M: Extra: experiment log with expectation vs outcome for every experiment (`docs/experiment_log.md`)
 - [x] M: Extra: GlobSed leakage check: read Straume et al. 2019; in our region GlobSed = Divins (2003), no bathymetry step described
 
 ### Stretch goals (only if everything above is done)

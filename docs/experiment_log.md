@@ -233,7 +233,29 @@ so; those are often the most useful findings.
   all, i.e. extrapolation instead of scattered test tiles?
 - **Expectation:** errors clearly higher than on the main split for all models, most for Baseline 1 and for
   models leaning on location-like inputs (age).
-- **Result:** *(pending, filled in when the run finishes)*
+- **Design:** `experiments/leave_region_out.py`, `results/leave_region_out.json`.
+  - 3 folds; each holds out one band (test 28–37% of labelled cells).
+  - Validation = random 2° tiles of the rest; 16 km buffer around the band and the validation tiles.
+  - One run per fold, so the result is descriptive.
+- **Result:** test RMSE, mean over the 3 bands vs the main block split:
+
+  | model | south 8–16N | middle 16–24N | north 24–34N | mean | main split | ratio |
+  |---|---|---|---|---|---|---|
+  | Baseline 1 | 1457 | 991 | 1386 | **1278** | 653 | 1.96 |
+  | Ridge (all) | 419 | 338 | 522 | **427** | 331 | 1.29 |
+  | LightGBM (all) | 500 | 485 | 518 | **501** | 363 | 1.38 |
+  | U-Net residual + geology | 422 | 425 | 436 | **428** | 285 | 1.50 |
+
+  - Large systematic biases appear, e.g. the middle band is predicted too deep by every model: ridge −195
+    m, LightGBM −374, U-Net −270.
+- **Meaning:**
+  - As expected, every model gets worse when a whole region is missing. Baseline 1 roughly doubles.
+  - LightGBM degrades more than ridge (1.38 vs 1.29), in line with E5 (age as location).
+  - **Not expected:** the U-Net degrades the most (1.50×), and its edge over ridge disappears (428 vs 427
+    m). What it learns from local maps transfers to nearby tiles but not to a new region.
+  - Ridge is the most robust model under extrapolation.
+  - For the report: on scattered tiles the U-Net is slightly ahead; on truly new regions ridge is as good
+    or better.
 
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any
@@ -250,7 +272,8 @@ model that is changed from now on.
    aimed at local detail (VGG, bigger patches, CNN context) gave small or no gains (E9, E14, E15).
 3. **Location-like covariates (crustal age) help linear models but let tree models memorise** (E3, E5, E6).
 4. **Pre-registration and confirmation seeds caught over-optimism** (E10 → E13): the U-Net's edge over
-   ridge did not replicate.
+   ridge did not replicate. Under true extrapolation it disappears entirely (E18), and ridge is the most
+   robust model.
 5. **Several of our own expectations were wrong**, and the log keeps them:
    - gravity carries most of the skill (E6);
    - the CNN is best (E9);
