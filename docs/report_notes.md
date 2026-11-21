@@ -262,14 +262,15 @@ Model ranking:
   - corr(depth, distance to coast) = −0.56.
 - The fitted age-depth model came out with the wrong sign. Validation RMSE (seed 0): physical 711 m vs
   sounding trend 666 m, so it was rejected.
-- LightGBM puts **48%** of its gain on age. With age, LightGBM loses to ridge (+30 m, 4/5 seeds). Without
+- **48%** of LightGBM's total split-gain importance (seed 0) is assigned to age. This is a share of the
+  training-loss reduction from tree splits, not of the RMSE improvement. With age, LightGBM loses to ridge (+30 m, 4/5 seeds). Without
   age (sets A–D), LightGBM beats ridge.
 - Interpretation: tree models use age to memorise regions, which does not transfer to new tiles; ridge
   can only use it as a smooth trend. Possibly note in the proposal that age is optional (it was optional
   in TODO.md).
 
 ### 7.3 Most skill comes from large-scale covariates, not short-wavelength gravity
-- LightGBM gain shares (seed 0):
+- LightGBM split-gain importance shares (seed 0; shares of training-loss reduction, not of RMSE):
 
   | feature | share |
   |---|---|
@@ -695,13 +696,16 @@ error of a perfect predictor that only resolves features longer than L:
 | Baseline 1, seed 0 | 913 | 934 | 931 | 906 | 901 | 852 |
 
 **Reading:**
-- **Sub-resolution detail is a small part of the error.** Detail shorter than 15 km, which satellite
-  gravity cannot see, is only ~60 m RMS. That is ≈ 3% of ridge's mean squared error (60² / 328²).
-- Averaging the predictions to 10–15 km blocks barely lowers the error (328 → 307 m). **The remaining error
-  is large-scale:** the models get the regional depth wrong over tens of km. They do not miss fine detail.
+- **Coarse-scale error is substantial.** With truth and prediction both averaged over 15 km blocks,
+  ridge's error is still 307 m (328 m on 480 m cells). This is the direct evidence.
+- **Method caveat for B:** a block counts only if ≥ 25% of it is test cells, and each block has equal
+  weight. The cell set and the weighting therefore change with block size; the 480 m RMSE weights cells.
+- **Detail shorter than 15 km in the truth** has an RMS of ~60 m (A). This is a property of the data, not
+  a component of the model error: we did not show that it is independent of the 328 m error, so 60²/328²
+  ≈ 3% must not be read as an "explained" or "unavoidable" share. (An earlier version of these notes did.)
 - **Correction of an earlier remark:** in discussion we had suggested that the resolution limit of gravity
-  sets a floor near ~300 m. The data show the floor is ~60 m. The gap to it is large-scale (margin)
-  error, consistent with §7.14 (the slope is hardest) and §7.1 (Baseline 1 fails on trends).
+  sets a floor near ~300 m. The coarse-block result (307 m at 15 km) contradicts that: most of the error
+  is still there at scales gravity resolves. Consistent with §7.14 (the slope is hardest) and §7.1.
 - Implication: improvements should target the long wavelengths (regional depth on the margin), not finer
   detail. This also explains why a bigger U-Net patch and VGG (local detail) changed little.
 
@@ -716,7 +720,19 @@ Mean test RMSE over the 3 bands, compared with the main block split:
 | LightGBM | 501 | 363 | 1.38 |
 | U-Net residual + geology | 428 | 285 | 1.50 |
 
-- Under extrapolation the U-Net's edge over ridge disappears, and ridge is the most robust model.
+- Per band (one run each):
+
+  | model | south 8–16N | middle 16–24N | north 24–34N |
+  |---|---|---|---|
+  | Baseline 1 | 1457 | 991 | 1386 |
+  | ridge | 419 | **338** | 522 |
+  | LightGBM | 500 | 485 | 518 |
+  | U-Net residual + geology | 422 | 425 | **436** |
+
+- Ridge and U-Net have almost the same 3-band mean (427 vs 428 m), but the better model changes by band:
+  ridge in the middle (by 87 m), U-Net in the north (by 86 m), about equal in the south. **Use this
+  per-band table in the main text**; the mean hides the reversal.
+- Ridge has the smallest degradation ratio (1.29×).
 - Strong band-wide biases appear, e.g. the middle band is predicted too deep by every model.
 - Details and interpretation: `docs/experiment_log.md` E18.
 
@@ -821,6 +837,13 @@ otherwise not confirmed):
 - **Transfer ridge and U-Net keep NW Africa's depth level** (bias ≈ −1.4 to −1.8 km).
 - **Transfer LightGBM works only through the missing-age proxy:** missing age means margin, and margin means
   shallow.
+- **Details needed to read the transfer numbers:**
+  - transfer and in-region models are scored on the same Aegean test cells of each seed; transfer models
+    are fixed (trained once on NW Africa seed 0), so their ± only reflects which cells are tested;
+  - labels are EMODnet survey cells only (interpolated cells excluded);
+  - missing inputs on labelled cells: age 93.5% (NW Africa 5.4%), sediment 3.4% (0.2%); ridge fills them
+    with the training median + a missing flag (NW Africa median for transfer), LightGBM uses NaN natively,
+    the U-Net gets missing-mask channels.
 - Full reading: `docs/experiment_log.md` E20.
 
 ### 7.19 Four further checks from an external review: PLAN (committed before any of them ran)
@@ -862,7 +885,7 @@ metric.
 - **Claim S1:** the spline has lower RMSE than the linear version.
 - Expectation: a small gain at most, since Baseline 1's error is mostly trend error (E2, E17).
 
-### 7.20 Four further checks: RESULTS (seeds 0–9; `results/geology_only.json`, `buffer_sensitivity.json`, `vgg_relief.json`, `spline_baseline.json`)
+### 7.20 Four further checks: RESULTS (follow-ups on already examined seeds 0–9, not a fresh confirmation; `results/geology_only.json`, `buffer_sensitivity.json`, `vgg_relief.json`, `spline_baseline.json`)
 
 **E21 geology only:**
 - Ridge: geology only 634.9 ± 115.6 m vs all 328.0 ± 63.4 m → gravity + VGG add **306.9 m**, 10/10 →
@@ -1011,4 +1034,33 @@ The review's points were checked against the result files and code before changi
   soundings; 165 → 138 m), Annan & Wan 2022 (Surv. Geophys. 43, 1541–1561; error SD 123.93 m CNN vs
   151.60 m conventionally derived models), Stein & Stein 1992 (Nature 359, 123–129). Divins (2003) full
   citation still to check.
+
+### Second review (22 Nov): what we changed
+All five points were checked against the code and result files and held.
+- **E17 wording:** 60²/328² ≈ 3% is no longer read as a share of the error; the direct evidence is ridge's
+  307 m on 15 km block means. Block coverage (≥ 25%) and equal block weights stated (§7.15).
+- **E18:** per-band table added; the equal means (427 vs 428 m) hide a reversal between bands (§7.16).
+- **E20:** same test cells, survey-only labels, missing-value rates and handling stated (§7.18).
+- **E14 classes:** the reported numbers come from the rule in §7.11 (plain = slope < 0.5°, roughness <
+  15 m, |TPI| < 30 m; "other" excluded). A chat summary that said "the rest is plain" was wrong; the
+  documents were right. Rule copied into the experiment log.
+- **E23 amplitude:** formula and meaning stated (least-squares slope of predicted on true relief; 1 = right
+  height).
+- **Stages:** E14, E15, E21–E24 marked as follow-ups on seeds 0–9; a dated holdout protocol drafted
+  (`docs/holdout_protocol.md`), to be frozen before seeds 10–14 are used.
+- **E5 "48%":** now "48% of split-gain importance", not a share of the RMSE gain. E5/E6 LightGBM gap
+  (363 vs 361 m) explained: column order + column subsampling.
+- **Decision rules** labelled as the project's own rules; 10 assignments of the same 70 tiles are not 10
+  independent validations.
+- **MAE, bias, ±100 m** added for the main models (introduction).
+
+## 14. Planned structure of the results section (suggested by the second review)
+1. Same inputs, nonlinear vs linear: E24 (spline classical method), then E5 / H2.
+2. Which information lowers the error: E6 (ablation) and E21 (geology only).
+3. Is the model ranking robust to the evaluation design: E7 (random vs block) and E22 (32 km buffer).
+4. Does the gain hold on unseen assignments and larger gaps: E13 (seeds 5–9) and E18 (per-band table).
+5. VGG (H3): E14 and E23 together.
+6. Transfer to the Aegean (E20) as a separate result.
+7. Main table with RMSE, MAE, bias and ±100 m for the main models; seeds 0–4, 5–9 and (once) 10–14 in
+   separate columns.
 

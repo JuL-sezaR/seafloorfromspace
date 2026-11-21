@@ -16,6 +16,15 @@ so; those are often the most useful findings.
 | H3 | `79d4d83` |
 | patch size | `e606217` |
 | holdout seeds 10–14 | `da372c4` |
+| location features (E19) | `3d0b6af` |
+| Aegean transfer (E20) | `6ed0bb6` |
+| external-review checks (E21–E24) | `f8efd8a` |
+
+**Stage of each experiment.** E1–E12 were developed on seeds 0–4. E13 was the first use of seeds 5–9. E14,
+E15 and E21–E24 are follow-ups on seeds 0–9, which had already been looked at; their plans were committed
+before they ran, but the seeds were not new. Seeds 10–14 are still unseen. "Confirmed" and "supported" are
+the project's own decision rules fixed in advance (not statistical tests), and the 10 assignments reuse the
+same 70 tiles, so they are not 10 independent field validations.
 
 ---
 
@@ -76,7 +85,9 @@ so; those are often the most useful findings.
 
   - Both beat Baseline 1 in 5/5 seeds.
   - **LightGBM is worse than ridge** (+32 m, worse in 4/5).
-  - LightGBM puts 48% of its gain on crustal age and stops after 39–398 trees.
+  - 48% of LightGBM's total split-gain importance (seed 0) is assigned to crustal age. This is a share of
+    the training-loss reduction from tree splits, not a share of the RMSE improvement.
+  - LightGBM stops after 39–398 trees.
 - **Meaning:** H1 yes. H2 no with all inputs: trees memorise regions through age, while ridge uses it as a
   smooth trend.
 
@@ -96,6 +107,9 @@ so; those are often the most useful findings.
   - **Gravity alone is worse than Baseline 1.**
   - Sediment gives the biggest gain: −330 to −410 m in 5/5 seeds.
   - With gravity-only inputs, LightGBM beats ridge in 5/5 seeds.
+  - The all-input LightGBM is 361 m here and 363 m in E5. Same features, same train/validation samples and
+    seeds, but a different column order; with column subsampling (`colsample_bytree` 0.8) the same seed
+    then picks different columns, so per-seed values differ by up to 17 m. Ridge is identical in both.
 - **Meaning:** the expectation was wrong. The skill comes from large-scale covariates, not from gravity.
   H1 holds only with covariates. H2 depends on the inputs.
 
@@ -196,6 +210,14 @@ so; those are often the most useful findings.
 ## E14. H3 by terrain class (pre-registered, §7.11–7.12)
 - **Question:** does VGG help most on seamounts/ridges?
 - **Expectation:** yes (proposal H3).
+- **Design** (`src/terrain.py`, classes from the TRUE depth, fixed before any model error by class):
+  - slope from central differences; roughness = std of depth in a 5×5-cell (~2.4 km) window;
+    TPI = depth − mean depth in a 21×21-cell (~10 km) window (≥ 100 labelled cells);
+  - **seamount/ridge:** TPI ≥ 100 m (2.7% of labelled cells);
+  - **slope/canyon:** slope ≥ 2° and not seamount/ridge (17.1%);
+  - **abyssal plain:** slope < 0.5° AND roughness < 15 m AND |TPI| < 30 m (34.1%);
+  - **other:** everything else (46.1%), not used in the H3 statistic.
+  - Gain per class G_c = (RMSE without VGG − RMSE with VGG) / RMSE without VGG; D = G_seamount − G_plain.
 - **Result:**
   - LightGBM, relative gain from VGG: seamounts +3.8%, plain +2.7%. D > 0 in 8/10 seeds, but mean D
     (0.010) < std (0.058).
@@ -223,12 +245,20 @@ so; those are often the most useful findings.
 ## E17. Resolution floor (§7.15, descriptive)
 - **Question:** how much error is detail that satellite gravity cannot see (< 10–15 km)?
 - **Expectation:** a large part. Earlier in discussion we said "300 m is partly a resolution floor".
+- **Design:**
+  - A: RMS of (true depth − its own Gaussian low-pass at wavelength L), on labelled cells with enough
+    labelled neighbours (smoothing weight > 0.2). This describes the data, not a model.
+  - B: truth and prediction both averaged over k×k-cell blocks of test cells; a block counts if ≥ 25% of
+    it is test cells; each block has equal weight. So the cell set and the weighting change with the
+    block size, unlike the 480 m RMSE, where each cell has equal weight.
 - **Result:**
-  - Detail shorter than 15 km is only **~60 m RMS**, ≈ 3% of ridge's squared error.
-  - Averaging to 15 km blocks lowers ridge only from 328 to 307 m.
-- **Meaning:** **the expectation was wrong.** The error is large-scale: the regional depth is wrong over
-  tens of km. This explains why VGG (E14) and bigger patches (E15) changed little. Future improvements
-  should target the long wavelengths on the margin.
+  - A: detail shorter than 15 km has an RMS of **~60 m**.
+  - B: ridge's RMSE of 15 km block means is **307 m** (480 m cells: 328 m).
+- **Meaning:** **the expectation was wrong.** Even with truth and prediction both averaged over 15 km
+  blocks, ridge's error stays at 307 m, so there is substantial prediction error at coarse scales. (60 m
+  and 328 m are different quantities: 60 m is a property of the truth, 328 m is a model error. We did not
+  show that the first is an independent part of the second, so 60²/328² ≈ 3% is not an "explained" or
+  "unavoidable" share of the error.)
 
 ## E18. Leave a latitude band out (descriptive)
 - **Question:** what happens when a whole region (south / middle / north third) has no training data at
@@ -250,14 +280,16 @@ so; those are often the most useful findings.
 
   - Large systematic biases appear, e.g. the middle band is predicted too deep by every model: ridge −195
     m, LightGBM −374, U-Net −270.
+  - The 3-band means of ridge and U-Net are almost equal (427 vs 428 m), but the better model changes by
+    band: ridge in the middle (338 vs 425 m), U-Net in the north (436 vs 522 m), about equal in the south
+    (419 vs 422 m). One run per band.
 - **Meaning:**
   - As expected, every model gets worse when a whole region is missing. Baseline 1 roughly doubles.
   - LightGBM degrades more than ridge (1.38 vs 1.29), in line with E5 (age as location).
-  - **Not expected:** the U-Net degrades the most (1.50×), and its edge over ridge disappears (428 vs 427
-    m). What it learns from local maps transfers to nearby tiles but not to a new region.
-  - Ridge is the most robust model under extrapolation.
-  - For the report: on scattered tiles the U-Net is slightly ahead; on truly new regions ridge is as good
-    or better.
+  - **Not expected:** the U-Net degrades the most (1.50×). Its mean equals ridge's (428 vs 427 m), but the
+    equal means hide a band-to-band reversal (above).
+  - Ridge has the smallest degradation ratio (1.29×).
+  - For the report: put the per-band table in the main text; the mean alone hides the reversal.
 
 ## E19. Location features: location effect or memorisation? (pre-registered, §7.17)
 - **Question:** if the models are given location directly, do they learn a transferable location effect
@@ -314,8 +346,17 @@ so; those are often the most useful findings.
 - **Labels:** EMODnet DTM 2024, tile F7, no-GEBCO version, survey cells only (not interpolated, has
   soundings and a CDI survey id), block-averaged to the NW Africa cell size.
 - **Region:** 23.25–29 E, 34–41 N.
-- **Transfer models:** trained once on NW Africa seed 0.
-- **In-region references:** trained on 1° Aegean tiles, seeds 0–4.
+- **Transfer models:** trained once on NW Africa seed 0 (fixed models).
+- **In-region references:** trained on 1° Aegean tiles, seeds 0–4, retrained for each seed.
+- **Same test cells:** every model, transfer and in-region, is scored on the same Aegean test cells of
+  each seed. For the transfer models the ± only reflects which cells are tested; for in-region models it
+  also includes retraining.
+- **Labels are survey cells only:** EMODnet interpolation flag 0, number of soundings > 0, CDI survey id
+  present; interpolated cells are excluded. Cells ≥ 50% covered, as in NW Africa.
+- **Missing inputs** (share of labelled cells): crustal age 93.5% in the Aegean vs 5.4% in NW Africa;
+  sediment 3.4% vs 0.2%. Ridge (and the ridge base of the U-Net) fills them with the training median plus
+  a 0/1 missing flag (for transfer: the NW Africa median); LightGBM handles NaN natively; the U-Net gets
+  0/1 missing-mask channels.
 - Note: the Aegean cells are ~480 m like NW Africa.
 
 **Data as built:**
@@ -375,7 +416,9 @@ so; those are often the most useful findings.
    - Predicted bathymetry from satellite gravity needs regional calibration from soundings: the same
      reason Baseline 1 needs nearby soundings (E2).
 
-## E21–E24. Checks from an external review (pre-registered, `docs/report_notes.md` §7.19)
+## E21–E24. Checks from an external review (plans committed first, `docs/report_notes.md` §7.19)
+
+Follow-up experiments on seeds 0–9, which had already been examined: not a fresh confirmation.
 
 | exp | question | expectation |
 |---|---|---|
@@ -391,7 +434,7 @@ so; those are often the most useful findings.
 |---|---|---|
 | E21 | geology only: ridge 634.9 ± 115.6 vs all 328.0 ± 63.4 → gravity + VGG add **307 m** (10/10); LightGBM 612.8 ± 66.4 vs 369.8 ± 40.5 → **243 m** (10/10) | G-ridge and G-lgbm **confirmed**; as expected, smaller than the 330–410 m that sediment added |
 | E22 | 32 km vs 16 km buffer, identical test cells: ridge 336.1 vs 328.0 (+8.0 m, **+2.4%**); LightGBM 400.8 vs 369.8 (+31.0 m, **+8.4%**, worse in 9/10) | ridge inside ±5%, LightGBM outside; ranking (ridge < LightGBM) unchanged |
-| E23 | seamount/ridge relief RMSE, LightGBM: 202 m without VGG → 197 m with (−5.3 m, 9/10); amplitude 0.34 → 0.36 (9/10). Ridge: 187 → 198 m (VGG worse, 0/10); amplitude 0.40 → 0.35 | V1 **supported** for LightGBM (primary), **not confirmed** for ridge |
+| E23 | seamount/ridge relief RMSE, LightGBM: 202 m without VGG → 197 m with (−5.3 m, 9/10); amplitude 0.34 → 0.36 (9/10). Ridge: 187 → 198 m (VGG worse, 0/10); amplitude 0.40 → 0.35. Relief r = depth − its mean over a 21×21-cell (~10 km) window of test cells (same for truth and prediction); amplitude = Σ r_pred·r_true / Σ r_true² on seamount/ridge test cells (least-squares slope through the origin): 1 = predicted relief has the true height on average, 0.35 = about a third | V1 **supported** for LightGBM (primary), **not confirmed** for ridge |
 | E24 | Baseline 1 with spline f(g_bp): 639.6 ± 139.5 vs linear 674.2 ± 140.3 → **−34.5 m** (10/10) | S1 **confirmed**; a small gain (5%), as expected |
 
 1. **Gravity carries real information beyond geology** (E21). Without gravity, both models are ~2× worse.
@@ -421,8 +464,8 @@ model that is changed from now on.
    aimed at local detail (VGG, bigger patches, CNN context) gave small or no gains (E9, E14, E15).
 3. **Location-like covariates (crustal age) help linear models but let tree models memorise** (E3, E5, E6).
 4. **Pre-registration and confirmation seeds caught over-optimism** (E10 → E13): the U-Net's edge over
-   ridge did not replicate. Under true extrapolation it disappears entirely (E18), and ridge is the most
-   robust model.
+   ridge did not replicate. Under true extrapolation the means are equal, but the better model changes
+   from band to band (E18); ridge degrades least.
 5. **Several of our own expectations were wrong**, and the log keeps them:
    - gravity carries most of the skill (E6);
    - the CNN is best (E9);

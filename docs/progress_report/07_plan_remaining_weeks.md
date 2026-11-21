@@ -21,14 +21,15 @@ seamounts and ridges) is not confirmed.
     older isopach maps behind Divins (2003) were contoured in data gaps. We report the sediment-free
     pipeline (396 ± 46 m on seeds 0–4) as a robustness check next to the headline numbers.
   - *Crustal age as a location proxy.* Age correlates with depth with the opposite sign to cooling
-    physics (+0.58) and LightGBM puts 48% of its gain on it. We will show results with and without it.
+    physics (+0.58), and 48% of LightGBM's split-gain importance is assigned to it (a share of training-loss
+    reduction, not of RMSE). We will show results with and without it.
   - *U-Net versus ridge.* Its advantage was not confirmed (better in 3/5 seeds both during development and
     on fresh splits). We report it as not confirmed; we do not claim the two are equivalent.
 - **Follow-up for H3 (done, 22 Nov, plan committed first).** A feature-scale relief metric on seamount
   cells: VGG gives LightGBM a small gain (5 m, 9/10 seeds) but not ridge, and every model flattens
   seamounts to a third to a half of their height.
-- **Resolution floor (done).** Detail below 15 km is only ~60 m RMS, and errors stay ~310–330 m even on
-  15 km blocks, so the remaining error is large-scale, not sub-resolution.
+- **Resolution floor (done).** With truth and prediction both averaged over 15 km blocks, ridge's error
+  is still 307 m (328 m at 480 m), so substantial error remains at scales gravity resolves.
 - **Limit not yet quantified:** label noise (six echosounder systems over 35 years, with cells not yet
   weighted by coverage).
 

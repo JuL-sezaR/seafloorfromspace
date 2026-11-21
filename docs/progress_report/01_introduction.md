@@ -42,7 +42,9 @@ band-pass gravity") mixes two effects: more inputs and nonlinearity. The revised
 
 A comparison is **confirmed** if one model is better in every seed, and **supported** if it is better in
 all but one of 5 seeds (at least 8 of 10) and the mean paired gain is larger than the standard deviation of the paired
-differences (Section 3.5). Otherwise it is **not confirmed**.
+differences (Section 3.5). Otherwise it is **not confirmed**. These are the project's own decision rules,
+fixed in advance; they are not statistical tests. All 10 tile assignments reuse the same 70 labelled
+tiles, so they are not 10 independent validations.
 
 ## What we have found so far
 
@@ -62,6 +64,18 @@ designs were fixed.
 Seeds 5–9 are new assignments of the same 70 labelled tiles, so they test whether results replicate on
 new block assignments, not whether they transfer to a new region. Over all 10 seeds the means are 674,
 328, 370 and 298 m (descriptive only).
+
+The other metrics promised in the proposal, for the same models (mean over seeds; bias = prediction minus
+truth, negative = too deep):
+
+| model | MAE 0–4 | MAE 5–9 | bias 0–4 | bias 5–9 | within ±100 m, 0–4 | within ±100 m, 5–9 |
+|---|---|---|---|---|---|---|
+| classical linear method | 445 | 519 | −21 | +37 | 25% | 17% |
+| ridge, all features | 243 | 253 | −14 | +6 | 28% | 26% |
+| LightGBM, all features | 288 | 284 | −68 | −63 | 22% | 25% |
+| ridge + residual U-Net with geology | 223 | 233 | −39 | −16 | 28% | 30% |
+
+By MAE the U-Net beats ridge in 3/5 seeds in both groups, as by RMSE.
 
 1. **How you evaluate decides what you conclude (H4).** Under a random cell split, LightGBM scores 56 m
    instead of 363 m under our geographic split (seeds 0–4), 6.5 times lower, while ridge barely changes
@@ -88,8 +102,14 @@ new block assignments, not whether they transfer to a new region. Over all 10 se
    position index ≥ 100 m, our "seamount/ridge" class) and by 2.7% on the abyssal plain. The direction
    matched H3 in 8 of 10 seeds, but the mean difference was within the seed spread. The class selects
    locally elevated cells; we did not check that each is a geomorphological seamount or ridge. A later
-   pre-registered check with a feature-scale relief metric found a small VGG gain for LightGBM (5 m,
-   9/10 seeds) and showed that every model flattens seamounts to a third to a half of their true height.
+   follow-up on the same seeds 0–9 (plan committed first) used a feature-scale metric. Relief is depth
+   minus its ~10 km neighbourhood mean; amplitude is the least-squares slope of predicted on true relief
+   (1 = right height). With VGG, LightGBM's seamount relief RMSE fell from 202 to 197 m (9/10 seeds) and
+   its amplitude rose from 0.34 to 0.36. Across models and seeds the amplitude was 0.25–0.6.
+6. **Scope checks give a more mixed picture.** When a whole latitude band is held out (one run per band),
+   ridge and the U-Net have the same mean RMSE (427 vs 428 m), but ridge is better in the middle band
+   (338 vs 425 m) and the U-Net in the north (436 vs 522 m). Transfer to a different sea (Aegean) is a
+   separate test and reported separately (Section 5).
 
 These results are preliminary. The U-Net hyperparameters were not tuned. Two choices were made after
 seeing test results on seeds 0–4: the residual U-Net (after the tabular test results) and its geology
