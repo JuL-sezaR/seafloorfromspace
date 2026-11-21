@@ -522,6 +522,48 @@ Pre-registered verdicts on seeds 5–9 (paired; negative = first model better). 
 - Ridge vs LightGBM with all inputs (H2): ridge is better on average (8/10 seeds pooled), but the
   pre-registered rule is not met on seeds 5–9.
 
+### 7.11 H3 by terrain class: PLAN (written and committed before any model error by class was computed)
+
+**Terrain classes** (`src/terrain.py`, from the TRUE depth; analysis only, never an input):
+- **Features:**
+  - slope (central differences);
+  - roughness = std of depth in a 5×5-cell (~2.4 km) window;
+  - TPI = depth − mean depth in a 21×21-cell (~10 km) window. Positive = the cell stands above its
+    surroundings.
+- **Feature distributions** on labelled cells:
+
+  | feature | median | 95th pct | 99th pct |
+  |---|---|---|---|
+  | slope | 0.7° | 7.8° | 17° |
+  | roughness | 8 m | 86 m | — |
+  | TPI | 0 | 66 m | 220 m |
+
+- **Classes:** thresholds set from physical meaning and these distributions only:
+
+  | class | rule | share of labelled cells |
+  |---|---|---|
+  | seamount/ridge | TPI ≥ 100 m | 2.7% |
+  | slope/canyon | slope ≥ 2°, not seamount/ridge | 17.1% |
+  | abyssal plain | slope < 0.5°, roughness < 15 m, \|TPI\| < 30 m | 34.1% |
+  | other | everything else | 46.1% |
+
+- **Test cells per seed** (0–9): seamount/ridge 8,285–17,905; slope/canyon 60,922–89,380; plain
+  124,019–178,562.
+
+**Comparison:**
+- Gravity-only inputs (ablation set A) vs the same + VGG (set B: + `vgg`, `vgg_s20`).
+- Same protocol as `src/ablation.py`.
+- Seeds 0–9: seeds 5–9 were never used for the ablation.
+- For each seed and class c, the relative gain from VGG: G_c = (RMSE_A,c − RMSE_B,c) / RMSE_A,c.
+- **H3 statistic per seed:** D = G_seamount/ridge − G_plain. H3 predicts D > 0.
+
+**Primary model: LightGBM.** Ridge and the slope/canyon class are reported as secondary results.
+
+**Verdicts (10 seeds), fixed in advance:**
+- **confirmed:** D > 0 in all 10 seeds;
+- **supported:** D > 0 in ≥ 8/10 AND mean(D) > std(D);
+- **not confirmed:** anything else.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
