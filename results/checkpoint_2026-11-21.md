@@ -204,6 +204,21 @@ Learning curves are in `figures/results_cnn_learning_curves.png`:
 
 A retrain with logging reproduced all test numbers exactly.
 
+## 6d. Residual U-Net + geology channels (`python -m src.cnn --geology`)
+Channels: gravity, VGG, distance to coast, sediment, age, plus missing flags.
+
+**Test RMSE:** 285 ± 25 m (MAE 223, bias −39).
+
+| comparison | mean | per seed | seeds better |
+|---|---|---|---|
+| vs ridge | −46 | −68 / +8 / +6 / −139 / −38 | 3/5 |
+| vs plain residual U-Net | −55 | — | 4/5 |
+| vs LightGBM (all) | −78 | — | 5/5 |
+
+- Validation: beats "ridge alone" in 4/5 seeds.
+- Training RMSE falls to ~165 m, with validation best at epochs 2–8: some memorisation.
+- **[DISCLOSE]** chosen after the plain residual test results; GlobSed caveat applies.
+
 ## 7. Hypotheses: where they stand
 - **H1 (ML beats classical):** yes with geological inputs (all 5 seeds, ~300 m better). **No with
   gravity only**: 936–1062 m vs 653 m, because the classical method gets long wavelengths from nearby

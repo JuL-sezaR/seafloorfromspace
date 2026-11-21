@@ -19,6 +19,8 @@ Protocol (per seed of the frozen split):
 
     python -m src.cnn                 # both variants, seeds 0-4 (GPU recommended)
     python -m src.cnn --quick         # seed 0 only, few epochs (smoke test)
+    python -m src.cnn --geology       # residual U-Net + distance to coast, sediment, age channels
+                                      # (+ 0/1 'missing' channels for sediment and age)
 """
 import argparse
 import time
@@ -38,6 +40,7 @@ from src.tabular_models import TRAIN_SAMPLE, VAL_SAMPLE, make_ridge, sample
 PATCH = 64
 HALF = PATCH // 2
 INPUTS = ("grav_480m.tif", "vgg_480m.tif")
+GEOLOGY = ("dist_coast_km_480m.tif", "sed_480m.tif", "age_480m.tif")
 RIDGE_ALPHA = 0.01
 BATCH = 64
 STEPS_PER_EPOCH = 150
@@ -79,12 +82,17 @@ class UNet(nn.Module):
 
 
 # ------------------------------------------------------------------ data
-def load_inputs():
-    arrs = []
-    for name in INPUTS:
+def load_inputs(names=INPUTS):
+    """Input channels; for every channel with gaps (age on the margin and land, some sediment) a 0/1
+    'missing' channel is appended. Gaps stay NaN here and become 0 after normalisation in train_one."""
+    arrs, masks = [], []
+    for name in names:
         with rasterio.open(DATA / name) as src:
-            arrs.append(src.read(1).astype("float32"))
-    return np.stack(arrs)
+            a = src.read(1).astype("float32")
+        arrs.append(a)
+        if np.isnan(a).any():
+            masks.append(np.isnan(a).astype("float32"))
+    return np.stack(arrs + masks)
 
 
 def ridge_grid(cells, role_cells, seed, shape):
@@ -167,9 +175,10 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
     rng = np.random.default_rng(seed)
     train = role == ROLE_TRAIN
 
-    mu = np.array([c[train].mean() for c in x_raw], dtype="float32")[:, None, None]
-    sd = np.array([c[train].std() for c in x_raw], dtype="float32")[:, None, None]
-    x_norm = ((x_raw - mu) / sd).astype("float32")
+    mu = np.array([np.nanmean(c[train]) for c in x_raw], dtype="float32")[:, None, None]
+    sd = np.array([np.nanstd(c[train]) for c in x_raw], dtype="float32")[:, None, None]
+    sd[sd == 0] = 1.0
+    x_norm = np.nan_to_num((x_raw - mu) / sd).astype("float32")  # gaps -> train mean
 
     target = depth - ridge if variant == "residual" else depth
     t_mu, t_sd = float(np.nanmean(target[train])), float(np.nanstd(target[train]))
@@ -247,6 +256,9 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true", help="seed 0, 3 epochs")
+    ap.add_argument("--geology", action="store_true",
+                    help="residual U-Net with distance to coast, sediment and age as extra channels "
+                         "(results/cnn_geology.json)")
     args = ap.parse_args()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("device:", device, torch.cuda.get_device_name(0) if device.type == "cuda" else "")
@@ -255,18 +267,25 @@ def main():
     max_epochs = 3 if args.quick else MAX_EPOCHS
     depth, _, transform = load_labels()
     depth = depth.astype("float32")
-    x_raw = load_inputs()
+    x_raw = load_inputs(INPUTS + GEOLOGY if args.geology else INPUTS)
+    print("input channels:", x_raw.shape[0])
     cells = load_cells()
 
-    runs = {"Ridge (all)": [], "U-Net direct (grav+VGG)": [], "U-Net residual on ridge": []}
-    histories = {"direct": {}, "residual": {}}
+    if args.geology:
+        variants = [("residual", "U-Net residual + geology channels")]
+        out_name = "cnn_geology"
+    else:
+        variants = [("direct", "U-Net direct (grav+VGG)"), ("residual", "U-Net residual on ridge")]
+        out_name = "cnn"
+    runs = {"Ridge (all)": [], **{name: [] for _, name in variants}}
+    histories = {v: {} for v, _ in variants}
     for seed in seeds:
         role = load_roles(seed)
         role_cells = role[cells["row"], cells["col"]]
         ridge = ridge_grid(cells, role_cells, seed, depth.shape)
         test = role == ROLE_TEST
         runs["Ridge (all)"].append(metrics(depth[test], ridge[test]))
-        for variant, name in [("direct", "U-Net direct (grav+VGG)"), ("residual", "U-Net residual on ridge")]:
+        for variant, name in variants:
             t0 = time.time()
             pred, val_rmse, epochs, hist = train_one(variant, seed, x_raw, depth, role, ridge, transform, device,
                                                      max_epochs)
@@ -279,11 +298,10 @@ def main():
     print(f"\nTEST cells, seeds {seeds[0]}-{seeds[-1]}")
     print_table({k: summarize_runs(v) for k, v in runs.items()})
     if not args.quick:
-        save_runs("cnn", runs, seeds=seeds, history=histories)
-        names = list(runs)
-        for a, b in [(names[2], names[0]), (names[1], names[0])]:
-            d = np.array([x["rmse"] - z["rmse"] for x, z in zip(runs[a], runs[b])])
-            print(f"paired {a} - {b}: {d.mean():+.1f} m (per seed {' '.join(f'{v:+.0f}' for v in d)})")
+        save_runs(out_name, runs, seeds=seeds, history=histories)
+        for name in list(runs)[1:]:
+            d = np.array([x["rmse"] - z["rmse"] for x, z in zip(runs[name], runs["Ridge (all)"])])
+            print(f"paired {name} - Ridge (all): {d.mean():+.1f} m (per seed {' '.join(f'{v:+.0f}' for v in d)})")
 
 
 if __name__ == "__main__":

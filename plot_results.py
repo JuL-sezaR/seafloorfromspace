@@ -40,20 +40,29 @@ def save(fig, name):
 
 # ---------------------------------------------------------------- 1. main result
 tab = load_runs("tabular_models")["runs"]
-models = [("Baseline 1", "Baseline 1: classical linear"), ("Ridge", "Ridge (all features)"),
-          ("LightGBM", "LightGBM (all features)")]
-fig, ax = plt.subplots(figsize=(6.5, 4.6))
-vals = np.array([rmse_list(tab[k]) for _, k in models])
+C["U-Net"] = "#6a4c93"
+models = [("Baseline 1", tab["Baseline 1: classical linear"]), ("Ridge", tab["Ridge (all features)"]),
+          ("LightGBM", tab["LightGBM (all features)"])]
+ticks = ["Baseline 1\n(classical linear)", "Ridge\n(all features)", "LightGBM\n(all features)"]
+if (RESULTS / "cnn_geology.json").exists():
+    models.append(("U-Net", load_runs("cnn_geology")["runs"]["U-Net residual + geology channels"]))
+    ticks.append("U-Net residual\n+ geology*")
+k = len(models)
+fig, ax = plt.subplots(figsize=(2.2 * k + 0.8, 4.6))
+vals = np.array([rmse_list(r) for _, r in models])
 for s in range(vals.shape[1]):
-    ax.plot(range(3), vals[:, s], color="0.75", lw=1, zorder=1)
+    ax.plot(range(k), vals[:, s], color="0.75", lw=1, zorder=1)
 for i, (label, _) in enumerate(models):
     ax.scatter(np.full(vals.shape[1], i), vals[i], color=C[label], s=28, zorder=2)
     ax.errorbar(i + 0.18, vals[i].mean(), yerr=vals[i].std(ddof=1), fmt="o", color=C[label],
                 ms=8, capsize=4, zorder=3)
     ax.annotate(f"{vals[i].mean():.0f} ± {vals[i].std(ddof=1):.0f} m", (i + 0.25, vals[i].mean()),
                 fontsize=9, va="center")
-ax.set_xticks(range(3), ["Baseline 1\n(classical linear)", "Ridge\n(all features)", "LightGBM\n(all features)"])
-ax.set_xlim(-0.4, 2.9)
+ax.set_xticks(range(k), ticks)
+ax.set_xlim(-0.4, k - 0.1)
+if k == 4:
+    ax.text(0.0, -0.22, "* designed after earlier test results were seen; channels include GlobSed sediment "
+            "(possible leakage)", transform=ax.transAxes, fontsize=8, color="0.35")
 ax.set_ylabel("Test RMSE (m)")
 ax.set_title("Test RMSE on held-out 2° tiles (dots = seeds 0–4, lines pair the same seed)", fontsize=10, loc="left")
 save(fig, "results_main_models.png")
@@ -187,29 +196,32 @@ save(fig, "results_error_maps.png")
 cnn = load_runs("cnn")
 if "history" in cnn:
     seed_colors = ["#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e"]
-    titles = {"direct": "U-Net direct (gravity + VGG → depth)",
-              "residual": "U-Net residual (gravity + VGG → ridge error)"}
-    fig, axes = plt.subplots(1, 2, figsize=(16, 5.4), constrained_layout=True)
-    for ax, variant in zip(axes, ("direct", "residual")):
-        for (seed, h), col in zip(sorted(cnn["history"][variant].items()), seed_colors):
+    panels = [(cnn["history"]["direct"], "U-Net direct (gravity + VGG → depth)"),
+              (cnn["history"]["residual"], "U-Net residual (gravity + VGG → ridge error)")]
+    if (RESULTS / "cnn_geology.json").exists():
+        panels.append((load_runs("cnn_geology")["history"]["residual"],
+                       "U-Net residual + geology channels (→ ridge error)"))
+    fig, axes = plt.subplots(1, len(panels), figsize=(7 * len(panels) + 2, 5.4), constrained_layout=True)
+    for ax, (hist, title) in zip(axes, panels):
+        for (seed, h), col in zip(sorted(hist.items()), seed_colors):
             ep = np.arange(1, len(h["val_rmse"]) + 1)
             ax.plot(ep, h["train_rmse"], "--", color=col, lw=1, alpha=0.8)
             ax.plot(ep, h["val_rmse"], "-", color=col, lw=1.8, label=f"seed {seed}")
             b = h["best_epoch"]
             ax.plot(b, h["val_rmse"][b - 1], "*", color=col, ms=13, mec="k", mew=0.6)
             ax.axhline(h["reference_val_rmse"], color=col, ls=":", lw=1, alpha=0.7)
-        ax.set_title(titles[variant], loc="left", fontsize=10)
+        ax.set_title(title, loc="left", fontsize=10)
         ax.set_xlabel("Epoch (150 batches of 64 patches)")
         ax.set_ylabel("RMSE (m)")
         ax.set_ylim(0, None)
     axes[0].legend(frameon=False, ncol=2, fontsize=9)
-    axes[1].plot([], [], "k--", lw=1, label="train (training tiles)")
-    axes[1].plot([], [], "k-", lw=1.8, label="validation (held-out tiles)")
-    axes[1].plot([], [], "k*", ms=11, label="best epoch (model kept)")
-    axes[1].plot([], [], "k:", lw=1, label="reference on the same validation patches:\n"
-                 "direct = train mean depth, residual = ridge alone")
-    axes[1].legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(1.01, 1.0))
-    fig.suptitle("U-Net learning curves. Direct: training error falls steadily, validation improves for only 2 of 5 "
-                 "seeds.\nResidual: little left to learn, validation stays near the ridge-alone reference.",
-                 fontsize=11)
+    axes[-1].plot([], [], "k--", lw=1, label="train (training tiles)")
+    axes[-1].plot([], [], "k-", lw=1.8, label="validation (held-out tiles)")
+    axes[-1].plot([], [], "k*", ms=11, label="best epoch (model kept)")
+    axes[-1].plot([], [], "k:", lw=1, label="reference on the same validation patches:\n"
+                  "direct = train mean depth, residual = ridge alone")
+    axes[-1].legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(1.01, 1.0))
+    fig.suptitle("U-Net learning curves. Direct: overfits in some seeds. Residual (gravity + VGG): little left to "
+                 "learn.\nResidual + geology: learns much more on training tiles (train RMSE ~270 → ~165 m) and "
+                 "beats the ridge-alone reference on validation in 4 of 5 seeds.", fontsize=11)
     save(fig, "results_cnn_learning_curves.png")

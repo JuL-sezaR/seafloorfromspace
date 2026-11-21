@@ -319,6 +319,51 @@ Model ranking:
   - A retrain with logging reproduced every test number of the first CNN run exactly.
 - (An earlier note said "overfitting" for both variants. The curves show it only for some direct runs,
   so that statement was corrected.)
+
+### 7.7 Residual U-Net + geology channels (`python -m src.cnn --geology`, `results/cnn_geology.json`)
+
+**Design:**
+- 7 input channels: gravity, VGG, distance to coast, sediment, age, plus 0/1 "missing" channels for sediment
+  and age. Gaps are filled with the train mean after normalisation.
+- Everything else is as for the residual U-Net.
+- **[DISCLOSE]** This variant was chosen *after* the plain residual U-Net's test results were seen. It was
+  fixed before its own test results and not tuned afterwards. It carries the GlobSed caveat (§7.4).
+
+**Test RMSE:** 285 ± 25 m. Lowest mean so far, with the smallest seed spread. MAE 223 m, bias −39 m, 27.8%
+within ±100 m.
+
+Paired per seed (0 / 1 / 2 / 3 / 4):
+
+| comparison | mean | per seed | seeds better |
+|---|---|---|---|
+| vs Ridge (all) | −46 | −68 / +8 / +6 / −139 / −38 | 3/5; the 2 losses are small |
+| vs plain residual U-Net | −55 | −59 / −58 / +21 / −114 / −66 | 4/5 |
+| vs LightGBM (all) | −78 | −91 / −29 / −93 / −52 / −124 | **5/5** |
+| vs Baseline 1 | −368 | — | 5/5 |
+
+**Validation agrees:** on the same validation patches it beats "ridge alone" in 4/5 seeds.
+
+| seed | ridge alone | best U-Net |
+|---|---|---|
+| 0 | 367 | 278 |
+| 1 | 422 | 457 (worse) |
+| 2 | 551 | 482 |
+| 3 | 260 | 245 |
+| 4 | 269 | 235 |
+
+**Learning curves:**
+- Training RMSE now falls from ~270 to ~165 m (plain residual: ~320 → ~300 m).
+- Validation is best at epochs 2–8 and then flattens or rises. The network has much more to learn once it
+  sees the geology maps around each cell, and part of it is memorisation.
+
+**Reading:**
+- Spatial context helps *when combined with* the large-scale covariates: the U-Net can use the *shape* of
+  the distance-to-coast / sediment / age fields around a cell, not just their value at the cell.
+- By the strict criterion (better in every seed) it beats LightGBM but not ridge.
+- Treat it as the most promising model, not a confirmed winner, because:
+  - it was chosen after test results were seen (forking paths);
+  - the sediment leak question is still open.
+- A clean confirmation would re-run it without sediment, or on a fresh split assignment (seeds 5–9).
 - **Implication for H3:** the CNN does not (yet) show that local gravity shape helps on new regions.
   Possible next steps:
   - record learning curves;
