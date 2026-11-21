@@ -264,7 +264,39 @@ so; those are often the most useful findings.
   - fine location helps under a random split (L1);
   - it does not help under the block split (L2);
   - coarse location might help under the block split (L3, open).
-- **Result:** *(pending)*
+- **Result** (`results/location_features.json`): paired RMSE change from adding location features
+  (negative = helps):
+
+  | added | block, ridge | block, LightGBM | random, ridge | random, LightGBM |
+  |---|---|---|---|---|
+  | coarse (+ raw lat/lon) | +5.5 (5/10, std 68) | **−57.2** (8/10, **std 87**, range −181 … +120) | **−64.0 (5/5)** | −6.9 (5/5) |
+  | medium | +10.1 (5/10) | −3.7 (6/10) | −6.6 (5/5) | −5.9 (5/5) |
+  | fine | 0.0 | −7.3 (8/10, std 10) | −0.2 | −3.3 (5/5) |
+
+- **Verdicts:**
+
+  | claim | verdict | note |
+  |---|---|---|
+  | L1 random split, fine helps LightGBM | **confirmed** | only −3 m |
+  | L2 block split, fine does not help LightGBM | **not confirmed** | it helped slightly, −7 m in 8/10, about one std |
+  | L3 block split, coarse helps ridge | **not confirmed** | |
+  | L3 block split, coarse helps LightGBM | **not confirmed** | large mean gain, but std > mean |
+
+- **Meaning:**
+  - **Location helps only where neighbours are in training.** Ridge gains −64 m from coarse location under
+    the random split (5/5) but nothing under the block split. That is spatial interpolation, and it does
+    not transfer to unseen tiles.
+  - **For tree models, raw lat/lon gives an unstable regional effect.** LightGBM with coarse location (which
+    includes raw lat/lon) is better on average under the block split (313 vs 370 m). But the per-seed
+    change ranges from −181 to +120 m. It helps when a test tile resembles its surroundings and hurts when
+    it does not, so it cannot be relied on for unsurveyed regions.
+  - **Our "fine" features were a weak memorisation probe.** 20–50 km sinusoids repeat, so they cannot
+    single out a place. LightGBM already memorises under the random split through the feature values
+    (56 m without any location), so the fine features add ~nothing either way. Design limitation: in
+    hindsight, raw coordinates are the stronger memorisation probe for trees, and they sat inside the
+    "coarse" set.
+  - **For the report:** this supports the rule of never using lat/lon as inputs. Location information
+    either does not transfer (ridge) or makes the error depend on luck (LightGBM).
 
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any

@@ -82,7 +82,7 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 
 ### Stretch goals (only if everything above is done)
 - [ ] [GPU] Self-supervised gravity embeddings (masked autoencoder on all gravity patches) → linear probe + CNN init
-- [ ] SatCLIP location-embedding ablation (does it help or just memorise?)
+- [x] M: ~~SatCLIP~~ location-feature ablation (does it help or just memorise?): SatCLIP is too coarse for our region, so we used our own sin/cos location features at 3 scales (`experiments/location_features.py`). Location helps only by interpolating from neighbours (ridge −64 m random split vs +5.5 m block split) and makes LightGBM unstable on unsurveyed tiles (experiment log E19)
 - [x] M: Coarser target test to measure the resolution floor (`src/resolution.py`): detail < 15 km is only ~60 m RMS (~3% of ridge MSE); errors stay ~310–330 m even at 15 km blocks → the error is large-scale (report notes 7.15)
 - [ ] Second region (EMODnet, E. Mediterranean / Aegean) transfer test
 

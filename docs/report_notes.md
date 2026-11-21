@@ -742,6 +742,21 @@ Each set is **added** to the 12 standard features.
 | L2 | block split: fine location does NOT lower LightGBM RMSE ("memorisation does not transfer") | RMSE change ≥ 0; confirmed = 10/10; supported = ≥ 8/10 AND mean > std |
 | L3 | block split: coarse location lowers RMSE, for ridge and for LightGBM ("a transferable location effect") | open expectation; same rules as L1 on 10 seeds |
 
+**RESULTS:**
+
+| claim | verdict | detail |
+|---|---|---|
+| L1 | **confirmed** | random split, fine location helps LightGBM, but only −3 m: it already reaches 56 m without location |
+| L2 | **not confirmed** | block split, fine location helped LightGBM slightly: −7 m, 8/10, std 10 |
+| L3 ridge | **not confirmed** | block split, coarse: +5.5 m |
+| L3 LightGBM | **not confirmed** | block split, coarse: −57 m mean, but std 87, range −181 … +120 |
+
+Key contrast:
+- Ridge + coarse location: **−64 m on the random split (5/5), +5.5 m on the block split.**
+- Location helps only by interpolating from neighbours, and makes tree models unstable on unsurveyed
+  tiles.
+- Full interpretation in `docs/experiment_log.md` E19.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
