@@ -10,5 +10,6 @@ dependencies = [
     "rasterio>=1.5.2",
     "scikit-learn>=1.9.1",
     "scipy>=1.18.1",
+    "torch>=2.11.0",
     "xarray>=2026.9.0",
 ]

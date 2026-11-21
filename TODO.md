@@ -6,6 +6,9 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 
 **Golden rule:** once the train/val/test split is frozen, nobody changes it after seeing model results.
 
+**Status 21 Nov:** results so far are in `docs/report_notes.md` (ordered by report section) and
+`results/checkpoint_2026-11-21.md`; figures in `figures/`; per-seed numbers in `results/*.json`.
+
 ---
 
 ## Deadlines
@@ -19,33 +22,35 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 
 ## Week 1 (9–15 Nov): data foundation
 - [ ] Agree the data contract: one file (`.npz` / `.parquet`) with feature columns, `depth`, `validfrac`, `land_mask`, `tile_id`, `lat`, `lon`. Write it in the README.
-- [ ] Land mask: GEBCO elevation > 0 or a coastline file, on the 480 m grid
-- [ ] Download GEBCO_2026 + TID grid for 9–34°N, 30–9°W, resample to the 480 m grid
-- [ ] Check what fraction of our labelled cells GEBCO's TID marks as "measured" (leakage size, goes in the report)
+  - M: draft = `src/dataset.py` → `data/cells_480m.npz` (12 features, depth, validfrac, tid_measured, row/col, lat/lon; split roles via `src/split.load_roles`). **S to review/agree.**
+- [x] M: Land mask: GEBCO elevation > 0 on the 480 m grid (`download_external.py` → `data/land_mask_480m.tif`)
+- [x] M: Download GEBCO_2026 + TID grid (subset W −32, E −7, S 7, N 36), resample to the 480 m grid
+- [x] M: Check what fraction of our labelled cells GEBCO's TID marks as "measured" → **69%**; GEBCO RMSE vs our labels 60 m (102 m on "not measured" cells)
 - [x] M: Build the 2°×2° tile split: assign tiles 70/15/15, add a buffer zone, save `tile_id` per cell (`src/split.py`, `splits/tiles.csv`)
 - [x] M: **Freeze the split** (commit it, note the commit hash in Decisions below)
-- [ ] Repo structure: `data/`, `src/`, `figures/`, `notebooks/`, `results/`
-- [ ] README: what the project is, how to run with `uv sync` / `uv run`
-- [ ] Shared evaluation function: RMSE, MAE, bias, % within ±100 m (every model uses this one)
+- [x] M: Repo structure: `data/`, `src/`, `figures/`, `results/`, `splits/`, `docs/`, `experiments/` (no `notebooks/` yet)
+- [ ] README: what the project is, how to run with `uv sync` / `uv run` (run order is at the end of `results/checkpoint_2026-11-21.md`; `uv.lock` must be regenerated after adding scikit-learn, lightgbm, torch)
+- [x] M: Shared evaluation function: RMSE, MAE, bias, % within ±100 m (`src/evaluate.py`)
 
 ## Week 2 (16–22 Nov): features and baselines
-- [ ] Band-pass filtered gravity (~15–160 km)
-- [ ] Horizontal gravity gradients (x, y)
-- [ ] Multi-scale smoothed gravity (e.g. 5, 20, 50 km)
-- [ ] Distance to coast
-- [ ] Optional: sediment thickness (GlobSed) and crustal age (Müller et al.) on the 480 m grid
-- [ ] Baseline 1: linear regression on band-pass gravity
-- [ ] Baseline 2: ridge regression on all features
-- [ ] Baseline 3: gradient boosting (LightGBM / XGBoost) on all features
-- [ ] Reference: GEBCO score on test tiles, split by TID (measured vs predicted cells)
+- [x] M: Band-pass filtered gravity (15–160 km, from the 1′ grid with a 2° margin; `src/features.py`)
+- [x] M: Horizontal gravity gradients (x, y) (`src/dataset.py`)
+- [x] M: Multi-scale smoothed gravity (σ 5, 20, 50 km) (`src/dataset.py`)
+- [x] M: Distance to coast (great-circle, from the GEBCO land mask)
+- [x] M: Optional: sediment thickness (GlobSed v3) and crustal age (Seton et al. 2020) on the 480 m grid
+- [x] M: Baseline 1: sounding trend (train labels only) + linear regression on band-pass gravity → test RMSE **653 ± 171 m** (`src/linear_baseline.py`)
+- [x] M: Baseline 2: ridge regression on all features → **331 ± 76 m**
+- [x] M: Baseline 3: LightGBM on all features → **363 ± 33 m** (`src/tabular_models.py`)
+- [x] M: Reference: GEBCO score on test tiles, split by TID (`python -m src.evaluate`)
 
 ## Week 3 (23–29 Nov): CNN and first results
-- [ ] Patch dataset: 64×64 cells, gravity + VGG channels, normalisation from training tiles only
-- [ ] [GPU] Small U-Net with masked loss (only labelled cells count)
-- [ ] [GPU] First CNN training run + learning curves
-- [ ] Random split vs block split experiment (hypothesis 3)
-- [ ] Prediction vs truth maps on test tiles
-- [ ] Sanity check together: do the numbers make sense?
+- [x] M: Patch dataset: 64×64 cells, normalisation from training tiles only (built on the fly in `src/cnn.py`)
+- [x] M: [GPU] Small U-Net with masked loss (RTX 3060; direct, residual-on-ridge, + geology channels)
+- [x] M: [GPU] First CNN training run + learning curves (`figures/results_cnn_learning_curves.png`)
+- [x] M: Random split vs block split experiment (hypothesis 4 in the revised proposal): random split flatters LightGBM 6.5× and flips the ranking (`src/split_comparison.py`)
+- [x] M: Prediction vs truth maps on test tiles (`figures/results_error_maps.png`)
+- [ ] S+M: Sanity check together: do the numbers make sense? (go through `docs/report_notes.md`)
+- [x] M: Confirmation on fresh split seeds 5–9, plan committed first (`src/confirm.py`, report notes 7.9–7.10)
 
 ## Week 4 (30 Nov–8 Dec): progress report
 - [ ] Download the LaTeX template
@@ -60,14 +65,16 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 - [ ] **Submit by 8 Dec**
 
 ## 9–18 Dec: ablations and analysis
-- [ ] Input ablation: gravity → + VGG → + sediment/age
+- [x] M: Input ablation (tabular): gravity → + VGG → + distance to coast → + sediment → + age (`src/ablation.py`). CNN: with / without geology, with / without sediment.
 - [ ] [GPU] Patch size ablation: 64 vs 128
-- [ ] Tabular (gradient boosting) vs CNN comparison
-- [ ] Repeat main results over 3–5 tile assignments (mean ± std)
-- [ ] Error analysis by terrain (seamount / slope / plain) using slope + roughness from true depth
+- [x] M: Tabular (gradient boosting) vs CNN comparison (geology U-Net beats LightGBM 9/10 seeds; vs ridge only 6/10)
+- [x] M: Repeat main results over tile assignments: seeds 0–4 + confirmation seeds 5–9, paired comparisons
+- [ ] Error analysis by terrain (seamount / slope / plain) using slope + roughness from true depth: **define the classes and commit them before looking at results** (only open hypothesis, H3)
 - [ ] Error analysis by depth and sediment thickness
 - [ ] Errors vs gravity error grid
-- [ ] Error maps for each model
+- [ ] Error maps for each model (done for one seed-0 window; extend if needed)
+- [x] M: Extra: Baseline 1 error vs distance to training data; tile-size sensitivity (`experiments/`)
+- [x] M: Extra: GlobSed leakage check: read Straume et al. 2019; in our region GlobSed = Divins (2003), no bathymetry step described
 
 ### Stretch goals (only if everything above is done)
 - [ ] [GPU] Self-supervised gravity embeddings (masked autoencoder on all gravity patches) → linear probe + CNN init
@@ -101,5 +108,12 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 - Label threshold: cells with ≥ 50% multibeam coverage (~3.0 M cells)
 - Split: 2°×2° tiles, 70/15/15 of labelled cells (±1%), val/test depth-balanced to train, 16 km buffer around validation + test tiles (≈ satellite gravity resolution), seeds 0–4 with seed 0 as the main split. Frozen at commit: `2617c05`
 - Patch size: 64×64 cells (~31 km)
-- Inputs never used: lat/lon, raw GEBCO (leakage)
-- ...
+- Inputs never used: lat/lon, raw GEBCO (leakage), and any label-derived surface as a model input
+- Buffer 16 km rather than 32 km: about the resolution of satellite gravity; costs 7–10% of train cells (32 km would cost 15–19%)
+- Gravity is extracted with a 2° margin so the 15–160 km band-pass has no edge effects inside the area
+- Baseline 1 = Smith & Sandwell style: long-wavelength "sounding trend" from **train** labels only + k · band-pass gravity. A physical age–depth trend (GDH1) was tried and rejected on validation: crust here is 46–194 Ma, where GDH1 is flat
+- All model choices on validation only (ridge alpha, LightGBM early stopping, U-Net early stopping). Test results of Baseline 1 were looked at for diagnosis (disclosed in the notes)
+- Models are compared with **paired per-seed differences**; "better" = better in every seed and by more than the std
+- Confirmation seeds 5–9 live in `splits/tiles_confirm.csv`; `splits/tiles.csv` (seeds 0–4) is never rewritten (`build_tiles` refuses)
+- GlobSed sediment is kept as an input: in our region it is the Divins (2003) seismic/drilling compilation (no bathymetry step). The sediment-free pipeline is reported as a robustness check
+- Residual U-Net (predicts ridge's error) was added after the tabular results (disclosed). Its gain over ridge did not replicate on seeds 5–9: report ridge and U-Net as comparable
