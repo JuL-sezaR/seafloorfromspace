@@ -34,7 +34,7 @@ import torch.nn.functional as F
 
 from src.dataset import FEATURES, load_cells
 from src.evaluate import metrics, print_table, save_runs, summarize_runs
-from src.split import (DATA, ROLE_TEST, ROLE_TRAIN, ROLE_VAL, SEEDS, TILE_DEG, load_labels, load_roles,
+from src.split import (CONFIRM_SEEDS, DATA, ROLE_TEST, ROLE_TRAIN, ROLE_VAL, SEEDS, TILE_DEG, load_labels, load_roles,
                        read_tiles)
 from src.tabular_models import TRAIN_SAMPLE, VAL_SAMPLE, make_ridge, sample
 
@@ -112,18 +112,19 @@ def ridge_grid(cells, role_cells, seed, shape, features=FEATURES):
 class PatchSampler:
     """Holds padded grids on the GPU and cuts batches of patches around given centre cells."""
 
-    def __init__(self, x, target, role, device):
-        pad = ((HALF, HALF), (HALF, HALF))
+    def __init__(self, x, target, role, device, half=HALF):
+        pad = ((half, half), (half, half))
         self.x = torch.from_numpy(np.stack([np.pad(c, pad, mode="reflect") for c in x])).to(device)
         self.t = torch.from_numpy(np.pad(np.nan_to_num(target), pad)).to(device)
         self.role = torch.from_numpy(np.pad(role, pad, constant_values=-1).astype("int8")).to(device)
-        off = torch.arange(-HALF, HALF, device=device)
+        off = torch.arange(-half, half, device=device)
         self.dr, self.dc = torch.meshgrid(off, off, indexing="ij")
         self.device = device
+        self.half = half
 
     def batch(self, rows, cols, which, augment=False):
-        r = torch.as_tensor(rows, device=self.device)[:, None, None] + HALF + self.dr
-        c = torch.as_tensor(cols, device=self.device)[:, None, None] + HALF + self.dc
+        r = torch.as_tensor(rows, device=self.device)[:, None, None] + self.half + self.dr
+        c = torch.as_tensor(cols, device=self.device)[:, None, None] + self.half + self.dc
         x = self.x[:, r, c].permute(1, 0, 2, 3)          # (B, C, P, P)
         t = self.t[r, c]
         m = (self.role[r, c] == which).float()
@@ -140,14 +141,14 @@ def masked_mse(pred, t, m):
 
 
 # ------------------------------------------------------------------ training
-def predict_tiles(model, x_norm, tiles_rc, device):
-    """Run the network on whole tiles (+ margin); returns a full grid of normalised predictions."""
+def predict_tiles(model, x_norm, tiles_rc, device, margin=HALF):
+    """Run the network on whole tiles (+ margin of input context); returns a full grid of normalised predictions."""
     h, w = x_norm.shape[1:]
     out = np.full((h, w), np.nan, dtype="float32")
     model.eval()
     with torch.no_grad():
         for r0, r1, c0, c1 in tiles_rc:
-            R0, R1, C0, C1 = r0 - HALF, r1 + HALF, c0 - HALF, c1 + HALF
+            R0, R1, C0, C1 = r0 - margin, r1 + margin, c0 - margin, c1 + margin
             R1 += (-(R1 - R0)) % 8
             C1 += (-(C1 - C0)) % 8
             pad = ((max(0, -R0), max(0, R1 - h)), (max(0, -C0), max(0, C1 - w)))
@@ -171,7 +172,10 @@ def tile_windows(transform, shape, which_tiles):
     return rc
 
 
-def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_epochs):
+def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_epochs, patch=PATCH, batch=BATCH):
+    """patch: patch size in cells (multiple of 8); batch: patches per step (scale it so batch * patch^2 stays
+    comparable when the patch size changes)."""
+    half = patch // 2
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     train = role == ROLE_TRAIN
@@ -185,7 +189,8 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
     t_mu, t_sd = float(np.nanmean(target[train])), float(np.nanstd(target[train]))
     target_n = ((target - t_mu) / t_sd).astype("float32")
 
-    sampler = PatchSampler(x_norm, target_n, role, device)
+    sampler = PatchSampler(x_norm, target_n, role, device, half)
+    vchunk = max(16, int(256 * (PATCH / patch) ** 2))  # validation patches per forward pass
     tr_r, tr_c = np.nonzero(train)
     va_r, va_c = np.nonzero(role == ROLE_VAL)
     vi = rng.choice(va_r.size, min(N_VAL_PATCHES, va_r.size), replace=False)
@@ -198,8 +203,8 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
     # reference on the same validation patches: a network that predicts nothing new
     # (direct: the train mean depth; residual: zero correction = ridge alone)
     se0, n0 = 0.0, 0.0
-    for k in range(0, vi.size, 256):
-        j = vi[k:k + 256]
+    for k in range(0, vi.size, vchunk):
+        j = vi[k:k + vchunk]
         _, t, m = sampler.batch(va_r[j], va_c[j], ROLE_VAL)
         zero = -t_mu / t_sd if variant == "residual" else 0.0
         se0 += float((((zero - t) * t_sd) ** 2 * m).sum())
@@ -211,7 +216,7 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
         model.train()
         tr_se = torch.zeros((), device=device)
         for _ in range(STEPS_PER_EPOCH):
-            i = rng.integers(0, tr_r.size, BATCH)
+            i = rng.integers(0, tr_r.size, batch)
             x, t, m = sampler.batch(tr_r[i], tr_c[i], ROLE_TRAIN, augment=True)
             with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
                 loss = masked_mse(model(x).float(), t, m)
@@ -224,8 +229,8 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
         model.eval()
         se, n = 0.0, 0.0
         with torch.no_grad():
-            for k in range(0, vi.size, 256):
-                j = vi[k:k + 256]
+            for k in range(0, vi.size, vchunk):
+                j = vi[k:k + vchunk]
                 x, t, m = sampler.batch(va_r[j], va_c[j], ROLE_VAL)
                 with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
                     p = model(x).float()
@@ -247,7 +252,7 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
     history["best_epoch"] = best_epoch
 
     test_tiles = [(int(t_["lon_min"]), int(t_["lat_min"])) for t_ in read_tiles() if t_[f"seed{seed}"] == "test"]
-    p_n = predict_tiles(model, x_norm, tile_windows(transform, depth.shape, test_tiles), device)
+    p_n = predict_tiles(model, x_norm, tile_windows(transform, depth.shape, test_tiles), device, margin=half)
     pred = p_n * t_sd + t_mu
     if variant == "residual":
         pred = pred + ridge
@@ -263,9 +268,17 @@ def main():
     ap.add_argument("--no-sediment", action="store_true",
                     help="with --geology: drop GlobSed sediment from BOTH the ridge base and the U-Net "
                          "channels (results/cnn_geology_nosed.json)")
+    ap.add_argument("--patch", type=int, default=PATCH,
+                    help="patch size in cells (multiple of 8). With a non-default size the run uses seeds 0-9 and "
+                         "a batch of 64*(64/patch)^2 patches, and writes results/cnn_geology_patch<N>.json")
     args = ap.parse_args()
     if args.no_sediment and not args.geology:
         ap.error("--no-sediment is only used together with --geology")
+    if args.patch != PATCH and not args.geology:
+        ap.error("--patch is only used together with --geology")
+    if args.patch % 8:
+        ap.error("--patch must be a multiple of 8")
+    batch = max(4, int(round(BATCH * (PATCH / args.patch) ** 2)))
     ridge_features = [f for f in FEATURES if not (args.no_sediment and f == "sed")]
     geology = tuple(g for g in GEOLOGY if not (args.no_sediment and g.startswith("sed")))
     print("ridge features:", ridge_features)
@@ -273,6 +286,8 @@ def main():
     print("device:", device, torch.cuda.get_device_name(0) if device.type == "cuda" else "")
 
     seeds = [0] if args.quick else list(SEEDS)
+    if args.patch != PATCH and not args.quick:
+        seeds = list(SEEDS) + list(CONFIRM_SEEDS)
     max_epochs = 3 if args.quick else MAX_EPOCHS
     depth, _, transform = load_labels()
     depth = depth.astype("float32")
@@ -286,6 +301,9 @@ def main():
     elif args.geology:
         variants = [("residual", "U-Net residual + geology channels")]
         out_name, ridge_name = "cnn_geology", "Ridge (all)"
+        if args.patch != PATCH:
+            variants = [("residual", f"U-Net residual + geology, patch {args.patch}")]
+            out_name = f"cnn_geology_patch{args.patch}"
     else:
         variants = [("direct", "U-Net direct (grav+VGG)"), ("residual", "U-Net residual on ridge")]
         out_name, ridge_name = "cnn", "Ridge (all)"
@@ -300,7 +318,7 @@ def main():
         for variant, name in variants:
             t0 = time.time()
             pred, val_rmse, epochs, hist = train_one(variant, seed, x_raw, depth, role, ridge, transform, device,
-                                                     max_epochs)
+                                                     max_epochs, patch=args.patch, batch=batch)
             histories[variant][str(seed)] = hist
             runs[name].append(metrics(depth[test], pred[test]))
             print(f"seed {seed} {variant:8s}: val RMSE {val_rmse:.0f} m, test RMSE {runs[name][-1]['rmse']:.0f} m "

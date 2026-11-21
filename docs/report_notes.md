@@ -593,6 +593,29 @@ H3 statistic D = G_seamount − G_plain:
 - **Report wording:** "H3 is not confirmed. The VGG gain is larger on seamounts/ridges than on the abyssal
   plain on average and in 8/10 seeds, but the difference is smaller than its seed-to-seed spread."
 
+### 7.13 Patch size 64 vs 128: PLAN (written and committed before any 128-patch run)
+
+**Why:** a 64×64 patch (~31 km) cannot see the 100–200 km margin structure. A 128×128 patch (~61 km) sees
+twice as far.
+
+**Model:** U-Net residual + geology channels (the best mean model), identical settings except the patch:
+- **patch 128:** batch 16 instead of 64, so every step sees the same number of cells (16 × 128² =
+  64 × 64²); 32-cell → 64-cell input margin at test time;
+- everything else unchanged: early stopping on validation, max 40 epochs, seeds 0–9.
+
+**Comparison:**
+- Paired per seed against the existing patch-64 results:
+  - seeds 0–4 from `results/cnn_geology.json`;
+  - seeds 5–9 from `results/confirm.json`, which used the same settings.
+- Command: `python -m src.cnn --geology --patch 128` → `results/cnn_geology_patch128.json`.
+
+**Claim P1:** patch 128 has lower test RMSE than patch 64.
+
+**Verdicts (10 seeds), fixed in advance:**
+- **confirmed:** better in all 10;
+- **supported:** better in ≥ 8/10 AND mean improvement > std of the paired differences;
+- **not confirmed:** anything else.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
