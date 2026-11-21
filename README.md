@@ -52,6 +52,33 @@ Data files are not in git (except the label grids already in `data/`), so build 
    uv run python -m src.dataset         # per-cell feature table -> data/cells_480m.npz
    ```
 
+## Data contract
+`uv run python -m src.dataset` writes `data/cells_480m.npz` (about 0.3 GB, not committed): one row per
+labelled cell, about 2.98 million cells. Every array has the same length. Read it with
+`src.dataset.load_cells()`.
+
+| array | meaning | model input? |
+|---|---|---|
+| `depth` | target, mean multibeam depth (m, negative) | no, the target |
+| `validfrac` | share of the cell covered by multibeam pixels (≥ 0.5 by construction) | no |
+| `row`, `col` | position on the 4851 × 5775 grid of 480 m cells | no |
+| `lon`, `lat` | cell centre, for maps and the split only | **never** |
+| `tid_measured` | share of the cell GEBCO marks as directly measured | **never** (analysis only) |
+| `grav`, `grav_bp`, `grav_s5`, `grav_s20`, `grav_s50` | gravity anomaly: raw, band-passed 15–160 km, smoothed σ 5/20/50 km | yes |
+| `grav_dx`, `grav_dy` | east-west and north-south gravity gradient (mGal/km) | yes |
+| `vgg`, `vgg_s20` | vertical gravity gradient (Eötvös), raw and smoothed σ 20 km | yes |
+| `sed` | sediment thickness, GlobSed (m) | yes (see the GlobSed caveat in `docs/report_notes.md`) |
+| `age` | crustal age (Ma); NaN on the continental margin (5.4% of cells) | yes |
+| `dist_coast` | distance to coast (km) | yes |
+
+- Missing values: `age` is NaN on 5.4% of cells and `sed` on 0.2%. The ridge model imputes the median and
+  adds a missing flag; LightGBM handles NaN natively.
+- Train, validation and test roles are not stored in this file. Use `src.split.load_roles(seed)`, an `int8`
+  grid on the same 4851 × 5775 layout (`-1` unlabelled, `0` train, `1` validation, `2` test, `3` train cell
+  dropped by the buffer), and index it with `row`, `col`.
+- The feature list with units is `FEATURES` / `FEATURE_INFO` in `src/dataset.py`. The label grids
+  (`data/depth_480m.tif`, `data/validfrac_480m.tif`) are made by `prepare_grids.py`.
+
 ## The split (frozen)
 - `splits/tiles.csv` holds the train/validation/test assignment of the 70 labelled 2° tiles for seeds 0–4.
   It was frozen at commit `2617c05`. `splits/tiles_confirm.csv` holds the confirmation seeds 5–9.
