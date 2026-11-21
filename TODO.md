@@ -21,8 +21,8 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 ---
 
 ## Week 1 (9–15 Nov): data foundation
-- [ ] Agree the data contract: one file (`.npz` / `.parquet`) with feature columns, `depth`, `validfrac`, `land_mask`, `tile_id`, `lat`, `lon`. Write it in the README.
-  - M: draft = `src/dataset.py` → `data/cells_480m.npz` (12 features, depth, validfrac, tid_measured, row/col, lat/lon; split roles via `src/split.load_roles`). **S to review/agree.**
+- [x] S: Agree the data contract: one file (`.npz` / `.parquet`) with feature columns, `depth`, `validfrac`, `land_mask`, `tile_id`, `lat`, `lon`. Write it in the README (README section "Data contract").
+  - M: draft = `src/dataset.py` → `data/cells_480m.npz` (12 features, depth, validfrac, tid_measured, row/col, lat/lon; split roles via `src/split.load_roles`). S: reviewed and written up in the README.
 - [x] M: Land mask: GEBCO elevation > 0 on the 480 m grid (`download_external.py` → `data/land_mask_480m.tif`)
 - [x] M: Download GEBCO_2026 + TID grid (subset W −32, E −7, S 7, N 36), resample to the 480 m grid
 - [x] M: Check what fraction of our labelled cells GEBCO's TID marks as "measured" → **69%**; GEBCO RMSE vs our labels 60 m (102 m on "not measured" cells)
@@ -53,14 +53,15 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 - [x] M: Confirmation on fresh split seeds 5–9, plan committed first (`src/confirm.py`, report notes 7.9–7.10)
 
 ## Week 4 (30 Nov–8 Dec): progress report
+Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progress_report/`.
 - [ ] Download the LaTeX template
-- [ ] Introduction + motivation
-- [ ] Related work (Smith & Sandwell 1997, Harper & Sandwell 2024, Annan & Wan 2022, Tang et al. 2026)
-- [ ] Data + split section (sensors, resolution, preprocessing, tile split)
+- [x] S: Introduction + motivation (`docs/progress_report/01_introduction.md`)
+- [x] S: Related work (Smith & Sandwell 1997, Harper & Sandwell 2024, Annan & Wan 2022, Tang et al. 2026) (`docs/progress_report/02_related_work.md`)
+- [x] S: Data + split section (sensors, resolution, preprocessing, tile split) (`docs/progress_report/03_data_and_split.md`)
 - [ ] Methods section (baselines + CNN)
 - [ ] Preliminary results table + figures
 - [ ] Workshop feedback and how we addressed it
-- [ ] Plan for the remaining weeks
+- [x] S: Plan for the remaining weeks (`docs/progress_report/07_plan_remaining_weeks.md`)
 - [ ] Proofread each other's sections
 - [ ] **Submit by 8 Dec**
 
