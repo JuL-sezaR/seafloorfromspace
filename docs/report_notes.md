@@ -299,9 +299,26 @@ Model ranking:
   A 31 km patch cannot see the 100–200 km margin structure.
 - **The residual U-Net gives no reliable gain over ridge.** It is better in 3 of 5 seeds (by 9–25 m) and
   worse in 2 (by 28 and 66 m). By our criterion this is no improvement.
-- **Early stopping often picks epoch 1–3** (e.g. seed 1: stopped at epoch 8). The network fits the training
-  tiles quickly but this does not transfer to new tiles: overfitting to region-specific gravity–depth
-  patterns.
+- **Learning curves** (`figures/results_cnn_learning_curves.png`, stored in `results/cnn.json`):
+  - **Direct:** training RMSE falls steadily (seed 0: 942 → 632 m).
+    - Validation improves meaningfully only for seeds 0 and 4 (best epochs 31 and 33).
+    - Seeds 1–3 peak at epoch 1–2. Seed 3 is classic overfitting: training error falls while validation
+      rises from 578 to ~720 m.
+  - **Residual:** *not* classic overfitting. Training RMSE barely falls (e.g. 322 → 305 m), and validation
+    stays close to the "ridge alone" reference on the same patches:
+
+    | seed | ridge alone | best U-Net |
+    |---|---|---|
+    | 0 | 367 | 328 |
+    | 1 | 422 | 416 |
+    | 2 | 551 | 506 |
+    | 3 | 260 | 260 |
+    | 4 | 269 | 263 |
+
+    After ridge there is little left that gravity + VGG patches can explain.
+  - A retrain with logging reproduced every test number of the first CNN run exactly.
+- (An earlier note said "overfitting" for both variants. The curves show it only for some direct runs,
+  so that statement was corrected.)
 - **Implication for H3:** the CNN does not (yet) show that local gravity shape helps on new regions.
   Possible next steps:
   - record learning curves;
@@ -346,6 +363,8 @@ Model ranking:
 - [x] `figures/results_random_vs_block.png`: key figure for H4.
 - [x] `figures/results_gebco_tid.png`: GEBCO error split by TID.
 - [x] `figures/results_error_maps.png`: true depth + error maps on seed-0 test tiles.
+- [x] `figures/results_cnn_learning_curves.png`: U-Net train/validation RMSE per epoch, best epochs,
+  no-skill reference lines.
 
 All result figures come from `plot_results.py`. It reads `results/*.json` and
 `results/predictions_seed0_test.npz`, which are written by the experiment scripts. A rerun of all three

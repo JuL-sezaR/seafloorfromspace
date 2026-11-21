@@ -197,8 +197,12 @@ Epochs at stop, with patience 6 (direct / residual):
 | 3 | 7 | 11 |
 | 4 | 39 | 9 |
 
-In several runs the best validation epoch was 1–3, a sign of overfitting to the training tiles.
-**Learning curves were not recorded yet** (TODO item).
+Learning curves are in `figures/results_cnn_learning_curves.png`:
+- **Direct:** overfits in some seeds; validation improves only for seeds 0 and 4.
+- **Residual:** stays near the ridge-alone reference, i.e. it has little to learn, which is different from
+  overfitting.
+
+A retrain with logging reproduced all test numbers exactly.
 
 ## 7. Hypotheses: where they stand
 - **H1 (ML beats classical):** yes with geological inputs (all 5 seeds, ~300 m better). **No with

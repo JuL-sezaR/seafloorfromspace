@@ -4,6 +4,7 @@ Result figures for the report, drawn from the saved experiment outputs:
     results/tabular_models.json, results/predictions_seed0_test.npz   (python -m src.tabular_models)
     results/ablation.json                                             (python -m src.ablation)
     results/split_comparison.json                                     (python -m src.split_comparison)
+    results/cnn.json (learning curves)                                (python -m src.cnn)
 
 Writes figures/results_*.png. Run from the repo root:
     uv run python plot_results.py
@@ -181,3 +182,34 @@ for ax in axes[2:]:
     ax.set_xlabel("Longitude (°)")
 fig.suptitle("Seed-0 test tiles 16–18°N, 26–22°W (red = predicted too shallow, blue = too deep)", fontsize=11)
 save(fig, "results_error_maps.png")
+
+# --------------------------------------------------------- 7. CNN learning curves
+cnn = load_runs("cnn")
+if "history" in cnn:
+    seed_colors = ["#1b9e77", "#d95f02", "#7570b3", "#e7298a", "#66a61e"]
+    titles = {"direct": "U-Net direct (gravity + VGG → depth)",
+              "residual": "U-Net residual (gravity + VGG → ridge error)"}
+    fig, axes = plt.subplots(1, 2, figsize=(16, 5.4), constrained_layout=True)
+    for ax, variant in zip(axes, ("direct", "residual")):
+        for (seed, h), col in zip(sorted(cnn["history"][variant].items()), seed_colors):
+            ep = np.arange(1, len(h["val_rmse"]) + 1)
+            ax.plot(ep, h["train_rmse"], "--", color=col, lw=1, alpha=0.8)
+            ax.plot(ep, h["val_rmse"], "-", color=col, lw=1.8, label=f"seed {seed}")
+            b = h["best_epoch"]
+            ax.plot(b, h["val_rmse"][b - 1], "*", color=col, ms=13, mec="k", mew=0.6)
+            ax.axhline(h["reference_val_rmse"], color=col, ls=":", lw=1, alpha=0.7)
+        ax.set_title(titles[variant], loc="left", fontsize=10)
+        ax.set_xlabel("Epoch (150 batches of 64 patches)")
+        ax.set_ylabel("RMSE (m)")
+        ax.set_ylim(0, None)
+    axes[0].legend(frameon=False, ncol=2, fontsize=9)
+    axes[1].plot([], [], "k--", lw=1, label="train (training tiles)")
+    axes[1].plot([], [], "k-", lw=1.8, label="validation (held-out tiles)")
+    axes[1].plot([], [], "k*", ms=11, label="best epoch (model kept)")
+    axes[1].plot([], [], "k:", lw=1, label="reference on the same validation patches:\n"
+                 "direct = train mean depth, residual = ridge alone")
+    axes[1].legend(frameon=False, fontsize=9, loc="upper left", bbox_to_anchor=(1.01, 1.0))
+    fig.suptitle("U-Net learning curves. Direct: training error falls steadily, validation improves for only 2 of 5 "
+                 "seeds.\nResidual: little left to learn, validation stays near the ridge-alone reference.",
+                 fontsize=11)
+    save(fig, "results_cnn_learning_curves.png")

@@ -185,9 +185,21 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.5, patience=2)
     scaler = torch.amp.GradScaler(enabled=device.type == "cuda")
 
-    best, best_state, bad = np.inf, None, 0
+    # reference on the same validation patches: a network that predicts nothing new
+    # (direct: the train mean depth; residual: zero correction = ridge alone)
+    se0, n0 = 0.0, 0.0
+    for k in range(0, vi.size, 256):
+        j = vi[k:k + 256]
+        _, t, m = sampler.batch(va_r[j], va_c[j], ROLE_VAL)
+        zero = -t_mu / t_sd if variant == "residual" else 0.0
+        se0 += float((((zero - t) * t_sd) ** 2 * m).sum())
+        n0 += float(m.sum())
+    history = {"train_rmse": [], "val_rmse": [], "lr": [], "reference_val_rmse": float(np.sqrt(se0 / n0))}
+
+    best, best_state, bad, best_epoch = np.inf, None, 0, 0
     for epoch in range(max_epochs):
         model.train()
+        tr_se = torch.zeros((), device=device)
         for _ in range(STEPS_PER_EPOCH):
             i = rng.integers(0, tr_r.size, BATCH)
             x, t, m = sampler.batch(tr_r[i], tr_c[i], ROLE_TRAIN, augment=True)
@@ -197,6 +209,7 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
             scaler.scale(loss).backward()
             scaler.step(opt)
             scaler.update()
+            tr_se += loss.detach()
 
         model.eval()
         se, n = 0.0, 0.0
@@ -209,22 +222,26 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
                 se += float((((p - t) * t_sd) ** 2 * m).sum())
                 n += float(m.sum())
         val_rmse = np.sqrt(se / n)
+        history["train_rmse"].append(float(np.sqrt(float(tr_se) / STEPS_PER_EPOCH)) * t_sd)
+        history["val_rmse"].append(float(val_rmse))
+        history["lr"].append(opt.param_groups[0]["lr"])
         sched.step(val_rmse)
         if val_rmse < best - 0.5:
-            best, bad = val_rmse, 0
+            best, bad, best_epoch = val_rmse, 0, epoch + 1
             best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
         else:
             bad += 1
         if bad >= PATIENCE:
             break
     model.load_state_dict(best_state)
+    history["best_epoch"] = best_epoch
 
     test_tiles = [(int(t_["lon_min"]), int(t_["lat_min"])) for t_ in read_tiles() if t_[f"seed{seed}"] == "test"]
     p_n = predict_tiles(model, x_norm, tile_windows(transform, depth.shape, test_tiles), device)
     pred = p_n * t_sd + t_mu
     if variant == "residual":
         pred = pred + ridge
-    return pred, best, epoch + 1
+    return pred, best, epoch + 1, history
 
 
 def main():
@@ -242,6 +259,7 @@ def main():
     cells = load_cells()
 
     runs = {"Ridge (all)": [], "U-Net direct (grav+VGG)": [], "U-Net residual on ridge": []}
+    histories = {"direct": {}, "residual": {}}
     for seed in seeds:
         role = load_roles(seed)
         role_cells = role[cells["row"], cells["col"]]
@@ -250,8 +268,9 @@ def main():
         runs["Ridge (all)"].append(metrics(depth[test], ridge[test]))
         for variant, name in [("direct", "U-Net direct (grav+VGG)"), ("residual", "U-Net residual on ridge")]:
             t0 = time.time()
-            pred, val_rmse, epochs = train_one(variant, seed, x_raw, depth, role, ridge, transform, device,
-                                               max_epochs)
+            pred, val_rmse, epochs, hist = train_one(variant, seed, x_raw, depth, role, ridge, transform, device,
+                                                     max_epochs)
+            histories[variant][str(seed)] = hist
             runs[name].append(metrics(depth[test], pred[test]))
             print(f"seed {seed} {variant:8s}: val RMSE {val_rmse:.0f} m, test RMSE {runs[name][-1]['rmse']:.0f} m "
                   f"({epochs} epochs, {time.time() - t0:.0f} s)", flush=True)
@@ -260,7 +279,7 @@ def main():
     print(f"\nTEST cells, seeds {seeds[0]}-{seeds[-1]}")
     print_table({k: summarize_runs(v) for k, v in runs.items()})
     if not args.quick:
-        save_runs("cnn", runs, seeds=seeds)
+        save_runs("cnn", runs, seeds=seeds, history=histories)
         names = list(runs)
         for a, b in [(names[2], names[0]), (names[1], names[0])]:
             d = np.array([x["rmse"] - z["rmse"] for x, z in zip(runs[a], runs[b])])
