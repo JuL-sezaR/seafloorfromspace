@@ -668,6 +668,34 @@ Models: Baseline 1, ridge and LightGBM on seed 0; ridge on seeds 0–9 (mean ± 
 **Message for the report:** the remaining error is concentrated on the continental slope and rise, where
 depth changes fast, sediment is thick and satellite gravity is least accurate.
 
+### 7.15 Resolution floor (descriptive; `python -m src.resolution`, `figures/results_resolution_floor.png`)
+
+**A. Floor from the data:** RMS of the true depth minus its own low-pass (detail shorter than L), i.e. the
+error of a perfect predictor that only resolves features longer than L:
+
+| L | 2 km | 5 km | 10 km | 15 km | 20 km | 30 km |
+|---|---|---|---|---|---|---|
+| floor (m) | 13 | 28 | 45 | **60** | 73 | 97 |
+
+**B. Models, RMSE of block means** (truth and prediction both averaged over k×k cells):
+
+| scale | 480 m | 1 km | 2 km | 5 km | 10 km | 15 km |
+|---|---|---|---|---|---|---|
+| Ridge, seeds 0–9 | 328 | 334 | 334 | 327 | 321 | 307 |
+| LightGBM, seed 0 | 365 | 364 | 362 | 354 | 345 | 344 |
+| Baseline 1, seed 0 | 913 | 934 | 931 | 906 | 901 | 852 |
+
+**Reading:**
+- **Sub-resolution detail is a small part of the error.** Detail shorter than 15 km, which satellite
+  gravity cannot see, is only ~60 m RMS. That is ≈ 3% of ridge's mean squared error (60² / 328²).
+- Averaging the predictions to 10–15 km blocks barely lowers the error (328 → 307 m). **The remaining error
+  is large-scale:** the models get the regional depth wrong over tens of km. They do not miss fine detail.
+- **Correction of an earlier remark:** in discussion we had suggested that the resolution limit of gravity
+  sets a floor near ~300 m. The data show the floor is ~60 m. The gap to it is large-scale (margin)
+  error, consistent with §7.14 (the slope is hardest) and §7.1 (Baseline 1 fails on trends).
+- Implication: improvements should target the long wavelengths (regional depth on the margin), not finer
+  detail. This also explains why a bigger U-Net patch and VGG (local detail) changed little.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
