@@ -1027,6 +1027,21 @@ the explanation is supported.
 - Candidate reading (not tested): the remaining 210 m comes from how the NW Africa model is built with age
   values (NW Africa test 365 vs 414 m), since 93.5% of Aegean cells have no age.
 
+### 7.23 Shape census for an H3 follow-up (descriptive; `experiments/feature_census.py`)
+True depth only; no model trained, no model error looked at. Rules and full numbers: experiment log E27.
+- 365 seamounts/ridges have both flanks measured (of 2,981 TPI ≥ 100 m regions), in 39 of 70 tiles.
+- Median width 3.4 km, median steepness 9.0°, median height 291 m.
+
+| group (median split) | features | tiles | test features per seed 0–9 (test tiles) |
+|---|---|---|---|
+| narrow-steep | 122 | 32 | 26(8) 23(4) 22(6) 30(7) 23(7) 35(6) 10(3) 25(5) 14(5) 23(4) |
+| wide-steep | 60 | 20 | 12(3) 16(4) 16(5) 13(3) 10(2) 16(5) 1(1) 7(3) 3(2) 22(5) |
+| narrow-less steep | 77 | 22 | 12(5) 16(3) 11(5) 11(4) 17(3) 11(4) 4(3) 11(4) 8(2) 20(3) |
+| wide-less steep | 106 | 25 | 22(5) 19(3) 18(6) 20(4) 12(3) 16(5) 9(3) 9(5) 6(3) 22(5) |
+
+- Decision input for the suggested experiment: the wide-steep group is thin (60 features, 20 tiles; 1–5
+  test tiles per seed), and all "narrow" features are below the resolution of satellite gravity.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |

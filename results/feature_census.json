@@ -1,0 +1,146 @@
+{
+ "n_regions": 2981,
+ "rejected": {
+  "too small": 1275,
+  "no crossing / gap on a side": 17,
+  "side < 70% surveyed": 1269,
+  "height < 100 m": 51,
+  "< 3 slope values on the profile": 4
+ },
+ "n_features": 365,
+ "width_median_km": 3.3509,
+ "steep_median_deg": 9.028388738632202,
+ "groups": {
+  "narrow-steep": {
+   "features": 122,
+   "tiles": 32,
+   "test_features_per_seed": [
+    26,
+    23,
+    22,
+    30,
+    23,
+    35,
+    10,
+    25,
+    14,
+    23
+   ],
+   "test_tiles_per_seed": [
+    8,
+    4,
+    6,
+    7,
+    7,
+    6,
+    3,
+    5,
+    5,
+    4
+   ]
+  },
+  "wide-steep": {
+   "features": 60,
+   "tiles": 20,
+   "test_features_per_seed": [
+    12,
+    16,
+    16,
+    13,
+    10,
+    16,
+    1,
+    7,
+    3,
+    22
+   ],
+   "test_tiles_per_seed": [
+    3,
+    4,
+    5,
+    3,
+    2,
+    5,
+    1,
+    3,
+    2,
+    5
+   ]
+  },
+  "narrow-less steep": {
+   "features": 77,
+   "tiles": 22,
+   "test_features_per_seed": [
+    12,
+    16,
+    11,
+    11,
+    17,
+    11,
+    4,
+    11,
+    8,
+    20
+   ],
+   "test_tiles_per_seed": [
+    5,
+    3,
+    5,
+    4,
+    3,
+    4,
+    3,
+    4,
+    2,
+    3
+   ]
+  },
+  "wide-less steep": {
+   "features": 106,
+   "tiles": 25,
+   "test_features_per_seed": [
+    22,
+    19,
+    18,
+    20,
+    12,
+    16,
+    9,
+    9,
+    6,
+    22
+   ],
+   "test_tiles_per_seed": [
+    5,
+    3,
+    6,
+    4,
+    3,
+    5,
+    3,
+    5,
+    3,
+    5
+   ]
+  }
+ },
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9
+ ],
+ "rules": {
+  "tpi_min": 100.0,
+  "min_cells": 4,
+  "half_len_km": 15.0,
+  "max_gap": 2,
+  "min_side_cover": 0.7
+ }
+}

@@ -526,6 +526,40 @@ Follow-up experiments on seeds 0–9, which had already been examined: not a fre
 - **Expectation was partly wrong:** the flag helps a lot (as expected), but it does not match the full
   model.
 
+## E27. Shape census for an H3 follow-up (descriptive, true depth only; no model errors)
+- **Question** (suggested by a fifth review): how many seamounts/ridges have both flanks surveyed, so that
+  the VGG gain could be split by feature width and steepness?
+- **Design** (`experiments/feature_census.py`):
+  - features = connected regions of TPI ≥ 100 m (≥ 4 cells); peak = shallowest cell;
+  - cross-section through the peak, perpendicular to the region's long axis, ±15 km;
+  - both flanks measured = on each side ≥ 70% surveyed, a half-height crossing reached with no gap > 2
+    cells, height ≥ 100 m;
+  - width = distance between the half-height crossings; steepness = 75th percentile of cell slope between
+    them; groups split at the medians.
+- **Result** (`results/feature_census.json`, `figures/feature_census.png`):
+  - 2,981 TPI ≥ 100 m regions; rejected: 1,275 too small, 1,269 a side < 70% surveyed, 51 height < 100 m,
+    17 no crossing / gap, 4 too few slope values.
+  - **365 features with both flanks measured, in 39 of the 70 labelled tiles.**
+  - Width at half height: median 3.4 km (10th–90th percentile 1.4–10.5 km); steepness median 9.0°
+    (4.6–18.0°); height median 291 m. Widths are quantised in ~0.48 km steps (the cell size).
+
+  | group (median split) | features | tiles | test features per seed 0–9 (test tiles) |
+  |---|---|---|---|
+  | narrow-steep | 122 | 32 | 26(8) 23(4) 22(6) 30(7) 23(7) 35(6) 10(3) 25(5) 14(5) 23(4) |
+  | wide-steep | 60 | 20 | 12(3) 16(4) 16(5) 13(3) 10(2) 16(5) 1(1) 7(3) 3(2) 22(5) |
+  | narrow-less steep | 77 | 22 | 12(5) 16(3) 11(5) 11(4) 17(3) 11(4) 4(3) 11(4) 8(2) 20(3) |
+  | wide-less steep | 106 | 25 | 22(5) 19(3) 18(6) 20(4) 12(3) 16(5) 9(3) 9(5) 6(3) 22(5) |
+
+  - Example profiles were checked by eye: narrow pinnacles are captured well; some "wide-less steep"
+    features are bumps on a regional slope.
+- **Feasibility facts (no interpretation of model results):**
+  - per seed, the smallest group (wide-steep) has 1–22 test features in 1–5 test tiles (seed 6: 1 feature
+    in 1 tile);
+  - the same 365 features recur across the 10 seeds (39 tiles in total), so the effective sample is
+    the tiles;
+  - every "narrow" feature is ≤ 3.4 km wide at half height, below the ~10–15 km that satellite gravity
+    resolves.
+
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any
 model that is changed from now on.
