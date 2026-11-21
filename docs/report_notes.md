@@ -616,6 +616,41 @@ twice as far.
 - **supported:** better in ≥ 8/10 AND mean improvement > std of the paired differences;
 - **not confirmed:** anything else.
 
+### 7.14 Where the models fail: error by depth, sediment and gravity error (descriptive)
+Source: `python -m src.error_analysis`, `results/error_analysis.json`, `figures/results_error_by_bins.png`.
+Models: Baseline 1, ridge and LightGBM on seed 0; ridge on seeds 0–9 (mean ± std) as a robustness check.
+
+**Test RMSE by water depth:**
+
+| depth | Baseline 1 (s0) | Ridge (s0) | LightGBM (s0) | Ridge, seeds 0–9 |
+|---|---|---|---|---|
+| < 1 km | 2596 | 561 | 331 | 693 ± 213 |
+| 1–2 km | 1623 | 584 | 360 | 558 ± 168 |
+| 2–3 km | 796 | 501 | 431 | 387 ± 112 |
+| 3–4 km | 203 | 276 | 384 | 251 ± 69 |
+| 4–5 km | 765 | 252 | 307 | 297 ± 60 |
+| > 5 km | 1655 | 210 | 325 | 317 ± 218 |
+
+- **The continental slope (< 2 km) is the hardest part** for the ML models: ridge ~560–690 m vs ~250–320 m
+  in the deep basin.
+- Baseline 1 fails at both ends (shallow and > 5 km). Its trend from distant soundings pulls predictions
+  towards mid depths.
+- LightGBM is flatter across depths, and better than ridge on the slope in seed 0.
+
+**By sediment thickness** (ridge, seeds 0–9): < 0.5 km: 267, 0.5–1 km: 313, 1–2 km: 278, 2–4 km: 350,
+> 4 km: 398 m.
+- Thick sediment (the continental rise) is harder.
+
+**By Sandwell & Smith gravity error** (ridge, seeds 0–9): < 1 mGal: 311, 1–2: 403, 2–4: 441, > 4 mGal: 483 m.
+- The error rises steadily with the satellite gravity error. Baseline 1 shows the same pattern
+  (874 → 1577 m).
+- Where the input data are worse, the predictions are worse.
+- **Caveat:** gravity error is higher near coasts and steep terrain, so this is partly the same "slope"
+  effect. The three breakdowns are not independent.
+
+**Message for the report:** the remaining error is concentrated on the continental slope and rise, where
+depth changes fast, sediment is thick and satellite gravity is least accurate.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |

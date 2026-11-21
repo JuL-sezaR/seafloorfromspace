@@ -70,8 +70,8 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 - [x] M: Tabular (gradient boosting) vs CNN comparison (geology U-Net beats LightGBM 9/10 seeds; vs ridge only 6/10)
 - [x] M: Repeat main results over tile assignments: seeds 0–4 + confirmation seeds 5–9, paired comparisons
 - [x] M: Error analysis by terrain (seamount / slope / plain) using slope + roughness from true depth (H3): classes and plan committed first (`src/terrain.py`, `src/h3.py`). **H3 not confirmed**: VGG gain is larger on seamounts than on the plain in 8/10 seeds, but within the noise (report notes 7.11–7.12)
-- [ ] Error analysis by depth and sediment thickness
-- [ ] Errors vs gravity error grid
+- [x] M: Error analysis by depth and sediment thickness (`src/error_analysis.py`): continental slope (< 2 km) and thick sediment (> 4 km) are hardest
+- [x] M: Errors vs gravity error grid: ridge error rises from 311 m (< 1 mGal) to 483 m (> 4 mGal), partly confounded with slope (report notes 7.14)
 - [ ] Error maps for each model (done for one seed-0 window; extend if needed)
 - [x] M: Extra: Baseline 1 error vs distance to training data; tile-size sensitivity (`experiments/`)
 - [x] M: Extra: GlobSed leakage check: read Straume et al. 2019; in our region GlobSed = Divins (2003), no bathymetry step described
