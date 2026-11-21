@@ -316,7 +316,62 @@ so; those are often the most useful findings.
 - **In-region references:** trained on 1° Aegean tiles, seeds 0–4.
 - Note: the Aegean cells are ~480 m like NW Africa.
 
-**Result:** *(pending)*
+**Data as built:**
+- 584,110 labelled Aegean cells (27% of the grid).
+- Depth −2 to −4468 m; median −1225 m, vs −3767 m in NW Africa.
+- Crustal age is missing on 93.5% of the labelled cells. Where present it is 289–321 Ma, far outside the NW
+  Africa training range of 46–194 Ma.
+
+**Result** (`results/aegean_transfer.json`): test RMSE on the Aegean 1° tiles, seeds 0–4.
+
+| model | RMSE | bias |
+|---|---|---|
+| **Transfer (trained on NW Africa only)** | | |
+| ridge (all) | 1913 ± 485 | −1616 |
+| ridge (grav + VGG + coast) | 1905 ± 87 | −1844 |
+| U-Net residual + geology | 2067 ± 570 | −1413 |
+| LightGBM (grav + VGG + coast) | 1377 ± 241 | −1022 |
+| **LightGBM (all)** | **731 ± 137** | −335 |
+| constant = NW Africa mean | 2174 | −1969 |
+| **In-region (trained in the Aegean)** | | |
+| **LightGBM** | **440 ± 74** | |
+| U-Net residual + geology | 468 ± 75 | |
+| ridge | 520 ± 140 | |
+| Baseline 1 | 618 ± 105 | |
+| constant = Aegean mean | 1026 ± 106 | |
+
+**Pre-registered verdicts:**
+
+| claim | verdict | detail |
+|---|---|---|
+| A1 in-region ridge < transfer ridge | **confirmed** | −1393 m |
+| A2 transfer ridge < NW Africa mean | **not confirmed** | 3/5 |
+| A3 transfer ridge < Aegean mean | **not confirmed** | +887 m, as expected |
+| A4 transfer U-Net < transfer ridge | **not confirmed** | +154 m |
+| A5 transfer ridge, gravity + VGG + coast < all features | **not confirmed** | both fail equally |
+
+**Descriptive (not pre-registered):** transfer LightGBM (all) vs the Aegean-mean constant: −296 m, better in
+5/5. vs in-region Baseline 1: +112 m, worse in 3/5.
+
+**Meaning:**
+1. **Transfer of the linear and CNN models fails completely.**
+   - They keep NW Africa's depth level: bias −1400 to −1850 m, i.e. they predict the Aegean too deep, as if
+     it were the 3.7 km-deep Atlantic.
+   - Gravity + VGG + coast alone does not fix it (A5). The gravity-to-depth relation learned off NW Africa
+     carries that region's mean depth with it.
+2. **Transfer LightGBM looks reasonable (731 m, better than the Aegean mean in 5/5), but for the wrong
+   reason.**
+   - In NW Africa, cells without crustal age are the continental margin, with median depth −1407 m (vs
+     −3860 m where age is known).
+   - LightGBM learned "age missing → shallow". In the Aegean, 93.5% of cells lack age, so it predicts
+     margin-like depths, close to the Aegean median of −1225 m.
+   - This is a missing-value proxy that happens to fit, not physics.
+3. **With local labels, everything works again:** LightGBM 440, U-Net 468, ridge 520, Baseline 1 618 m. The
+   in-region ranking resembles NW Africa's.
+4. **For the report:** models learned on one margin do not transfer to a different tectonic setting.
+   - Their apparent skill can come from proxies (missing crustal age) rather than gravity.
+   - Predicted bathymetry from satellite gravity needs regional calibration from soundings: the same
+     reason Baseline 1 needs nearby soundings (E2).
 
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any

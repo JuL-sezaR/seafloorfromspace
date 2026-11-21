@@ -790,6 +790,30 @@ otherwise not confirmed):
 | A4 | transfer U-Net < transfer ridge (open) |
 | A5 | transfer ridge on gravity + VGG + coast < transfer ridge with all features (expected yes: age and sediment shift) |
 
+**RESULTS** (seeds 0–4, Aegean test cells):
+
+| model | RMSE |
+|---|---|
+| **Transfer** | |
+| ridge | 1913 |
+| ridge (grav + VGG + coast) | 1905 |
+| U-Net | 2067 |
+| LightGBM (grav + VGG + coast) | 1377 |
+| **LightGBM (all)** | **731** |
+| NW Africa mean | 2174 |
+| **In-region** | |
+| **LightGBM** | **440** |
+| U-Net | 468 |
+| ridge | 520 |
+| Baseline 1 | 618 |
+| Aegean mean | 1026 |
+
+- **Verdicts:** A1 confirmed; A2–A5 not confirmed.
+- **Transfer ridge and U-Net keep NW Africa's depth level** (bias ≈ −1.4 to −1.8 km).
+- **Transfer LightGBM works only through the missing-age proxy:** missing age means margin, and margin means
+  shallow.
+- Full reading: `docs/experiment_log.md` E20.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |

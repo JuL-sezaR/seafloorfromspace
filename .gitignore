@@ -2,6 +2,7 @@ NW_Africa_50m_int10.tif
 data/raw/
 # derived grids and tables are rebuilt by the scripts; never commit new .tif/.npz (see TODO)
 data/*.npz
+data/aegean/
 data/age_480m.tif
 data/dist_coast_km_480m.tif
 data/gebco_480m.tif
