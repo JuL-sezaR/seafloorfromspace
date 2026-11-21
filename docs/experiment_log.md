@@ -257,6 +257,15 @@ so; those are often the most useful findings.
   - For the report: on scattered tiles the U-Net is slightly ahead; on truly new regions ridge is as good
     or better.
 
+## E19. Location features: location effect or memorisation? (pre-registered, §7.17)
+- **Question:** if the models are given location directly, do they learn a transferable location effect
+  or memorise places?
+- **Expectation:**
+  - fine location helps under a random split (L1);
+  - it does not help under the block split (L2);
+  - coarse location might help under the block split (L3, open).
+- **Result:** *(pending)*
+
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any
 model that is changed from now on.

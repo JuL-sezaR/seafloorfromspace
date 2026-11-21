@@ -711,6 +711,37 @@ Mean test RMSE over the 3 bands, compared with the main block split:
 - Strong band-wide biases appear, e.g. the middle band is predicted too deep by every model.
 - Details and interpretation: `docs/experiment_log.md` E18.
 
+### 7.17 Location features, location effect vs memorisation: PLAN (committed before running)
+
+**Why not SatCLIP:** its spherical-harmonic location encoders (L = 10 / 40) resolve only ~500 km and
+coarser, which is far too coarse for a 2,500 km region. The model card also rules out small-area,
+fine-grained use. Its weights would also need an untrusted pickle download. We therefore build location
+features at controlled scales.
+
+**Location features** (`experiments/location_features.py`): sin/cos of local km coordinates (east, north)
+at these wavelengths:
+
+| set | wavelengths | extra |
+|---|---|---|
+| coarse | 2000, 1000 km | + raw lat/lon |
+| medium | 400, 200 km | |
+| fine | 50, 20 km | |
+
+Each set is **added** to the 12 standard features.
+
+**Protocol:**
+- ridge and LightGBM, as in `src/tabular_models.py`;
+- block split on seeds 0–9;
+- random cell split on seeds 0–4.
+
+**Pre-registered claims** (paired vs the same model without location features):
+
+| # | claim | verdict rules |
+|---|---|---|
+| L1 | random split: fine location lowers LightGBM RMSE ("memorisation is visible") | confirmed = all seeds; supported = all but 1 of 5 AND mean > std |
+| L2 | block split: fine location does NOT lower LightGBM RMSE ("memorisation does not transfer") | RMSE change ≥ 0; confirmed = 10/10; supported = ≥ 8/10 AND mean > std |
+| L3 | block split: coarse location lowers RMSE, for ridge and for LightGBM ("a transferable location effect") | open expectation; same rules as L1 on 10 seeds |
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
