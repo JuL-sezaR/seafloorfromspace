@@ -26,7 +26,7 @@ Conventions used below:
   |---|---|
   | classical (sounding trend + gravity) | 653 ± 171 |
   | sediment-free: ridge + residual U-Net (gravity, VGG, distance to coast, age) | **396 ± 46** |
-  | with GlobSed sediment | 285 ± 25 (valid only if GlobSed is independent of bathymetry, §7.4) |
+  | with GlobSed sediment | 285 ± 25 (GlobSed here is Divins 2003, a seismic/drilling compilation; no bathymetry step described, §7.4) |
 
   The ranking and the gains hold with and without sediment (§7.8).
 
@@ -279,13 +279,39 @@ Model ranking:
 - VGG adds a small but consistent gain for LightGBM (−32 m, 5/5 seeds). This is the only evidence on H3
   so far.
 
-### 7.4 Sediment thickness: biggest gain, possible leakage **[VERIFY]**
+### 7.4 Sediment thickness: biggest gain; leakage checked against the GlobSed paper
 - Adding sediment lowers RMSE by 330–410 m in every seed; corr(depth, sediment) = +0.69 on labelled cells.
 - Plausible physics: thick sediment on the margin, shallower seafloor.
-- Possible leak: if GlobSed thickness = basement depth − a bathymetry grid, then sediment encodes depth.
-  Not checked yet: read the methods of Straume et al. 2019, G-cubed 20, doi:10.1029/2018GC008115.
-- Until verified, every result with sediment needs a caveat. The gravity-only results (and H4, which
-  also holds for gravity-only LightGBM) do not depend on it.
+- Feared leak: if GlobSed thickness = basement depth − a bathymetry grid, then sediment encodes depth.
+- **What the paper says** (Straume et al. 2019, G-cubed 20, doi:10.1029/2018GC008115; full text read
+  21 Nov 2026):
+  - GlobSed is a **merge of existing sediment-thickness grids**:
+    - new NE Atlantic (≥ 50°N), Arctic, Southern Ocean and Mediterranean compilations;
+    - elsewhere, the NCEI grids (Divins 2003; Whittaker et al. 2013);
+    - remaining gaps filled with the 1° Laske et al. (2013) grid.
+  - **For our region (9–34°N, 30–9°W) the source is Divins (2003)** (orange in their Fig. 2a).
+    - EPcrust covers North Africa but was used only in the Mediterranean.
+    - No Laske fill is marked near NW Africa.
+    - Whittaker et al. (2013) only updated the Australia–Antarctica region.
+  - Divins (2003) was compiled from "published isopach maps", DSDP/ODP drilling and seismic reflection
+    profiles. Thickness from seismic is the travel time between the seafloor and basement reflectors in
+    the same record, so it needs no bathymetry grid.
+  - Bathymetry (GEBCO_2014) appears in the paper **only for its residual-bathymetry analysis** (§3.2,
+    sediment-unloaded basement depth), *after* the grid was built. It is not used to make the thickness
+    grid.
+  - The NE Atlantic part used "gravity guided kriging" to fill gaps, but that is north of 50°N, outside
+    our area.
+- **Conclusion:** the paper describes no step that derives sediment thickness in our region from a
+  bathymetry grid. The direct leak is therefore **unlikely**.
+- **What remains unverifiable from this paper:** how the older hand-drawn isopach maps behind Divins (2003)
+  were contoured in data gaps. Contouring guided by physiography would add a weak, indirect link to
+  bathymetry.
+- **Reporting:**
+  - Present the sediment results as valid, noting that GlobSed is an independent seismic/drilling
+    compilation in this region.
+  - Keep the sediment-free pipeline (§7.8, 396 m) as a robustness check. All conclusions hold without
+    sediment.
+  - The sediment gain is consistent with margin geology: thick sediment on the continental rise.
 
 ### 7.5 Random split behaviour
 - Under the random split, LightGBM never early-stops: it hits the 3000-tree cap, because validation
@@ -410,9 +436,13 @@ Paired per seed (0 / 1 / 2 / 3 / 4):
    - Seed 1: worse on both.
    - With only ~10 validation/test tiles per seed, single-seed verdicts are noisy, so report the 5-seed
      paired view.
-4. **Safe headline for the report:** a sediment-free pipeline (gravity + VGG + distance to coast + age)
-   reaches 396 ± 46 m vs 653 ± 171 m for the classical method on unsurveyed tiles. Results with GlobSed
-   (285 ± 25 m) should be given as "if GlobSed is independent of bathymetry".
+4. **Headline for the report:**
+   - with GlobSed: 285 ± 25 m;
+   - without sediment: 396 ± 46 m;
+   - classical method: 653 ± 171 m on unsurveyed tiles.
+
+   The GlobSed paper shows no bathymetry-derived step in our region (§7.4). Give the sediment-free number
+   as a robustness check, not as the main result.
 - **Implication for H3:** the CNN does not (yet) show that local gravity shape helps on new regions.
   Possible next steps:
   - record learning curves;
