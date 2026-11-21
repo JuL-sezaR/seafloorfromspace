@@ -32,6 +32,10 @@ TILES_CSV = ROOT / "splits" / "tiles.csv"
 # Confirmation seeds: same rules, built later in a SEPARATE file so the frozen seeds 0-4 never change.
 TILES_CONFIRM_CSV = ROOT / "splits" / "tiles_confirm.csv"
 CONFIRM_SEEDS = range(5, 10)
+# Final holdout seeds: reserved 21 Nov 2026 without looking at any result on them. Use them only ONCE, for the
+# final number of a model that was changed after seeds 0-9 were seen.
+TILES_HOLDOUT_CSV = ROOT / "splits" / "tiles_holdout.csv"
+HOLDOUT_SEEDS = range(10, 15)
 
 TILE_DEG = 2
 BUFFER_KM = 16.0
@@ -140,14 +144,15 @@ def build_tiles(seeds=SEEDS, path=TILES_CSV, max_tries=200_000):
 
 # ---------------------------------------------------------------- using tiles
 def read_tiles():
-    """Tile table; confirmation seeds (5-9) are merged in by tile_id when their file exists."""
+    """Tile table; confirmation (5-9) and holdout (10-14) seeds are merged in by tile_id when their files exist."""
     with open(TILES_CSV, newline="") as fh:
         tiles = list(csv.DictReader(fh))
-    if TILES_CONFIRM_CSV.exists():
-        with open(TILES_CONFIRM_CSV, newline="") as fh:
-            extra = {r["tile_id"]: r for r in csv.DictReader(fh)}
-        for t in tiles:
-            t.update({k: v for k, v in extra[t["tile_id"]].items() if k.startswith("seed")})
+    for path in (TILES_CONFIRM_CSV, TILES_HOLDOUT_CSV):
+        if path.exists():
+            with open(path, newline="") as fh:
+                extra = {r["tile_id"]: r for r in csv.DictReader(fh)}
+            for t in tiles:
+                t.update({k: v for k, v in extra[t["tile_id"]].items() if k.startswith("seed")})
     return tiles
 
 
@@ -211,6 +216,9 @@ if __name__ == "__main__":
     if "--confirm" in sys.argv:  # python -m src.split --confirm   -> splits/tiles_confirm.csv (seeds 5-9)
         build_tiles(CONFIRM_SEEDS, TILES_CONFIRM_CSV)
         seeds = CONFIRM_SEEDS
+    elif "--holdout" in sys.argv:  # python -m src.split --holdout -> splits/tiles_holdout.csv (seeds 10-14)
+        build_tiles(HOLDOUT_SEEDS, TILES_HOLDOUT_CSV)
+        seeds = []  # do not even print summaries of the holdout seeds
     else:
         build_tiles()
         seeds = SEEDS
