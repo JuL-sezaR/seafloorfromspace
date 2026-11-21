@@ -298,6 +298,26 @@ so; those are often the most useful findings.
   - **For the report:** this supports the rule of never using lat/lon as inputs. Location information
     either does not transfer (ridge) or makes the error depend on luck (LightGBM).
 
+## E20. Transfer to a second region: Aegean Sea (pre-registered, `docs/report_notes.md` §7.18)
+
+**Question:** do models trained off NW Africa work in a different sea?
+
+**Expectation:**
+- Transfer is clearly worse than training in the region: the Aegean is shallow, tectonically active and
+  on continental crust, crustal age is missing there, and GlobSed in the Mediterranean is coarse.
+- Transfer may not even beat a constant Aegean mean.
+- Gravity + VGG + coast-only models may transfer better than all-feature models.
+
+**Design:**
+- **Labels:** EMODnet DTM 2024, tile F7, no-GEBCO version, survey cells only (not interpolated, has
+  soundings and a CDI survey id), block-averaged to the NW Africa cell size.
+- **Region:** 23.25–29 E, 34–41 N.
+- **Transfer models:** trained once on NW Africa seed 0.
+- **In-region references:** trained on 1° Aegean tiles, seeds 0–4.
+- Note: the Aegean cells are ~480 m like NW Africa.
+
+**Result:** *(pending)*
+
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any
 model that is changed from now on.

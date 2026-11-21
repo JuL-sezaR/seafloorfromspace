@@ -172,9 +172,11 @@ def tile_windows(transform, shape, which_tiles):
     return rc
 
 
-def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_epochs, patch=PATCH, batch=BATCH):
+def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_epochs, patch=PATCH, batch=BATCH,
+              return_model=False):
     """patch: patch size in cells (multiple of 8); batch: patches per step (scale it so batch * patch^2 stays
-    comparable when the patch size changes)."""
+    comparable when the patch size changes). return_model=True also returns a dict with the trained network and
+    the train-tile normalisation, so the model can be applied to another region (apply_model)."""
     half = patch // 2
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -256,7 +258,20 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
     pred = p_n * t_sd + t_mu
     if variant == "residual":
         pred = pred + ridge
+    if return_model:
+        extra = dict(model=model, mu=mu, sd=sd, t_mu=t_mu, t_sd=t_sd, variant=variant, half=half)
+        return pred, best, epoch + 1, history, extra
     return pred, best, epoch + 1, history
+
+
+def apply_model(extra, x_raw, ridge, device):
+    """Apply a trained U-Net (from train_one(..., return_model=True)) to the whole grid of another region,
+    using the normalisation of the region it was trained on."""
+    x_norm = np.nan_to_num((x_raw - extra["mu"]) / extra["sd"]).astype("float32")
+    h, w = x_norm.shape[1:]
+    p_n = predict_tiles(extra["model"], x_norm, [(0, h, 0, w)], device, margin=extra["half"])
+    pred = p_n * extra["t_sd"] + extra["t_mu"]
+    return pred + ridge if extra["variant"] == "residual" else pred
 
 
 def main():

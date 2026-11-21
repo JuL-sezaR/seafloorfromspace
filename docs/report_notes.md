@@ -757,6 +757,39 @@ Key contrast:
   tiles.
 - Full interpretation in `docs/experiment_log.md` E19.
 
+### 7.18 Transfer to the Aegean Sea: PLAN (committed before any Aegean result)
+
+**Data** (`experiments/aegean_prepare.py`):
+- **Region:** 23.25–29 E × 34–41 N (EMODnet tile F7; the thin strip west of 23.25 E would need the 680 MB tile
+  F6).
+- **Labels:** EMODnet DTM 2024 F7 *no-GEBCO* cells that are survey-based (interpolation flag 0, n
+  soundings > 0, CDI survey id present), averaged to 1/231° cells, labelled when ≥ 50% covered. Same rule
+  as NW Africa.
+- **Inputs:** the same global grids cropped with a 2° margin, the same features, land mask and distance to
+  coast from a GEBCO_2026 subset (N 43, S 32, W 21.25, E 31).
+
+**Design** (`experiments/aegean_transfer.py`):
+- **Aegean split:** 1° tiles, 70/15/15 of labelled cells (±2%), 16 km buffer, seeds 0–4.
+- **Transfer models:** trained once on NW Africa seed 0; never see Aegean labels.
+  - ridge (all), LightGBM (all);
+  - ridge / LightGBM on gravity + VGG + distance to coast only;
+  - U-Net residual + geology (applied with the NW Africa normalisation);
+  - constant = NW Africa mean depth.
+- **In-region references:** Baseline 1, ridge (all), LightGBM (all), U-Net residual + geology, constant =
+  Aegean train mean.
+- All scored on the same Aegean test cells per seed.
+
+**Pre-registered claims** (paired over Aegean seeds 0–4; confirmed = 5/5, supported = 4/5 AND mean > std,
+otherwise not confirmed):
+
+| # | claim |
+|---|---|
+| A1 | in-region ridge < transfer ridge |
+| A2 | transfer ridge < constant NW Africa mean (some skill transfers) |
+| A3 | transfer ridge < constant Aegean train mean (open; we expect NOT) |
+| A4 | transfer U-Net < transfer ridge (open) |
+| A5 | transfer ridge on gravity + VGG + coast < transfer ridge with all features (expected yes: age and sediment shift) |
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
