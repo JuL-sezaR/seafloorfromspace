@@ -1,6 +1,6 @@
 # Report notes: observations, results and decisions (for the progress and final reports)
 
-Working notes from the experiments of 21 Nov 2026, ordered by report section. Full numbers are in
+Working notes from the experiments of 21 Nov 2026, ordered by report section. For "what we expected vs what happened" per experiment, see `docs/experiment_log.md`. Full numbers are in
 `results/checkpoint_2026-11-21.md`.
 
 Conventions used below:

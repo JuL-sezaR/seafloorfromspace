@@ -1,0 +1,258 @@
+# Experiment log: question → expectation → result → meaning
+
+One entry per experiment, in the order they were run (21 Nov 2026). It is written for the Discussion
+section of the reports: **what we expected before running, and what actually happened.** Full numbers and
+tables are in `docs/report_notes.md` (section numbers given as §). All RMSE values are test-set values in
+metres on held-out 2° tiles unless stated otherwise.
+
+"Expectation" is what we wrote or said **before** the run. Where an expectation was wrong, the entry says
+so; those are often the most useful findings.
+
+**Pre-registered** = plan and verdict rules were committed to git before the run:
+
+| experiment | plan commit |
+|---|---|
+| confirmation seeds 5–9 | `4c743c4` |
+| H3 | `79d4d83` |
+| patch size | `e606217` |
+| holdout seeds 10–14 | `da372c4` |
+
+---
+
+## E1. GEBCO as a reference (§3)
+- **Question:** how much do global products already know about our labels?
+- **Expectation:** GEBCO contains some of our surveys (proposal: "most likely").
+- **Result:**
+  - 69% of labelled cells are "directly measured" in GEBCO's TID; GEBCO RMSE vs our labels is 60 m.
+  - On seed-0 test cells: 59 m on "measured" cells, 102 m on "not measured" cells.
+- **Meaning:** the leakage is large and measured, not assumed. GEBCO can only be a reference, never an
+  input or a fair competitor.
+
+## E2. Baseline 1, classical linear method (§4, §7.1)
+- **Question:** how good is a Smith & Sandwell style method (trend from soundings + k · band-pass gravity)
+  on unsurveyed tiles?
+- **Expectation:** a few hundred metres, the "physics method ML has to beat".
+- **Result:** **653 ± 171 m**, much worse than expected.
+  - The error grows with distance to the nearest training cell: 509 m at 16–30 km, 1164 m beyond 100 km.
+  - With an oracle trend (cheating, diagnostic only) it is 275 m.
+  - The gravity term gains only ~40 m; k = 12.8 m/mGal, close to the Bouguer value of ~14.
+- **Meaning:** the classical method depends on nearby soundings for the long wavelengths. It collapses
+  where there are none, which is exactly the use case.
+
+## E3. Physical regional trend from crustal age (§7.2)
+- **Question:** can a cooling-plate age–depth curve (GDH1) replace the sounding trend?
+- **Expectation:** yes; thermal subsidence should give the regional depth without soundings.
+- **Result:** worse on validation (711 vs 666 m), with a fitted coefficient of the wrong sign.
+  - Crust here is 46–194 Ma, where GDH1 is flat (140 m range), while observed depth spans 0–5900 m.
+  - corr(depth, age) = +0.58, opposite to the physics.
+- **Meaning:** on this passive margin, depth is controlled by the margin structure, not plate age. Age acts
+  as a location proxy.
+
+## E4. Tile size sensitivity (§6.4, local exploration)
+- **Question:** how much does the choice of tile size change the evaluation?
+- **Expectation:** smaller tiles give lower RMSE because test cells are closer to training data.
+- **Result** (Baseline 1):
+
+  | tiles | RMSE |
+  |---|---|
+  | 2° | 651 ± 170 |
+  | 1° | 493 ± 34 |
+  | 0.5° | 492 ± 42 |
+
+  The buffer cost rises from 8% to 35%.
+- **Meaning:** as expected down to 1°, then a plateau. One evaluation choice moves RMSE by 160 m and the
+  seed spread by 5×. The frozen split was not changed (golden rule).
+
+## E5. Ridge and LightGBM, all features (§6.1)
+- **Question:** do ML models with engineered features beat Baseline 1? Is the nonlinear model better (H2)?
+- **Expectation:** both beat Baseline 1; LightGBM beats ridge.
+- **Result:**
+
+  | model | RMSE |
+  |---|---|
+  | ridge | 331 ± 76 |
+  | LightGBM | 363 ± 33 |
+
+  - Both beat Baseline 1 in 5/5 seeds.
+  - **LightGBM is worse than ridge** (+32 m, worse in 4/5).
+  - LightGBM puts 48% of its gain on crustal age and stops after 39–398 trees.
+- **Meaning:** H1 yes. H2 no with all inputs: trees memorise regions through age, while ridge uses it as a
+  smooth trend.
+
+## E6. Input ablation (§6.2)
+- **Question:** which inputs carry the skill?
+- **Expectation:** gravity carries most of it; VGG helps; the covariates add something.
+- **Result:**
+
+  | inputs | Ridge | LightGBM |
+  |---|---|---|
+  | gravity only | 1062 | 936 |
+  | + VGG | 1018 | 904 |
+  | + distance to coast | 867 | 732 |
+  | + sediment | 460 | 404 |
+  | + age | 331 | 361 |
+
+  - **Gravity alone is worse than Baseline 1.**
+  - Sediment gives the biggest gain: −330 to −410 m in 5/5 seeds.
+  - With gravity-only inputs, LightGBM beats ridge in 5/5 seeds.
+- **Meaning:** the expectation was wrong. The skill comes from large-scale covariates, not from gravity.
+  H1 holds only with covariates. H2 depends on the inputs.
+
+## E7. Random vs block split, H4 (§6.3)
+- **Question:** how optimistic is a random cell split?
+- **Expectation:** clearly optimistic (proposal H4).
+- **Result:**
+
+  | model | block | random | block / random |
+  |---|---|---|---|
+  | LightGBM | 363 | 56 | **6.5×** |
+  | Baseline 1 | — | — | 2.8× |
+  | LightGBM, gravity only | — | — | 2.3× |
+  | ridge | — | — | 1.0× (unchanged) |
+
+  - The model ranking flips.
+  - The random split also shows false precision: seed std < 2 m.
+- **Meaning:** much stronger than expected. A random split would not only inflate the scores, it would pick
+  the wrong model. Ridge is the control: it cannot memorise neighbours.
+
+## E8. GlobSed leakage check (§7.4)
+- **Question:** is the sediment gain a leak (thickness = basement − a bathymetry grid)?
+- **Expectation:** possibly a leak, given the very large gain.
+- **Result:** in our region GlobSed comes from Divins (2003): isopach maps, drilling and seismic profiles.
+  The paper describes no bathymetry step for building the grid. GEBCO_2014 is only used later, in an
+  analysis.
+- **Meaning:** a direct leak is unlikely, so sediment stays as an input. A sediment-free pipeline is kept
+  as a robustness check (E12).
+
+## E9. U-Net direct and residual (§7.6)
+- **Question:**
+  - Does spatial context (64×64 patches of gravity + VGG) help?
+  - Does a U-Net that corrects ridge's error help?
+- **Expectation:** the CNN is the best model (proposal).
+- **Result:**
+
+  | model | RMSE | comparison |
+  |---|---|---|
+  | U-Net direct | 887 ± 121 | ≈ LightGBM with the same inputs |
+  | U-Net residual (grav + VGG) | 340 ± 57 | vs ridge: +9 m, better in 3/5 |
+
+  - Learning curves: the direct variant overfits in some seeds. The residual variant stays near the
+    "ridge alone" reference: little left to learn.
+- **Meaning:** the expectation was wrong. Spatial context alone does not fix the long-wavelength problem.
+
+## E10. Residual U-Net + geology channels (§7.7)
+- **Question:** does the U-Net help when it also sees the geology maps around each cell?
+- **Expectation:** yes. **[DISCLOSE]** This was chosen after E9's test results.
+- **Result:** 285 ± 25 m, the lowest mean and the smallest spread.
+  - vs ridge: −46 m, better in 3/5.
+  - vs LightGBM: −78 m, better in 5/5.
+- **Meaning:** promising, but chosen after seeing test results, so it needed confirmation (E13).
+
+## E11. Learning curves (§7.6)
+- **Question:** why does the U-Net early-stop so soon?
+- **Expectation:** overfitting everywhere.
+- **Result:**
+  - Direct: overfitting only in some seeds.
+  - Residual: no overfitting; training error barely falls either.
+  - Residual + geology: training error falls to ~165 m while validation stops at epochs 2–8, so some
+    memorisation.
+- **Meaning:** the earlier blanket "overfitting" remark was corrected. The residual problem is lack of
+  signal, not overfitting.
+
+## E12. Sediment-free pipeline (§7.8)
+- **Question:** do the conclusions survive without GlobSed?
+- **Expectation:** ridge without sediment at ~400–460 m. (This was argued from a wrong reference: ablation
+  set D *contains* sediment; there was no "age without sediment" set. The error was noticed and corrected.)
+- **Result:**
+
+  | model | RMSE |
+  |---|---|
+  | ridge, no sediment | 462 ± 131 |
+  | U-Net, no sediment | 396 ± 46 |
+
+  - U-Net vs ridge: −66 m, better in 4/5.
+  - U-Net vs Baseline 1: −257 m, better in 5/5.
+  - Sediment is worth ~110–130 m in every seed.
+- **Meaning:** the conclusions hold without sediment. The absolute numbers depend on it.
+
+## E13. Confirmation on fresh split seeds 5–9 (pre-registered, §7.9–7.10)
+- **Question:** which seed 0–4 findings replicate on unseen splits?
+- **Expectation:** C1–C6 as listed in the plan.
+- **Result:**
+
+  | claim | verdict | pooled, 10 seeds |
+  |---|---|---|
+  | C1 ridge < Baseline 1 | **confirmed** | 10/10 |
+  | C3 U-Net + geology < LightGBM | **supported** | 9/10 |
+  | C5 U-Net without sediment < Baseline 1 | **supported** | 9/10 |
+  | C2 U-Net + geology < ridge | **not confirmed** | 6/10 |
+  | C4 same, without sediment | **not confirmed** | 7/10 |
+  | C6 ridge < LightGBM | **not confirmed** | 8/10 |
+
+- **Meaning:** the U-Net's edge over ridge was partly forking paths. Report the two as comparable.
+
+## E14. H3 by terrain class (pre-registered, §7.11–7.12)
+- **Question:** does VGG help most on seamounts/ridges?
+- **Expectation:** yes (proposal H3).
+- **Result:**
+  - LightGBM, relative gain from VGG: seamounts +3.8%, plain +2.7%. D > 0 in 8/10 seeds, but mean D
+    (0.010) < std (0.058).
+  - Ridge: seamounts +9.2%, plain −3.6%, D > 0 in 7/10.
+- **Verdict:** **not confirmed.**
+- **Meaning:** the direction is right but the effect is within the noise. Gravity-only models are dominated
+  by large-scale error (see E16).
+
+## E15. Patch size 64 vs 128 (pre-registered, §7.13)
+- **Question:** does seeing ~61 km instead of ~31 km help the residual + geology U-Net?
+- **Expectation:** yes, because the patch could see more of the margin structure.
+- **Result:** 301 vs 298 m. Patch 128 is better in only 5/10 seeds. **Not confirmed.**
+- **Meaning:** more context adds nothing transferable. The large scales are already in the ridge base and
+  the geology channels.
+
+## E16. Where the models fail: depth, sediment, gravity error (§7.14, descriptive)
+- **Question:** where is the remaining error?
+- **Expectation:** steep and complex terrain.
+- **Result** (ridge, 10 seeds):
+  - by depth: 693 m at < 1 km and 558 m at 1–2 km, vs 251–317 m in the deep basin;
+  - by sediment: > 4 km gives 398 m, < 0.5 km gives 267 m;
+  - by gravity error: rises from 311 m (< 1 mGal) to 483 m (> 4 mGal), partly confounded with slope.
+- **Meaning:** the error is concentrated on the continental slope and rise.
+
+## E17. Resolution floor (§7.15, descriptive)
+- **Question:** how much error is detail that satellite gravity cannot see (< 10–15 km)?
+- **Expectation:** a large part. Earlier in discussion we said "300 m is partly a resolution floor".
+- **Result:**
+  - Detail shorter than 15 km is only **~60 m RMS**, ≈ 3% of ridge's squared error.
+  - Averaging to 15 km blocks lowers ridge only from 328 to 307 m.
+- **Meaning:** **the expectation was wrong.** The error is large-scale: the regional depth is wrong over
+  tens of km. This explains why VGG (E14) and bigger patches (E15) changed little. Future improvements
+  should target the long wavelengths on the margin.
+
+## E18. Leave a latitude band out (descriptive)
+- **Question:** what happens when a whole region (south / middle / north third) has no training data at
+  all, i.e. extrapolation instead of scattered test tiles?
+- **Expectation:** errors clearly higher than on the main split for all models, most for Baseline 1 and for
+  models leaning on location-like inputs (age).
+- **Result:** *(pending, filled in when the run finishes)*
+
+## Reserved: holdout seeds 10–14
+Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any
+model that is changed from now on.
+
+---
+
+## Cross-cutting lessons for the Discussion section
+1. **Evaluation design dominates the conclusions** (E4, E7):
+   - split type: 6.5× difference in RMSE;
+   - tile size: 160 m difference;
+   - single seeds mislead (seed spread up to ±170 m).
+2. **The hard part is the long wavelengths on the margin, not fine detail** (E2, E6, E16, E17). Methods
+   aimed at local detail (VGG, bigger patches, CNN context) gave small or no gains (E9, E14, E15).
+3. **Location-like covariates (crustal age) help linear models but let tree models memorise** (E3, E5, E6).
+4. **Pre-registration and confirmation seeds caught over-optimism** (E10 → E13): the U-Net's edge over
+   ridge did not replicate.
+5. **Several of our own expectations were wrong**, and the log keeps them:
+   - gravity carries most of the skill (E6);
+   - the CNN is best (E9);
+   - the resolution floor explains ~300 m (E17);
+   - the physical age trend helps (E3).
