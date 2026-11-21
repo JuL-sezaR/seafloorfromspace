@@ -364,6 +364,45 @@ Paired per seed (0 / 1 / 2 / 3 / 4):
   - it was chosen after test results were seen (forking paths);
   - the sediment leak question is still open.
 - A clean confirmation would re-run it without sediment, or on a fresh split assignment (seeds 5–9).
+
+### 7.8 Sediment-free check (`python -m src.cnn --geology --no-sediment`, `results/cnn_geology_nosed.json`)
+
+**Setup:**
+- GlobSed is removed from **both** the ridge base and the U-Net channels. Ridge uses 11 features: gravity,
+  VGG, age, distance to coast. U-Net uses 5 channels: gravity, VGG, distance to coast, age, age-missing.
+- No test result of this variant was seen before it was fixed.
+
+| model | test RMSE | MAE | bias |
+|---|---|---|---|
+| Ridge, no sediment | 462 ± 131 | 338 | −66 |
+| U-Net residual + geology, no sediment | **396 ± 46** | 303 | −107 |
+
+Paired per seed (0 / 1 / 2 / 3 / 4):
+
+| comparison | mean | per seed | seeds better |
+|---|---|---|---|
+| U-Net − Ridge (both without sediment) | **−66** | −152 / +97 / −33 / −201 / −38 | **4/5** |
+| U-Net without − with sediment | +111 | +121 / +159 / +56 / +129 / +89 | 0/5 |
+| Ridge without − with sediment | +130 | +205 / +70 / +95 / +191 / +90 | 0/5 |
+| U-Net (no sediment) − Baseline 1 | **−257** | −518 / −221 / −79 / −152 / −317 | **5/5** |
+| U-Net (no sediment) − LightGBM (all, *with* sediment) | +33 | — | 2/5 |
+
+**Reading:**
+1. **Sediment is worth ~110–130 m RMSE for both models, in every seed.** That makes the GlobSed question
+   important for the size of the headline numbers.
+2. **The ML conclusions do not depend on sediment:**
+   - H1 still holds without it: the U-Net beats Baseline 1 in all 5 seeds by 257 m on average.
+   - The spatial-context gain of the U-Net over ridge is at least as large without sediment (−66 m, 4/5)
+     as with it (−46 m, 3/5).
+3. **Validation does not always agree with test** for single seeds.
+   - Seed 3: validation says the U-Net is worse than ridge alone (466 vs 327 m), test says it is much
+     better (449 vs 649 m).
+   - Seed 1: worse on both.
+   - With only ~10 validation/test tiles per seed, single-seed verdicts are noisy, so report the 5-seed
+     paired view.
+4. **Safe headline for the report:** a sediment-free pipeline (gravity + VGG + distance to coast + age)
+   reaches 396 ± 46 m vs 653 ± 171 m for the classical method on unsurveyed tiles. Results with GlobSed
+   (285 ± 25 m) should be given as "if GlobSed is independent of bathymetry".
 - **Implication for H3:** the CNN does not (yet) show that local gravity shape helps on new regions.
   Possible next steps:
   - record learning curves;

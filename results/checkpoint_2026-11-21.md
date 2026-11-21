@@ -219,6 +219,23 @@ Channels: gravity, VGG, distance to coast, sediment, age, plus missing flags.
 - Training RMSE falls to ~165 m, with validation best at epochs 2–8: some memorisation.
 - **[DISCLOSE]** chosen after the plain residual test results; GlobSed caveat applies.
 
+## 6e. Sediment-free check (`python -m src.cnn --geology --no-sediment`)
+GlobSed is removed from both the ridge base and the U-Net channels.
+
+| model | test RMSE |
+|---|---|
+| Ridge, no sediment | 462 ± 131 |
+| U-Net residual + geology, no sediment | 396 ± 46 |
+
+| comparison | mean | per seed | seeds better |
+|---|---|---|---|
+| U-Net − Ridge (no sediment) | −66 | −152 / +97 / −33 / −201 / −38 | 4/5 |
+| removing sediment, U-Net | +111 | — | worse in 5/5 |
+| removing sediment, ridge | +130 | — | worse in 5/5 |
+| U-Net (no sediment) − Baseline 1 | −257 | — | 5/5 |
+
+The ML conclusions hold without sediment; the absolute numbers depend on it.
+
 ## 7. Hypotheses: where they stand
 - **H1 (ML beats classical):** yes with geological inputs (all 5 seeds, ~300 m better). **No with
   gravity only**: 936–1062 m vs 653 m, because the classical method gets long wavelengths from nearby

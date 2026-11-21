@@ -21,6 +21,7 @@ Protocol (per seed of the frozen split):
     python -m src.cnn --quick         # seed 0 only, few epochs (smoke test)
     python -m src.cnn --geology       # residual U-Net + distance to coast, sediment, age channels
                                       # (+ 0/1 'missing' channels for sediment and age)
+    python -m src.cnn --geology --no-sediment   # same, but GlobSed removed from ridge AND channels
 """
 import argparse
 import time
@@ -95,9 +96,9 @@ def load_inputs(names=INPUTS):
     return np.stack(arrs + masks)
 
 
-def ridge_grid(cells, role_cells, seed, shape):
+def ridge_grid(cells, role_cells, seed, shape, features=FEATURES):
     """Ridge trained exactly as in src.tabular_models; predictions on all labelled cells, NaN elsewhere."""
-    X = np.column_stack([cells[f] for f in FEATURES]).astype("float32")
+    X = np.column_stack([cells[f] for f in features]).astype("float32")
     y = cells["depth"].astype("float64")
     rng = np.random.default_rng(seed)
     tr = sample(np.flatnonzero(role_cells == ROLE_TRAIN), TRAIN_SAMPLE, rng)
@@ -259,7 +260,15 @@ def main():
     ap.add_argument("--geology", action="store_true",
                     help="residual U-Net with distance to coast, sediment and age as extra channels "
                          "(results/cnn_geology.json)")
+    ap.add_argument("--no-sediment", action="store_true",
+                    help="with --geology: drop GlobSed sediment from BOTH the ridge base and the U-Net "
+                         "channels (results/cnn_geology_nosed.json)")
     args = ap.parse_args()
+    if args.no_sediment and not args.geology:
+        ap.error("--no-sediment is only used together with --geology")
+    ridge_features = [f for f in FEATURES if not (args.no_sediment and f == "sed")]
+    geology = tuple(g for g in GEOLOGY if not (args.no_sediment and g.startswith("sed")))
+    print("ridge features:", ridge_features)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print("device:", device, torch.cuda.get_device_name(0) if device.type == "cuda" else "")
 
@@ -267,24 +276,27 @@ def main():
     max_epochs = 3 if args.quick else MAX_EPOCHS
     depth, _, transform = load_labels()
     depth = depth.astype("float32")
-    x_raw = load_inputs(INPUTS + GEOLOGY if args.geology else INPUTS)
-    print("input channels:", x_raw.shape[0])
+    x_raw = load_inputs(INPUTS + geology if args.geology else INPUTS)
+    print("input channels:", x_raw.shape[0], INPUTS + geology if args.geology else INPUTS)
     cells = load_cells()
 
-    if args.geology:
+    if args.no_sediment:
+        variants = [("residual", "U-Net residual + geology, no sediment")]
+        out_name, ridge_name = "cnn_geology_nosed", "Ridge (no sediment)"
+    elif args.geology:
         variants = [("residual", "U-Net residual + geology channels")]
-        out_name = "cnn_geology"
+        out_name, ridge_name = "cnn_geology", "Ridge (all)"
     else:
         variants = [("direct", "U-Net direct (grav+VGG)"), ("residual", "U-Net residual on ridge")]
-        out_name = "cnn"
-    runs = {"Ridge (all)": [], **{name: [] for _, name in variants}}
+        out_name, ridge_name = "cnn", "Ridge (all)"
+    runs = {ridge_name: [], **{name: [] for _, name in variants}}
     histories = {v: {} for v, _ in variants}
     for seed in seeds:
         role = load_roles(seed)
         role_cells = role[cells["row"], cells["col"]]
-        ridge = ridge_grid(cells, role_cells, seed, depth.shape)
+        ridge = ridge_grid(cells, role_cells, seed, depth.shape, ridge_features)
         test = role == ROLE_TEST
-        runs["Ridge (all)"].append(metrics(depth[test], ridge[test]))
+        runs[ridge_name].append(metrics(depth[test], ridge[test]))
         for variant, name in variants:
             t0 = time.time()
             pred, val_rmse, epochs, hist = train_one(variant, seed, x_raw, depth, role, ridge, transform, device,
@@ -293,15 +305,15 @@ def main():
             runs[name].append(metrics(depth[test], pred[test]))
             print(f"seed {seed} {variant:8s}: val RMSE {val_rmse:.0f} m, test RMSE {runs[name][-1]['rmse']:.0f} m "
                   f"({epochs} epochs, {time.time() - t0:.0f} s)", flush=True)
-        print(f"seed {seed} ridge test RMSE {runs['Ridge (all)'][-1]['rmse']:.0f} m", flush=True)
+        print(f"seed {seed} {ridge_name} test RMSE {runs[ridge_name][-1]['rmse']:.0f} m", flush=True)
 
     print(f"\nTEST cells, seeds {seeds[0]}-{seeds[-1]}")
     print_table({k: summarize_runs(v) for k, v in runs.items()})
     if not args.quick:
         save_runs(out_name, runs, seeds=seeds, history=histories)
         for name in list(runs)[1:]:
-            d = np.array([x["rmse"] - z["rmse"] for x, z in zip(runs[name], runs["Ridge (all)"])])
-            print(f"paired {name} - Ridge (all): {d.mean():+.1f} m (per seed {' '.join(f'{v:+.0f}' for v in d)})")
+            d = np.array([x["rmse"] - z["rmse"] for x, z in zip(runs[name], runs[ridge_name])])
+            print(f"paired {name} - {ridge_name}: {d.mean():+.1f} m (per seed {' '.join(f'{v:+.0f}' for v in d)})")
 
 
 if __name__ == "__main__":
