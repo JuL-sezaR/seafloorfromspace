@@ -618,6 +618,7 @@ Follow-ups on seeds 0–9 / 0–4; holdout untouched.
 | E34 | how does each model's error grow with distance to training data? | rises for all, fastest for the classical method |
 | E35 | which inputs does each model rely on? | sediment, coast distance for ridge; age for LightGBM |
 | E36 | what does a predicted map look like next to GEBCO? | presentation figure |
+| E37 | at what window size does context stop helping (1×1, 3×3, 7×7, 15×15, U-Net)? | 3×3 ≈ 1×1; worse with larger windows; 15×15 worse than 1×1 (R1 supported) |
 
 **Results:** *(pending)*
 

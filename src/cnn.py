@@ -99,7 +99,27 @@ class PointwiseMLP(nn.Module):
         return self.out(self.body(x))[:, 0]
 
 
-ARCHS = {"unet": UNet, "pointwise": PointwiseMLP}
+class ConvStack(nn.Module):
+    """n3 layers of 3x3 convolutions (width channels) followed by 1x1 layers: a cell's output depends on the
+    inputs within (2 * n3 + 1) x (2 * n3 + 1) cells around it. Used for E37 (receptive-field sweep)."""
+
+    def __init__(self, cin=2, width=128, n3=1, n1=2):
+        super().__init__()
+        mods, c = [], cin
+        for _ in range(n3):
+            mods += [nn.Conv2d(c, width, 3, padding=1), nn.BatchNorm2d(width), nn.ReLU(inplace=True)]
+            c = width
+        for _ in range(n1):
+            mods += [nn.Conv2d(c, width, 1), nn.BatchNorm2d(width), nn.ReLU(inplace=True)]
+            c = width
+        self.body = nn.Sequential(*mods)
+        self.out = nn.Conv2d(c, 1, 1)
+
+    def forward(self, x):
+        return self.out(self.body(x))[:, 0]
+
+
+ARCHS = {"unet": UNet, "pointwise": PointwiseMLP, "conv": ConvStack}
 
 
 def n_params(model):

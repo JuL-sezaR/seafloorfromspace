@@ -116,3 +116,19 @@ def test_pointwise_sees_only_its_own_cell():
             a, b = arch(x)[0, 8, 8].item(), arch(x2)[0, 8, 8].item()
         assert (abs(a - b) > 1e-6) == should_change
     assert n_params(PointwiseMLP(cin=7)) < n_params(UNet(cin=7)) / 10
+
+
+def test_convstack_receptive_field():
+    """E37's models: a cell sees exactly the (2 * n3 + 1)^2 window around it."""
+    from src.cnn import ConvStack
+    torch.manual_seed(0)
+    for n3 in (1, 3):
+        net = ConvStack(cin=7, n3=n3).eval()
+        x = torch.randn(1, 7, 24, 24)
+        with torch.no_grad():
+            base = net(x)[0, 12, 12].item()
+            inside, outside = x.clone(), x.clone()
+            inside[0, :, 12, 12 + n3] += 5.0
+            outside[0, :, 12, 12 + n3 + 1] += 5.0
+            assert abs(net(inside)[0, 12, 12].item() - base) > 1e-6
+            assert abs(net(outside)[0, 12, 12].item() - base) < 1e-6

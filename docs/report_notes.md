@@ -1119,6 +1119,17 @@ Descriptive. Expectation: sediment and distance to coast largest for ridge; age 
 **E36 prediction map** (`experiments/prediction_map.py`): ridge trained on all labelled cells, applied to every
 4th ocean cell, next to GEBCO; for the presentation. Agreement with GEBCO is not accuracy.
 
+### 7.27 E37 receptive-field sweep: PLAN (committed before running)
+**Why:** E25/E30 found the per-cell (1×1) correction at least as good as the U-Net. Where between one cell and a
+31 km patch does extra context stop helping?
+**Design** (`experiments/receptive_field.py`, `src/cnn.py` `ConvStack`): the E25 residual setup with only the
+window changed: 1×1 (E25), 3×3 (1 conv layer, ~1.4 km), 7×7 (3 layers, ~3.4 km), 15×15 (7 layers, ~7.2 km),
+U-Net (E25). Width 128; 42k / 338k / 929k parameters. Seeds 0–9, training seed = split seed (single training
+run per split; E30 shows ~12–21 m training-seed spread).
+**Claim R1:** the 15×15 model is worse than the 1×1 model (confirmed 10/10; supported ≥ 8/10 and mean > std).
+**Expectation:** 3×3 within ~10 m of 1×1 (the gravity grid is coarser than the cells); RMSE rises with the
+window; R1 supported.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
