@@ -1,0 +1,71 @@
+{
+ "n_tiles": 59,
+ "n_boot": 2000,
+ "pooled_rmse": {
+  "lgbm": 372.5,
+  "linear": 684.9,
+  "pointwise": 291.3,
+  "ridge": 333.4,
+  "ridge_geology": 642.0,
+  "spline": 651.2,
+  "unet": 300.0
+ },
+ "pairs": {
+  "ridge - linear": {
+   "diff": -351.4878768282314,
+   "lo": -435.7771919263638,
+   "hi": -274.22032374241024,
+   "p_a_better": 1.0,
+   "excludes_zero": true,
+   "question": "ML with all inputs vs classical (system)"
+  },
+  "spline - linear": {
+   "diff": -33.72128816940915,
+   "lo": -48.97940516584927,
+   "hi": -20.49516270926151,
+   "p_a_better": 1.0,
+   "excludes_zero": true,
+   "question": "nonlinear gravity-depth relation, same inputs (E24)"
+  },
+  "ridge - ridge_geology": {
+   "diff": -308.559667023643,
+   "lo": -385.34789848492954,
+   "hi": -222.57912665450874,
+   "p_a_better": 1.0,
+   "excludes_zero": true,
+   "question": "value of gravity + VGG on top of geology (E21)"
+  },
+  "lgbm - ridge": {
+   "diff": 39.158776951686434,
+   "lo": -21.811582729592757,
+   "hi": 96.41819589550013,
+   "p_a_better": 0.114,
+   "excludes_zero": false,
+   "question": "tree nonlinearity on the same 12 features (E5)"
+  },
+  "pointwise - ridge": {
+   "diff": -42.08548108657703,
+   "lo": -79.82516251458861,
+   "hi": -9.015514473473276,
+   "p_a_better": 0.9945,
+   "excludes_zero": true,
+   "question": "per-cell MLP correction on top of ridge (E25)"
+  },
+  "unet - ridge": {
+   "diff": -33.42417860513973,
+   "lo": -69.94686808945757,
+   "hi": -1.6323216151823372,
+   "p_a_better": 0.9805,
+   "excludes_zero": true,
+   "question": "U-Net correction on top of ridge (E13/E25)"
+  },
+  "unet - pointwise": {
+   "diff": 8.661302481437303,
+   "lo": -9.976214065544562,
+   "hi": 28.58469214835763,
+   "p_a_better": 0.179,
+   "excludes_zero": false,
+   "question": "spatial context: U-Net vs per-cell MLP (E25)"
+  }
+ }
+}

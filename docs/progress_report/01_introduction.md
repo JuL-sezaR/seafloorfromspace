@@ -92,10 +92,9 @@ By MAE the U-Net beats ridge in 3/5 seeds in both groups, as by RMSE.
    against all labelled cells. TID records the type of source data, not which cruise, so this makes an
    overlap with our surveys likely but does not prove it. We therefore use GEBCO as a separate reference
    only.
-3. **ML beats the classical method only with geological inputs (H1), and most of the gain comes from the
-   inputs.** With the covariates, ridge beats the classical method in all 10 tile assignments. Linear
+3. **ML beats the classical method only with geological inputs (H1).** With the covariates, ridge beats the classical method in all 10 tile assignments. Linear
    ridge is as good as or better than LightGBM with the same inputs (better in 8/10 seeds, not confirmed),
-   so nonlinearity is not what makes the difference here (H2 depends on the inputs). With gravity alone
+   so the tree model's nonlinearity adds nothing on top of ridge here (H2 depends on the inputs). With gravity alone
    the models score about 890–1060 m against 653 m for the classical method (seeds 0–4). Without gravity,
    the error with geology alone roughly doubles, so gravity is not redundant.
 4. **The U-Net's advantage over ridge was not confirmed.** The residual U-Net has the lowest mean error,

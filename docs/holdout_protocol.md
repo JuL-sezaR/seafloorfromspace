@@ -21,7 +21,7 @@ Primary:
 Secondary (reported, not used for the primary verdicts):
 5. Baseline 1 with a spline gravity–depth relation (E24).
 6. Ridge and LightGBM on geology only (E21).
-7. Ridge + pointwise (1×1) MLP correction (E25), same training as the U-Net.
+7. Ridge + pointwise (1×1) MLP correction (E25), same training as the U-Net (also used for P8).
 
 Train/validation sampling, seeds, epochs and early stopping as in the scripts above. No retuning.
 
@@ -32,19 +32,31 @@ Train/validation sampling, seeds, epochs and early stopping as in the scripts ab
 ## Claims (paired per seed, RMSE)
 Sign convention: for "A < B", d = RMSE(A) − RMSE(B) per seed; negative d means A is better.
 
-**Open decision for M and S before freezing:** which claims are primary. This draft uses P1–P4. A
-review suggested instead: ridge–classical (P1), all inputs–geology only (P6), spline–linear (P5) and
-U-Net–ridge (P2), with the LightGBM comparisons (P3, P4) secondary.
+**Proposed final set (22 Nov, after the eighth review; binding only once M and S freeze it):**
 
-| # | claim | status before the holdout |
-|---|---|---|
-| P1 | ridge < classical linear method | confirmed on 5–9 |
-| P2 | U-Net < ridge | not confirmed on 5–9 |
-| P3 | U-Net < LightGBM | supported on 5–9 |
-| P4 | ridge < LightGBM | not confirmed on 5–9 |
-| P5 (secondary) | spline Baseline 1 < linear Baseline 1 | confirmed on 0–9 (follow-up) |
-| P6 (secondary) | ridge, all features < ridge, geology only | confirmed on 0–9 (follow-up) |
-| P7 (secondary) | U-Net < ridge + pointwise MLP (spatial context) | E25, seeds 0–9 (follow-up) |
+| # | claim | role | status before the holdout |
+|---|---|---|---|
+| P1 | ridge < classical linear method | **primary** | confirmed on 5–9; tile bootstrap −352 m [−436, −274] |
+| P8 | ridge + 1×1 MLP < ridge | **secondary** | 7/10 on 0–9 (follow-up); bootstrap −42 m [−80, −9] |
+| P7 | U-Net vs ridge + 1×1 MLP | **always reported, either direction** | E25/E30: 1×1 lower on average; bootstrap includes 0 |
+| P5 | spline Baseline 1 < linear Baseline 1 | additional | confirmed on 0–9 (follow-up) |
+| P6 | ridge, all features < ridge, geology only | additional | confirmed on 0–9 (follow-up) |
+| P2 | U-Net < ridge | additional | not confirmed on 5–9 |
+| P3 | U-Net < LightGBM | additional | supported on 5–9 |
+| P4 | ridge < LightGBM | additional | not confirmed on 5–9 |
+
+**How the primary RMSE is combined:**
+- per seed: RMSE over all test cells of that seed, every cell weighted equally (as in every result so far);
+- verdicts: the 5 paired per-seed differences (decision rules below);
+- reported next to it: the mean of the 5 per-seed RMSEs ± std, the per-seed values, the tile-equal summary
+  (`experiments/tile_level.py`: tiles won, median per-tile difference) and the tile-cluster bootstrap interval
+  (`experiments/bootstrap_tiles.py`, repeats of a tile over seeds kept together).
+
+**Overlap with earlier tests (counted from the tile assignment only; no label or result of seeds 10–14 was
+read):** 45 distinct test tiles in seeds 10–14, of which 37 were test tiles in seeds 0–9 and 8 were not.
+This stage is therefore called **validation on pre-assigned splits**, not a new geographic holdout.
+
+**Settings:** the defaults (E33 selected the default settings of both networks on validation data).
 
 ## Decision rules (the project's own rules, not statistical tests)
 - **confirmed:** better in 5/5 seeds;

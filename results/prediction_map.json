@@ -1,0 +1,8 @@
+{
+ "rmse_vs_multibeam_on_labelled_points (in-sample)": 341.05112535049693,
+ "rms_difference_vs_gebco_labelled": 337.74916389860675,
+ "rms_difference_vs_gebco_unlabelled": 581.4555534683119,
+ "mean_difference_vs_gebco_unlabelled": -131.54079336911045,
+ "points": 1307047,
+ "labelled_points": 186230
+}

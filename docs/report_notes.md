@@ -225,7 +225,9 @@ Model ranking:
   km away.
 - Message: the classical method relies on nearby soundings for long wavelengths. In truly unsurveyed areas
   it collapses. That is exactly the use case of predicted bathymetry.
-- **The ML models do not degrade with distance** (seed 0, test RMSE by distance to the nearest train
+- **On seed 0 the ML models' error does not rise with distance as the classical method's does** (seed 0
+  only, bins 16–30/30–60/60–100/> 100 km; E34 repeats this for seeds 0–9 and all models; flat bin means do
+  not show that distance has no effect within individual tiles) (test RMSE by distance to the nearest train
   cell; `figures/results_error_vs_distance.png`):
 
   | model | 16–30 km | 30–60 km | 60–100 km | > 100 km |
@@ -1130,6 +1132,38 @@ run per split; E30 shows ~12–21 m training-seed spread).
 **Expectation:** 3×3 within ~10 m of 1×1 (the gravity grid is coarser than the cells); RMSE rises with the
 window; R1 supported.
 
+### 7.28 RESULTS E30–E36 (full tables: experiment log E30–E36)
+- **E30:** the per-cell (1×1) MLP beats the U-Net in 5/5 splits on average over three training seeds (rule
+  ≥ 4/5: robust); U-Net training-seed std 20.9 m vs 11.6 m. Single-run U-Net comparisons (E13) were
+  therefore never reliable.
+- **E31:** tile-cluster bootstrap intervals exclude 0 for ridge − classical (−352 m), spline − linear
+  (−34 m), gravity's value on top of geology (−309 m) and 1×1 − ridge (−42 m); U-Net − ridge (−33 m,
+  [−70, −2]) is borderline; U-Net − 1×1 and LightGBM − ridge include 0.
+- **E32:** low-validfrac cells have ~100 m higher error (5% of test cells, confounded with location);
+  weighting by validfrac changes nothing reliable.
+- **E33:** validation-only tuning selects the default settings for both networks.
+- **E35:** LightGBM relies most on age, then gravity and sediment; ridge permutation numbers are inflated by
+  collinearity and are not a contribution measure.
+- **E36:** product map next to GEBCO; agreement with GEBCO is not accuracy (measured error: E36b).
+- **Wording rule for the report:** the gain over the classical method is described with the two controlled
+  comparisons (E21: 635 → 328 m by adding gravity to geology; E24: 674 → 640 m by a spline), plus the
+  sediment pairs (131 / 152 m); they are not added up or used to apportion the total gain.
+
+### 7.29 E38 local-only ridge base: PLAN (committed before running)
+**Question:** does the 1×1 correction do well because its inputs already carry neighbourhood information?
+In E25 the ridge base uses band-passed and smoothed gravity, gradients and smoothed VGG.
+**Design** (`experiments/local_base.py`): ridge base on per-cell values only (raw gravity, raw VGG, sediment,
+age, distance to coast + missing flags); the 1×1 MLP and the U-Net unchanged (same 7 raw channels, training as
+E25, training seed = split seed); seeds 0–9 (follow-up on examined seeds). Satellite gravity is physically
+smooth and the geology grids are coarse, so only the pre-computed context is removed.
+**Claims** (confirmed 10/10; supported ≥ 8/10 and mean > std):
+- **C1:** with the local base, the U-Net is better than the 1×1 MLP.
+- **C2:** removing the pre-computed context costs the 1×1 MLP more than the U-Net (compared with E25).
+**Rule:** the explanation "the 1×1 MLP does well because its inputs carry pre-computed context" is supported
+if C1 and C2 are both confirmed or supported; otherwise not supported.
+**Expectation:** the local ridge base is much worse; the U-Net recovers more of it than the 1×1 MLP (C1 and C2
+supported). Single training seed per split (E30: 12–21 m training-seed spread).
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
@@ -1299,8 +1333,11 @@ Numbering of the submitted proposal; the report's H1–H4 map is in the introduc
 1. **A nonlinear model beats linear regression on band-pass gravity (report H1 + H2).**
    - As a system comparison, yes: with geological inputs every ML model beats the classical method; ridge
      does so in 10/10 seeds (674 → 328 m).
-   - The gain comes mostly from the inputs: the linear ridge is better than LightGBM on the same inputs
-     (370 m).
+   - Two separate, controlled comparisons (they do not apportion the total gain between algorithm and
+     inputs, since they start from different models): adding gravity to the geology inputs lowers ridge from
+     635 to 328 m (E21); replacing the linear relation of the classical method with a spline lowers it from
+     674 to 640 m (E24). Removing sediment from the full model costs 131 m (seeds 0–4) and 152 m (5–9).
+   - With the same 12 inputs, the linear ridge (328 m) is better than LightGBM (370 m).
    - In controlled settings nonlinearity adds a little: spline vs linear in the classical method −34.5 m
      (10/10, confirmed); a per-cell MLP on top of ridge −42 m (7/10, not confirmed; follow-up).
 2. **VGG helps most over small, steep features (report H3): not confirmed.**

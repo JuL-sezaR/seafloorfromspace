@@ -619,8 +619,64 @@ Follow-ups on seeds 0–9 / 0–4; holdout untouched.
 | E35 | which inputs does each model rely on? | sediment, coast distance for ridge; age for LightGBM |
 | E36 | what does a predicted map look like next to GEBCO? | presentation figure |
 | E37 | at what window size does context stop helping (1×1, 3×3, 7×7, 15×15, U-Net)? | 3×3 ≈ 1×1; worse with larger windows; 15×15 worse than 1×1 (R1 supported) |
+| E38 | does the 1×1 MLP do well because its inputs carry pre-computed context? (ridge base on per-cell values only) | U-Net recovers more than the 1×1 MLP (C1, C2 supported) |
 
-**Results:** *(pending)*
+**Results** (follow-ups on seeds already examined):
+
+**E30 training randomness** (`results/init_seeds.json`; splits 0–4 × training seeds +0/+100/+200; +0 reproduces E25):
+
+| split | 1×1 MLP (3 training seeds) | U-Net (3 training seeds) | 1×1 − U-Net, mean |
+|---|---|---|---|
+| 0 | 237.7 258.1 266.1 | 273.8 257.3 249.2 | −6.1 |
+| 1 | 250.0 252.5 244.9 | 277.1 244.1 301.6 | −25.1 |
+| 2 | 267.8 285.2 249.6 | 300.2 298.2 264.3 | −20.1 |
+| 3 | 324.8 340.9 344.5 | 319.5 377.5 332.9 | −6.6 |
+| 4 | 251.4 233.4 254.1 | 254.5 272.1 278.6 | −22.1 |
+
+- 1×1 better (mean over training seeds) in 5/5 splits → **E25 conclusion robust** (rule ≥ 4/5); 10/15
+  individual runs.
+- Training-seed std per split: 1×1 11.6 m, U-Net 20.9 m (std of split means 37.8 and 33.2 m).
+- 1×1 beats ridge in 15/15 runs; U-Net in 11/15.
+
+**E31 tile bootstrap** (`results/bootstrap_tiles.json`; 59 distinct test tiles, all occurrences of a tile over
+seeds 0–9 kept together, 2,000 resamples, pooled RMSE):
+
+| difference (a − b) | m | 95% interval | excludes 0 | expectation |
+|---|---|---|---|---|
+| ridge − classical | −351.5 | [−435.8, −274.2] | yes | yes ✓ |
+| spline − linear | −33.7 | [−49.0, −20.5] | yes | yes ✓ |
+| ridge − ridge (geology only) | −308.6 | [−385.3, −222.6] | yes | yes ✓ |
+| LightGBM − ridge | +39.2 | [−21.8, +96.4] | no | — |
+| 1×1 − ridge | −42.1 | [−79.8, −9.0] | yes | — |
+| U-Net − ridge | −33.4 | [−69.9, −1.6] | yes (borderline) | no ✗ |
+| U-Net − 1×1 | +8.7 | [−10.0, +28.6] | no | no ✓ |
+
+- The intervals do not include training randomness (E30) or similarity between neighbouring tiles; the
+  U-Net − ridge interval is treated as borderline and no claim rests on it.
+
+**E32 label noise** (`results/label_noise.json`):
+- Test RMSE by validfrac (seeds 0–9 pooled): 0.50–0.60: ridge 451, 1×1 392, U-Net 409, classical 1017 m;
+  ≥ 0.95 (95% of test cells): ridge 328, 1×1 286, U-Net 295, classical 667 m. Not separable from location.
+- Weighting by validfrac: W1 ridge −0.26 m (2/10) and W2 LightGBM +5.5 m (6/10): **not confirmed**.
+
+**E33 tuning on validation** (`results/tuning.json`; mean validation RMSE, seeds 0–4):
+- U-Net: default 339.4, base 16 357.3, base 64 345.0, lr 3e-4 343.0, lr 3e-3 349.3 → **default**.
+- 1×1: default 324.9, width 64 341.7, width 256 339.2, 2 layers 348.1, 4 layers 338.3, lr 3e-4 338.8,
+  lr 3e-3 329.8 → **default**. Phase 2 not needed; E25 unchanged.
+
+**E35 input importance** (`results/importance.json`; validation cells, seeds 0–9):
+- Grouped permutation importance (RMSE increase): LightGBM age +527, gravity +374, sediment +231, coast
+  +110, VGG +21 m. Ridge's numbers (gravity +3,260, VGG +2,722 m) are inflated by large, opposite-signed
+  coefficients on correlated gravity features (grav_s20 +7,897, grav −7,497 m per std), so they are not a
+  measure of contribution; for ridge the ablation (E6, E21) is the evidence.
+
+**E36 prediction map** (`figures/prediction_map.png`, `results/prediction_map.json`): ridge on all labelled
+cells, 1.3 M ocean points. RMS difference from GEBCO 338 m on surveyed and 582 m on unsurveyed points
+(ridge 132 m deeper on average there); > 1 km deeper in the north-west corner far from any survey, and
+systematic differences along the shelf edge. Agreement with GEBCO is not accuracy; the measured test error
+is shown separately (E36b, seed-0 test-error map).
+
+**E34** and **E37**: see below (E34 rerun with distinct cell and tile counts per bin).
 
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any

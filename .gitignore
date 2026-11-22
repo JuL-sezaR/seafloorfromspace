@@ -15,3 +15,8 @@ results/*.npz
 !results/predictions_seed0_test.npz
 __pycache__/
 .venv/
+
+# LaTeX build files
+docs/report_so_far/*.aux
+docs/report_so_far/*.log
+docs/report_so_far/*.out
