@@ -5,12 +5,25 @@
   "50-100 km",
   ">= 100 km"
  ],
- "cells": [
+ "cell_split_observations": [
   619758,
   896776,
   1802667,
   1149609
  ],
+ "distinct_cells": [
+  410845,
+  612430,
+  1220019,
+  830847
+ ],
+ "distinct_tiles": [
+  59,
+  59,
+  58,
+  56
+ ],
+ "aggregation": "RMSE over all cell-split observations of seeds 0-9 pooled, each weighted equally",
  "rmse": {
   "linear": [
    429.3,

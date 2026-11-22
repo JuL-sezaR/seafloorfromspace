@@ -625,6 +625,8 @@ Follow-ups on seeds 0–9 / 0–4; holdout untouched.
 | E41 | do 90% conformal intervals (calibrated on validation tiles) cover 90% of test cells? | mean ~90%, varies by seed; CF1 not met, CF2 met or close |
 | E42 | how accurate is the product map against GEBCO-measured soundings that are not in our compilation? | ridge ~300–400 m, worse outside the AOA and on the shelf |
 
+Results of E37–E42: see the E30–E36 results block above (E34, E36b, E37–E42 tables).
+
 **Results** (follow-ups on seeds already examined):
 
 **E30 training randomness** (`results/init_seeds.json`; splits 0–4 × training seeds +0/+100/+200; +0 reproduces E25):
@@ -680,7 +682,90 @@ cells, 1.3 M ocean points. RMS difference from GEBCO 338 m on surveyed and 582 m
 systematic differences along the shelf edge. Agreement with GEBCO is not accuracy; the measured test error
 is shown separately (E36b, seed-0 test-error map).
 
-**E34** and **E37**: see below (E34 rerun with distinct cell and tile counts per bin).
+**E34 distance to training data** (`results/distance_error.json`; distance = horizontal distance from a test cell to
+the nearest training multibeam cell of the same seed, km at 21.5 N; RMSE pooled over all cell-split observations
+of seeds 0–9, each weighted equally. E2's 1,164 m for > 100 km was seed 0 only, classical method, other bands):
+
+| distance | cell-split obs. | distinct cells | distinct tiles | classical | ridge | LightGBM | 1×1 | U-Net |
+|---|---|---|---|---|---|---|---|---|
+| 16–30 km | 619,758 | 410,845 | 59 | 429 | 338 | 320 | 261 | 266 |
+| 30–50 km | 896,776 | 612,430 | 59 | 552 | 329 | 363 | 278 | 285 |
+| 50–100 km | 1,802,667 | 1,220,019 | 58 | 702 | 337 | 380 | 293 | 307 |
+| ≥ 100 km | 1,149,609 | 830,847 | 56 | 845 | 328 | 394 | 315 | 318 |
+
+- The 1×1 MLP is lowest in every band; its advantage over ridge shrinks from 77 to 13 m. Ridge's band means
+  (328–338 m) do not show that distance has no effect within tiles.
+
+**E36b seed-0 test-error map** (`figures/test_error_map_seed0.png`): measured error on the seed-0 test tiles,
+classical 912.7 m, ridge 342.1 m, 1×1 237.7 m, with train/validation/test tile outlines.
+
+**E37 receptive-field sweep** (`results/receptive_field.json`; mean test RMSE, seeds 0–9):
+
+| window | parameters | RMSE | better than 1×1 in |
+|---|---|---|---|
+| 1×1 (E25) | 35k | 286.3 | — |
+| 3×3 | 42k | 296.6 | 3/10 |
+| 7×7 | 338k | 292.9 | 3/10 |
+| 15×15 | 929k | 304.6 | 1/10 |
+| U-Net (E25) | 1.93M | 297.8 | 2/10 |
+
+- **R1** (15×15 worse than 1×1): +18.3 m, worse in 9/10, but mean < std → **not confirmed**. No window beats
+  1×1; window size and parameter count change together.
+
+**E38 local-only ridge base** (`results/local_base.json`; mean test RMSE, seeds 0–9):
+
+| | full base (E25) | per-cell base only |
+|---|---|---|
+| ridge | 328.0 | 402.8 |
+| + 1×1 MLP | 286.3 | 342.7 |
+| + U-Net | 297.8 | 338.3 |
+
+- **C1** U-Net < 1×1 with the local base: +4.4 m, 5/10 → not confirmed. **C2** 1×1 loses more: +15.9 m, 7/10 →
+  not confirmed. The explanation "the 1×1 MLP does well because its inputs carry pre-computed context" is
+  **not supported** by the rule. The pre-computed context matters for all models (40–75 m).
+
+**E39 Bayesian correlated t-test, ROPE ±10 m** (`results/bayes_rope.json`; P(a better) / P(equivalent) /
+P(b better)):
+
+| a − b | mean | probabilities | decision |
+|---|---|---|---|
+| ridge − classical | −346.1 | 0.998 / 0.001 / 0.001 | a better |
+| spline − linear | −34.5 | 0.955 / 0.042 / 0.004 | a better (undecided with ROPE ±20) |
+| ridge − ridge (geology) | −306.9 | 1.000 / 0.000 / 0.000 | a better |
+| LightGBM − ridge | +41.8 | 0.078 / 0.105 / 0.817 | undecided |
+| 1×1 − ridge | −41.8 | 0.883 / 0.083 / 0.034 | undecided |
+| U-Net − ridge | −30.2 | 0.757 / 0.152 / 0.091 | undecided |
+| U-Net − 1×1 | +11.5 | 0.081 / 0.377 / 0.542 | undecided |
+| U-Net − 1×1, 15 E30 runs | +16.0 | 0.016 / 0.279 / 0.705 | undecided |
+| windows 3×3 / 7×7 / 15×15 − 1×1 | +10.3 / +6.6 / +18.3 | — | undecided |
+
+**E40 area of applicability** (`results/aoa.json`, `figures/aoa_map.png`): on test tiles (100,000 sampled cells
+per seed) 5.9–23.4% are outside the AOA; ridge RMSE is higher outside in **10/10** seeds (mean +213 m) →
+**AOA1 confirmed**; the 1×1 MLP too (e.g. seed 3: ridge 876 vs 1×1 432 m outside). Map: 14.3% of ocean
+points outside, mainly the north-west corner and around the Canary and Cape Verde islands.
+
+**E41 conformal intervals, ridge, 90%** (`results/conformal.json`): mean coverage 91.5% (global) and 90.3%
+(Mondrian by distance), but 78–99% by seed; within 85–95% in 5/10 and 6/10 → **CF1, CF2 not met**. Half-width
+~560–590 m in every distance band (ridge error does not grow with distance), so the width map adds little.
+
+**E42 soundings outside our compilation** (`results/independent_soundings.json`; reference = GEBCO depth at
+6.97 M cells GEBCO marks as measured with no multibeam pixel of ours; 400,000 sampled; product models trained on
+all our labels):
+
+| group | n | classical RMSE | ridge RMSE | ridge MAE | ridge bias | ±100 m |
+|---|---|---|---|---|---|---|
+| deeper than 200 m | 353,156 | 926 | 710 | 447 | −228 | 20.6% |
+| shelf 0–200 m | 46,844 | 2,310 | 1,021 | 807 | −656 | 9.9% |
+| deep, 0–16 km from our labels | 113,337 | 371 | 354 | 264 | +9 | 27.4% |
+| deep, 16–50 km | 70,335 | 445 | 315 | 246 | +120 | 26.5% |
+| deep, 50–100 km | 31,076 | 757 | 286 | 231 | +111 | 24.6% |
+| deep, ≥ 100 km | 138,408 | 1,359 | 1,055 | 748 | −676 | 11.1% |
+| deep, inside the AOA | 272,962 | 871 | **328** | 258 | +13 | 24.7% |
+| deep, outside the AOA | 80,194 | 1,093 | **1,361** | 1,093 | −1,050 | 6.5% |
+
+- Inside the AOA the product ridge reaches 328 m against independent soundings, the same as on our test tiles;
+  outside it is 1,361 m and ~1 km too deep. The AOA separates where the map can be trusted.
+
 
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any

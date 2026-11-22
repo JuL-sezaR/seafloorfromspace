@@ -36,9 +36,12 @@ a spline lowers it from 674 to 640\,m (10/10). The evaluation protocol matters: 
 LightGBM look 6.5 times better than the geographic split and reverses the model ranking. The lowest errors
 come from a small per-cell nonlinear correction on top of ridge (286\,m); a U-Net that also sees the
 neighbouring cells does not improve on it (298\,m; better in 2/10 assignments), a result that holds over
-training seeds. The vertical gravity gradient's expected advantage on small, steep features was not
-confirmed, and transfer to the Aegean Sea was weak. All results so far use tile assignments that were
-examined during development; a frozen protocol for five unused assignments is in preparation.
+training seeds; no comparison among the better models is decided by a Bayesian test with a $\pm$10\,m region
+of practical equivalence. Inside the area of applicability of the inputs, ridge reaches about 330\,m RMSE both
+on held-out multibeam tiles and on 270,000 independent soundings; outside it the error exceeds 1\,km. The
+vertical gravity gradient's expected advantage on small, steep features was not confirmed, and transfer to
+the Aegean Sea was weak. All results so far use tile assignments that were examined during development; a
+frozen protocol for five unused assignments is in preparation.
 \end{abstract}
 
 \section{Question and hypotheses}
@@ -199,23 +202,26 @@ default settings of both networks.
 \end{figure}
 
 \subsection{Distance to training data and larger gaps}
-Table~\ref{tab:dist} pools all test observations of seeds 0--9; a cell that is a test cell in several
-seeds counts once per seed (cell--split observations). The $1\times1$ MLP has the lowest RMSE in every
-distance band; its advantage over ridge shrinks from 77\,m (16--30\,km) to 13\,m ($\geq$100\,km). Ridge's
-band means stay at 328--338\,m, which does not show that distance has no effect within individual tiles.
+Table~\ref{tab:dist} uses the horizontal distance from each test cell to the nearest training multibeam
+cell of the same seed. It pools all test observations of seeds 0--9: a cell that is a test cell in several
+seeds counts once per seed (cell--split observations), and every observation has the same weight. Every band
+contains 56--59 distinct tiles. The $1\times1$ MLP has the lowest RMSE in every band; its advantage over
+ridge shrinks from 77\,m (16--30\,km) to 13\,m ($\geq$100\,km). Ridge's band means stay at 328--338\,m, which
+does not show that distance has no effect within individual tiles.
 
 \begin{table}[H]\centering\small
-\begin{tabular}{lrrrrrr}
+\begin{tabular}{lrrrrrrrr}
 \toprule
-distance to nearest training cell & observations & classical & ridge & LightGBM & $1\times1$ & U-Net\\
+distance & obs. & cells & tiles & classical & ridge & LightGBM & $1\times1$ & U-Net\\
 \midrule
-16--30 km & \num{619758} & 429 & 338 & 320 & 261 & 266\\
-30--50 km & \num{896776} & 552 & 329 & 363 & 278 & 285\\
-50--100 km & \num{1802667} & 702 & 337 & 380 & 293 & 307\\
-$\geq$100 km & \num{1149609} & 845 & 328 & 394 & 315 & 318\\
+16--30 km & \num{619758} & \num{410845} & 59 & 429 & 338 & 320 & 261 & 266\\
+30--50 km & \num{896776} & \num{612430} & 59 & 552 & 329 & 363 & 278 & 285\\
+50--100 km & \num{1802667} & \num{1220019} & 58 & 702 & 337 & 380 & 293 & 307\\
+$\geq$100 km & \num{1149609} & \num{830847} & 56 & 845 & 328 & 394 & 315 & 318\\
 \bottomrule
 \end{tabular}
-\caption{Test RMSE (m) by distance band, seeds 0--9 pooled (cell--split observations).}\label{tab:dist}
+\caption{Test RMSE (m) by distance to the nearest training cell, seeds 0--9 pooled (obs.\ = cell--split
+observations; cells and tiles = distinct ones).}\label{tab:dist}
 \end{table}
 
 When a whole latitude band is held out (one run per band), every model degrades: classical 1278\,m (1.96 times
@@ -227,8 +233,35 @@ The proposal asked whether spatial context is worth the extra complexity. Given 
 spatial information (band-passed and smoothed gravity, gradients), giving the correction network the
 neighbouring cells added nothing on average: the per-cell MLP reaches 286\,m and the U-Net 298\,m (U-Net better
 in 2/10 seeds; the direction holds over training seeds). A larger patch ($128\times128$, one setting) was not
-better than $64\times64$ (298 vs 301\,m, 5/10). A sweep over window sizes ($1\times1$, $3\times3$, $7\times7$,
-$15\times15$, U-Net; parameter count grows with the window) is running.
+better than $64\times64$ (298 vs 301\,m, 5/10). A sweep over window sizes (same training; the parameter count
+grows with the window, so the two effects are not separated) found no window better than $1\times1$:
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrr}
+\toprule
+correction window & parameters & mean RMSE (m) & better than $1\times1$\\
+\midrule
+$1\times1$ & 35\,k & 286.3 & --\\
+$3\times3$ ($\sim$1.4 km) & 42\,k & 296.6 & 3/10\\
+$7\times7$ ($\sim$3.4 km) & 338\,k & 292.9 & 3/10\\
+$15\times15$ ($\sim$7.2 km) & 929\,k & 304.6 & 1/10\\
+U-Net ($\sim$31 km) & 1.93\,M & 297.8 & 2/10\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Removing the pre-computed context (band-passed and smoothed gravity, gradients, smoothed VGG) from the ridge
+base costs every model 40--75\,m (ridge 328 $\to$ 403\,m, $1\times1$ 286 $\to$ 343\,m, U-Net 298 $\to$ 338\,m);
+the two networks are then level, so the hypothesis that the $1\times1$ MLP does well only because its inputs
+carry pre-computed context was not supported.
+
+\textbf{Bayesian comparison.} A Bayesian correlated $t$-test (Corani \& Benavoli) on the per-seed differences,
+with a correction for the overlap between the seeds' training sets and a region of practical equivalence of
+$\pm$10\,m, decides only the large effects: ridge vs classical, spline vs linear and gravity's value on top
+of geology (posterior probability $>0.95$). Every comparison among the better models ($1\times1$ vs ridge,
+U-Net vs ridge, U-Net vs $1\times1$, the window sizes) is undecided: neither better nor equivalent within
+$\pm$10\,m. The tile bootstrap is less conservative for $1\times1$ vs ridge (interval $[-80,-9]$\,m), because it
+does not model the overlap of training sets or training randomness.
 
 \subsection{The vertical gravity gradient (H3)}
 For gravity-only LightGBM, adding the VGG lowered RMSE by 3.8\% on locally elevated cells (topographic
@@ -255,10 +288,60 @@ over 15\,km blocks, so substantial error remains at scales gravity resolves. Cel
 have $\sim$100\,m higher error (5\% of test cells, confounded with location); weighting by coverage changes
 nothing reliable.
 
+\subsection{Where the predictions can be trusted}
+\textbf{Measured error.} Figure~\ref{fig:testerr} shows the error of the seed-0 models on the seed-0 test
+tiles, i.e.\ against multibeam soundings the models never saw.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{test_error_map_seed0.png}
+\caption{Measured test error (prediction $-$ multibeam) on the seed-0 test tiles (black outlines; orange:
+validation, grey: training tiles).}\label{fig:testerr}
+\end{figure}
+
+\textbf{Area of applicability.} Following Meyer \& Pebesma (2021), a dissimilarity index measures how far a
+point's inputs are from the training inputs (standardised, distance to the nearest training point divided by
+the mean distance between training points); the threshold comes from training points compared with training
+points of other tiles. On the test tiles, 6--23\% of the cells are outside the area of applicability, and
+ridge's error there is higher in 10/10 seeds (by 213\,m on average). On the map, 14\% of the ocean points are
+outside: mainly the north-west corner, far from any survey, and the volcanic islands (Fig.~\ref{fig:aoa}).
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\textwidth]{aoa_map.png}
+\caption{Dissimilarity to the training inputs (left) and the area of applicability (right; red: outside).}\label{fig:aoa}
+\end{figure}
+
+\textbf{Independent soundings.} GEBCO marks 7.0 million cells in the study area as directly measured where our
+compilation has no multibeam pixel at all (other surveys). Taking GEBCO's depth there as the reference, the
+product ridge (trained on all our labels) scores:
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrrrr}
+\toprule
+cells deeper than 200 m & n & classical RMSE & ridge RMSE & ridge bias & within $\pm$100 m\\
+\midrule
+all & \num{353156} & 926 & 710 & $-228$ & 20.6\%\\
+inside the area of applicability & \num{272962} & 871 & \textbf{328} & $+13$ & 24.7\%\\
+outside the area of applicability & \num{80194} & 1093 & \textbf{1361} & $-1050$ & 6.5\%\\
+$\geq$100 km from our labels & \num{138408} & 1359 & 1055 & $-676$ & 11.1\%\\
+\bottomrule
+\end{tabular}
+\caption{Product models against soundings outside our compilation (reference: GEBCO grid value at
+GEBCO-measured cells; 400,000 sampled, of which 46,844 on the shelf are reported separately).}
+\end{table}
+
+Inside the area of applicability, the error against independent soundings (328\,m) matches the error on
+held-out multibeam tiles; outside it the predictions are about 1\,km too deep.
+
+\textbf{Prediction intervals.} Split-conformal 90\% intervals for ridge, calibrated on the validation tiles,
+cover 90--92\% of the test cells on average, but 78--99\% depending on the split (within 85--95\% in only 5--6
+of 10 seeds); the half-width is about 0.57\,km and hardly depends on the distance to surveys. Tile-level
+uncertainty cannot be calibrated reliably from a single split.
+
 \begin{figure}[H]\centering
 \includegraphics[width=\textwidth]{prediction_map.png}
 \caption{Predicted bathymetry (ridge trained on all labelled cells) next to GEBCO\_2026. The difference to
-GEBCO is not an accuracy measure: GEBCO itself is gravity-predicted away from soundings.}\label{fig:map}
+GEBCO is not an accuracy measure: GEBCO itself is gravity-predicted away from soundings; compare with
+Fig.~\ref{fig:aoa}.}\label{fig:map}
 \end{figure}
 
 \section{Conclusions so far}
@@ -270,7 +353,10 @@ controlled comparisons nonlinearity helps a little (spline $-34$\,m, 10/10; per-
 \item \textbf{H3}: not confirmed; ``small and steep'' could not be tested with the available coverage.
 \item \textbf{H4}: depends on the model. The random split flatters models that can use neighbouring cells and
 changes the ranking.
-\item Spatial context, as learned by a U-Net on these inputs, did not improve on a per-cell correction.
+\item Spatial context, as learned by a U-Net or by larger convolution windows on these inputs, did not
+improve on a per-cell correction; the differences among these models are within the noise.
+\item The area of applicability of the inputs predicts where the map fails: about 330\,m RMSE inside, more
+than 1\,km outside, also against independent soundings.
 \end{enumerate}
 
 \section{Limitations and next steps}
@@ -279,17 +365,23 @@ All results come from tile assignments examined during development; the five res
 $1\times1$ MLP vs ridge; U-Net vs $1\times1$ reported in either direction). 37 of their 45 test tiles were
 test tiles before, so this stage is a validation on pre-assigned splits, not a new geographic holdout. The
 classical method is a simplified implementation, the Aegean is the only second region, and the labels carry
-no per-cell cruise or system information. Still to do: the window-size sweep, a measured test-error map,
-and the progress and final reports.
+no per-cell cruise or system information. Many analyses were run on the same ten assignments, so single
+``confirmed'' results among them may be chance findings; the largest effects agree across every method used
+(seed counts, tile bootstrap, Bayesian test, independent soundings). Still to do: freezing and running the
+holdout protocol, and the progress and final reports.
 
 \begin{thebibliography}{9}\small
 \bibitem{annan} Annan, R.\,F. \& Wan, X. (2022). Recovering bathymetry of the Gulf of Guinea using
 altimetry-derived gravity field products combined via convolutional neural network. \emph{Surveys in
 Geophysics} 43, 1541--1561.
+\bibitem{benavoli} Benavoli, A., Corani, G., Dem\v{s}ar, J. \& Zaffalon, M. (2017). Time for a change: a
+tutorial for comparing multiple classifiers through Bayesian analysis. \emph{J.\ Mach.\ Learn.\ Res.} 18.
 \bibitem{divins} Divins, D.\,L. (2003). Total sediment thickness of the world's oceans and marginal seas.
 NOAA National Geophysical Data Center.
 \bibitem{harper} Harper, H. \& Sandwell, D.\,T. (2024). Global predicted bathymetry using neural networks.
 \emph{Earth and Space Science} 11(3), e2023EA003199.
+\bibitem{meyer} Meyer, H. \& Pebesma, E. (2021). Predicting into unknown space? Estimating the area of
+applicability of spatial prediction models. \emph{Methods in Ecology and Evolution} 12.
 \bibitem{seton} Seton, M. et al.\ (2020). A global data set of present-day oceanic crustal age and seafloor
 spreading parameters. \emph{Geochemistry, Geophysics, Geosystems} 21.
 \bibitem{ss94} Smith, W.\,H.\,F. \& Sandwell, D.\,T. (1994). Bathymetric prediction from dense satellite

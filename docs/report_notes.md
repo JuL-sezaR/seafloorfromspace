@@ -1202,6 +1202,22 @@ applicability (E40 rule). Descriptive; no claim depends on it.
 **Expectation:** ridge RMSE of the same order as on our test tiles (~300–400 m), higher outside the AOA and on
 the shelf; the classical method worse with distance.
 
+### 7.32 RESULTS E37–E42 (full tables: experiment log)
+- **E37:** no window larger than 1×1 is better (3×3 296.6, 7×7 292.9, 15×15 304.6, U-Net 297.8 vs 286.3 m);
+  R1 not confirmed (9/10 but mean < std). Window and parameter count change together.
+- **E38:** without the pre-computed context all models lose 40–75 m; with it removed the U-Net and the 1×1 MLP
+  are level (338 vs 343 m). The pre-computed-context explanation is not supported by the rule.
+- **E39:** "better" for ridge vs classical, spline vs linear and gravity's value; every comparison among the
+  better models (1×1, U-Net, ridge, windows) is undecided with a ±10 m ROPE, neither better nor equivalent.
+- **E40:** test cells outside the AOA have higher error in 10/10 seeds (+213 m; AOA1 confirmed); 14% of the
+  map is outside (north-west corner, around the islands).
+- **E41:** 90% conformal intervals are calibrated on average (90–92%) but not per split (78–99%); half-width
+  ~0.57 km everywhere.
+- **E42:** against 353,000 independent deep soundings (GEBCO-measured, not in our compilation) the product
+  ridge has 328 m RMSE inside the AOA and 1,361 m outside (bias −1,050 m).
+- **Report wording:** "Within the area of applicability, ridge reaches about 330 m RMSE both on held-out
+  multibeam tiles and on independent soundings; outside it, errors exceed 1 km."
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
