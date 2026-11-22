@@ -1164,6 +1164,31 @@ if C1 and C2 are both confirmed or supported; otherwise not supported.
 **Expectation:** the local ridge base is much worse; the U-Net recovers more of it than the 1×1 MLP (C1 and C2
 supported). Single training seed per split (E30: 12–21 m training-seed spread).
 
+### 7.30 E39–E41 more modern uncertainty analyses: PLAN (committed before running)
+Follow-ups on seeds 0–9; no new model choice depends on them; holdout untouched.
+
+**E39 Bayesian comparison with a ROPE** (`experiments/bayes_rope.py`): Bayesian correlated t-test (Corani &
+Benavoli) on per-seed RMSE differences, seeds 0–9; correlation rho = 0.15 (test share; Nadeau–Bengio
+heuristic); ROPE ±10 m (sensitivity ±5, ±20 m). Decision: a posterior probability > 0.95 for "a better",
+"equivalent" or "b better"; otherwise undecided. Pairs as E31 plus the E37 windows vs 1×1; U-Net vs 1×1
+repeated on the 15 E30 runs (training randomness included).
+- **Expectation:** ridge vs classical, spline vs linear, gravity's value: "a better"; U-Net vs 1×1:
+  undecided (neither better nor equivalent within ±10 m).
+
+**E40 area of applicability** (`experiments/aoa.py`; Meyer & Pebesma 2021): dissimilarity index in the
+standardised input space (12 features, median fill + 2 missing flags, equal weights), threshold from
+training-point DI against other 2° tiles (largest value ≤ Q3 + 1.5 IQR). (a) Map of the AOA for the E36 area.
+(b) Check on test tiles (seeds 0–9): ridge and 1×1 RMSE inside vs outside the AOA. **Claim AOA1:** ridge RMSE
+is higher outside (confirmed 10/10; supported ≥ 8/10 and mean > std; seeds with ≥ 200 outside cells).
+- **Expectation:** a small share of test cells outside the AOA (< 10%), AOA1 supported; the north-west corner
+  of the map outside.
+
+**E41 conformal intervals** (`experiments/conformal.py`): split conformal for ridge, alpha = 0.10, calibrated on
+the validation tiles, coverage measured on the test tiles; global and Mondrian (by the E34 distance bands).
+**CF1 / CF2:** test coverage within 85–95% in ≥ 8/10 seeds. Width map by distance to surveys.
+- **Expectation:** average coverage near 90% but seed-to-seed variation (tiles differ); CF1 not met, CF2
+  met or close.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |

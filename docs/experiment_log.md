@@ -620,6 +620,9 @@ Follow-ups on seeds 0–9 / 0–4; holdout untouched.
 | E36 | what does a predicted map look like next to GEBCO? | presentation figure |
 | E37 | at what window size does context stop helping (1×1, 3×3, 7×7, 15×15, U-Net)? | 3×3 ≈ 1×1; worse with larger windows; 15×15 worse than 1×1 (R1 supported) |
 | E38 | does the 1×1 MLP do well because its inputs carry pre-computed context? (ridge base on per-cell values only) | U-Net recovers more than the 1×1 MLP (C1, C2 supported) |
+| E39 | Bayesian comparison with a ±10 m ROPE: better, equivalent or undecided? | big gains "better"; U-Net vs 1×1 undecided |
+| E40 | where is the model applicable (area of applicability), and is the error higher outside? | < 10% of test cells outside; AOA1 supported |
+| E41 | do 90% conformal intervals (calibrated on validation tiles) cover 90% of test cells? | mean ~90%, varies by seed; CF1 not met, CF2 met or close |
 
 **Results** (follow-ups on seeds already examined):
 
