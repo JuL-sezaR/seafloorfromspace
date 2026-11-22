@@ -74,10 +74,36 @@ def main():
     y = cells["depth"].astype("float64")
     tr = sample(np.arange(y.size), TRAIN_SAMPLE, np.random.default_rng(0))
     pred = {"ridge": np.full(N_REF, np.nan)}
-    pred["ridge"][ok] = make_ridge(0.01).fit(X[tr], y[tr]).predict(Xr[ok])
+    ridge_model = make_ridge(0.01).fit(X[tr], y[tr])
+    pred["ridge"][ok] = ridge_model.predict(Xr[ok])
     role = np.where(labelled, ROLE_TRAIN, -1).astype("int8")
     grid = fit_predict(depth, role, t, read("grav_bp_480m.tif"))["sounding trend + k * g_bp"]
     pred["classical"] = grid[r, c]
+    del grid
+
+    # product 1x1 MLP on top of the same ridge (added 22 Nov, plan amendment in report notes 7.31):
+    # trained on all labelled cells, early stopping on the seed-0 validation tiles; applied cell by cell
+    import torch
+    import src.cnn as cnn
+    from src.split import ROLE_VAL, load_roles
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    x_raw = cnn.load_inputs(cnn.INPUTS + cnn.GEOLOGY)
+    prole = np.where(labelled, ROLE_TRAIN, -1).astype("int8")
+    prole[labelled & (load_roles(0) == ROLE_VAL)] = ROLE_VAL
+    rbase = np.full(depth.shape, np.nan, dtype="float32")   # the same product ridge as above, on all labelled cells
+    rbase[cells["row"], cells["col"]] = ridge_model.predict(X)
+    _, best, epochs, _, extra = cnn.train_one("residual", 0, x_raw, depth.astype("float32"), prole, rbase, t, device,
+                                              cnn.MAX_EPOCHS, return_model=True, arch="pointwise")
+    print(f"product 1x1 MLP: validation {best:.0f} m, {epochs} epochs")
+    xs = np.nan_to_num((x_raw[:, r, c] - extra["mu"][:, :, 0]) / extra["sd"][:, :, 0]).astype("float32")
+    net = extra["model"].eval()
+    outs = []
+    with torch.no_grad():
+        for k in range(0, N_REF, 50_000):
+            xb = torch.from_numpy(xs[:, k:k + 50_000].T.copy())[:, :, None, None].to(device)
+            outs.append(net(xb).float().cpu().numpy()[:, 0, 0])
+    pred["1x1 MLP"] = pred["ridge"] + np.concatenate(outs) * extra["t_sd"] + extra["t_mu"]
+    del x_raw
     w = depth.shape[1]
     cflat = cells["row"].astype("int64") * w + cells["col"]
     ref = rng.choice(len(X), 60_000, replace=False)
@@ -89,14 +115,14 @@ def main():
 
     def report(name, sel):
         res = {}
-        for m in ("classical", "ridge"):
-            s = sel & ok & np.isfinite(pred[m])
+        s = sel & ok & np.all([np.isfinite(pred[m]) for m in pred], axis=0)   # same cells for every model
+        for m in ("classical", "ridge", "1x1 MLP"):
             res[m] = metrics(truth[s], pred[m][s]) if s.sum() > 0 else None
         out["groups"][name] = res
         if res["ridge"] is not None:
-            print(f"  {name:34s} n {res['ridge']['n']:8,d} | classical RMSE {res['classical']['rmse']:6.0f} "
-                  f"| ridge RMSE {res['ridge']['rmse']:6.0f}, MAE {res['ridge']['mae']:5.0f}, bias {res['ridge']['bias']:+5.0f}, "
-                  f"within 100 m {res['ridge']['within_100m']:.1%}")
+            print(f"  {name:34s} n {res['ridge']['n']:8,d} | " + " | ".join(
+                f"{m} RMSE {res[m]['rmse']:5.0f} MAE {res[m]['mae']:5.0f} bias {res[m]['bias']:+5.0f}"
+                for m in ("classical", "ridge", "1x1 MLP")))
 
     deep = truth < -200
     print("reference = GEBCO depth at GEBCO-measured cells outside our compilation:")

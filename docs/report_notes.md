@@ -1202,6 +1202,15 @@ applicability (E40 rule). Descriptive; no claim depends on it.
 **Expectation:** ridge RMSE of the same order as on our test tiles (~300–400 m), higher outside the AOA and on
 the shelf; the classical method worse with distance.
 
+### 7.31b E42 amendment (22 Nov, written after the first E42 results, before this rerun)
+- A reviewer noted that outside the area of applicability the classical method beat ridge on the external
+  reference (1,093 vs 1,361 m). The product **ridge + 1×1 MLP** is added: trained on all labelled cells on top of
+  the same product ridge, early stopping on the seed-0 validation tiles, applied cell by cell. All three models
+  are scored on the same reference cells. Expectation: the 1×1 MLP is better than ridge outside the AOA (as on
+  our test tiles, E40); whether it beats the classical method there is open.
+- **Naming of the reference:** "GEBCO grid values at cells GEBCO marks as directly measured that contain no
+  multibeam pixel of our compilation" (not raw soundings; possibly partly interpolated; source cruises unknown).
+
 ### 7.32 RESULTS E37–E42 (full tables: experiment log)
 - **E37:** no window larger than 1×1 is better (3×3 296.6, 7×7 292.9, 15×15 304.6, U-Net 297.8 vs 286.3 m);
   R1 not confirmed (9/10 but mean < std). Window and parameter count change together.
