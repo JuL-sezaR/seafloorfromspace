@@ -623,6 +623,7 @@ Follow-ups on seeds 0–9 / 0–4; holdout untouched.
 | E39 | Bayesian comparison with a ±10 m ROPE: better, equivalent or undecided? | big gains "better"; U-Net vs 1×1 undecided |
 | E40 | where is the model applicable (area of applicability), and is the error higher outside? | < 10% of test cells outside; AOA1 supported |
 | E41 | do 90% conformal intervals (calibrated on validation tiles) cover 90% of test cells? | mean ~90%, varies by seed; CF1 not met, CF2 met or close |
+| E42 | how accurate is the product map against GEBCO-measured soundings that are not in our compilation? | ridge ~300–400 m, worse outside the AOA and on the shelf |
 
 **Results** (follow-ups on seeds already examined):
 

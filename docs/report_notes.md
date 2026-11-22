@@ -1189,6 +1189,19 @@ the validation tiles, coverage measured on the test tiles; global and Mondrian (
 - **Expectation:** average coverage near 90% but seed-to-seed variation (tiles differ); CF1 not met, CF2
   met or close.
 
+### 7.31 E42 check against soundings outside our compilation: PLAN (committed before running)
+**Why:** all accuracy numbers so far use our own multibeam compilation; away from it (e.g. the north-west
+corner of the E36 map) we only know the difference to GEBCO's own estimate.
+**Design** (`experiments/independent_soundings.py`): reference cells = GEBCO type-identifier share ≥ 0.5
+("direct measurement") AND no multibeam pixel of ours (validfrac = 0); 400,000 sampled; reference depth = GEBCO's
+gridded value. Models trained on all our labelled cells (product versions): classical method and ridge (as E36).
+Reported: RMSE, MAE, bias, within ±100 m, for cells deeper than 200 m (primary) and the shelf separately; by
+distance to our nearest labelled cell (0–16, 16–50, 50–100, ≥ 100 km); inside vs outside the area of
+applicability (E40 rule). Descriptive; no claim depends on it.
+**Caveats:** the reference is GEBCO's grid value, not raw soundings; TID gives the source type, not the cruise.
+**Expectation:** ridge RMSE of the same order as on our test tiles (~300–400 m), higher outside the AOA and on
+the shelf; the classical method worse with distance.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
