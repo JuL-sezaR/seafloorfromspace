@@ -748,23 +748,25 @@ points outside, mainly the north-west corner and around the Canary and Cape Verd
 (Mondrian by distance), but 78–99% by seed; within 85–95% in 5/10 and 6/10 → **CF1, CF2 not met**. Half-width
 ~560–590 m in every distance band (ridge error does not grow with distance), so the width map adds little.
 
-**E42 soundings outside our compilation** (`results/independent_soundings.json`; reference = GEBCO depth at
-6.97 M cells GEBCO marks as measured with no multibeam pixel of ours; 400,000 sampled; product models trained on
-all our labels):
+**E42 external reference** (`results/independent_soundings.json`; reference = GEBCO grid values at 6.97 M cells
+GEBCO marks as directly measured that contain no multibeam pixel of our compilation; 400,000 sampled; product
+models trained on all our labels; the 1×1 MLP added by the plan amendment §7.31b; all models on the same cells):
 
-| group | n | classical RMSE | ridge RMSE | ridge MAE | ridge bias | ±100 m |
-|---|---|---|---|---|---|---|
-| deeper than 200 m | 353,156 | 926 | 710 | 447 | −228 | 20.6% |
-| shelf 0–200 m | 46,844 | 2,310 | 1,021 | 807 | −656 | 9.9% |
-| deep, 0–16 km from our labels | 113,337 | 371 | 354 | 264 | +9 | 27.4% |
-| deep, 16–50 km | 70,335 | 445 | 315 | 246 | +120 | 26.5% |
-| deep, 50–100 km | 31,076 | 757 | 286 | 231 | +111 | 24.6% |
-| deep, ≥ 100 km | 138,408 | 1,359 | 1,055 | 748 | −676 | 11.1% |
-| deep, inside the AOA | 272,962 | 871 | **328** | 258 | +13 | 24.7% |
-| deep, outside the AOA | 80,194 | 1,093 | **1,361** | 1,093 | −1,050 | 6.5% |
+| group | n | classical RMSE / bias | ridge RMSE / bias | 1×1 MLP RMSE / bias |
+|---|---|---|---|---|
+| deeper than 200 m | 353,156 | 926 / +427 | 710 / −228 | **464** / −69 |
+| shelf 0–200 m | 46,844 | 2,310 / −2,010 | 1,021 / −656 | **570** / −245 |
+| deep, 0–16 km from our labels | 113,337 | 371 / −60 | 354 / +9 | **254** / +38 |
+| deep, 16–50 km | 70,335 | 445 / +21 | 315 / +120 | **281** / +97 |
+| deep, 50–100 km | 31,076 | 757 / +325 | 286 / +111 | **241** / +64 |
+| deep, ≥ 100 km | 138,408 | 1,359 / +1,055 | 1,055 / −676 | **665** / −271 |
+| deep, inside the AOA | 272,962 | 871 / +436 | 328 / +13 | **248** / +56 |
+| deep, outside the AOA | 80,194 | 1,093 / +398 | 1,361 / −1,050 | **859** / −493 |
 
-- Inside the AOA the product ridge reaches 328 m against independent soundings, the same as on our test tiles;
-  outside it is 1,361 m and ~1 km too deep. The AOA separates where the map can be trusted.
+- Outside the AOA the classical method beats **ridge** (1,093 vs 1,361 m), but the **1×1 MLP** beats both
+  (859 m). The 1×1 MLP is the best model in every group; its errors outside the AOA are still large.
+- Inside the AOA ridge reaches 328 m and the 1×1 MLP 248 m, the same order as on our held-out tiles.
+
 
 
 ## Reserved: holdout seeds 10–14

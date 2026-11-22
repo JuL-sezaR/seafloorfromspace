@@ -1222,10 +1222,14 @@ the shelf; the classical method worse with distance.
   map is outside (north-west corner, around the islands).
 - **E41:** 90% conformal intervals are calibrated on average (90–92%) but not per split (78–99%); half-width
   ~0.57 km everywhere.
-- **E42:** against 353,000 independent deep soundings (GEBCO-measured, not in our compilation) the product
-  ridge has 328 m RMSE inside the AOA and 1,361 m outside (bias −1,050 m).
-- **Report wording:** "Within the area of applicability, ridge reaches about 330 m RMSE both on held-out
-  multibeam tiles and on independent soundings; outside it, errors exceed 1 km."
+- **E42** (external reference = GEBCO grid values at GEBCO-measured cells without any multibeam pixel of
+  ours; 353,000 deep cells): product ridge 328 m inside the AOA, 1,361 m outside (bias −1,050 m), where the
+  classical method is better than ridge (1,093 m). The product **1×1 MLP** is best in every group: 248 m
+  inside, 859 m outside, 665 m beyond 100 km, 570 m on the shelf (classical 2,310 m).
+- **Report wording:** "Against an external reference (GEBCO grid values at GEBCO-measured cells outside our
+  compilation), ridge + 1×1 MLP reaches about 250 m RMSE inside the area of applicability; outside it all
+  models degrade (1×1 859 m, classical 1,093 m, ridge 1,361 m), and ridge alone falls behind the classical
+  method there."
 
 ## 8. Hypotheses: status for the report
 
