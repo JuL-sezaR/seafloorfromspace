@@ -606,6 +606,21 @@ Follow-up experiments on seeds 0–9, which had already been examined: not a fre
   U-Net vs 1×1 is close to an even split by tiles (27/59 for the U-Net); the 1×1 model's lower mean comes
   with a median per-tile difference of only 7.6 m.
 
+## E30–E36. Robustness and remaining analyses (plan committed first, `docs/report_notes.md` §7.26)
+Follow-ups on seeds 0–9 / 0–4; holdout untouched.
+
+| exp | question | expectation |
+|---|---|---|
+| E30 | is E25's U-Net vs 1×1 result just training randomness? | training-seed std 5–20 m; conclusion robust (≥ 4/5 splits) |
+| E31 | which main differences are clear at tile level (cluster bootstrap)? | ridge–classical, spline–linear, gravity value: yes; U-Net vs 1×1 / ridge: no |
+| E32 | does label quality (validfrac) matter? | error a bit higher at low validfrac; weighting < 1% change |
+| E33 | do the untuned networks change with tuning (validation only)? | < 15 m; E25 conclusion unchanged |
+| E34 | how does each model's error grow with distance to training data? | rises for all, fastest for the classical method |
+| E35 | which inputs does each model rely on? | sediment, coast distance for ridge; age for LightGBM |
+| E36 | what does a predicted map look like next to GEBCO? | presentation figure |
+
+**Results:** *(pending)*
+
 ## Reserved: holdout seeds 10–14
 Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any
 model that is changed from now on.

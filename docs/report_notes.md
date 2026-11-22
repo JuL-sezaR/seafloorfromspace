@@ -1078,6 +1078,47 @@ Seed 8 was chosen after its result was seen; this inspects one anomaly and does 
   new tile"). It is also added to the holdout protocol as a descriptive output, without changing the
   primary claims.
 
+### 7.26 Robustness and remaining analyses E30–E36: PLAN (committed before any of them ran)
+All on seeds already examined (0–9 or 0–4): follow-ups, not fresh confirmations. Holdout seeds untouched.
+
+**E30 training randomness** (`experiments/init_seeds.py`): splits 0–4; ridge + 1×1 MLP and ridge + U-Net, each
+with training seeds = split seed (reproduces E25), +100, +200. Reported: training-seed std per split vs the
+std of split means; pointwise − U-Net per split (mean over training seeds).
+- **Rule:** E25's conclusion ("the U-Net does not beat the per-cell MLP") is robust to training randomness if
+  the 1×1 MLP is better (mean over training seeds) in ≥ 4/5 splits.
+- **Expectation:** training-seed std of 5–20 m per model; the conclusion robust.
+
+**E31 tile bootstrap** (`experiments/main_preds.py`, `experiments/bootstrap_tiles.py`): pooled test RMSE
+differences over seeds 0–9 for ridge–classical, spline–linear, ridge–ridge(geology), LightGBM–ridge, 1×1–ridge,
+U-Net–ridge, U-Net–1×1; 2,000 resamples of the distinct test tiles; 95% percentile interval.
+- **Reading fixed in advance:** a difference is "clear at tile level" if its interval excludes 0.
+- **Expectation:** ridge–classical, spline–linear and ridge–ridge(geology) exclude 0; U-Net–1×1 and
+  U-Net–ridge include 0.
+
+**E32 label noise** (`experiments/label_noise.py`): the gridded compilation has no cruise/year/system per cell,
+so only validfrac (covered share of the cell) is available. (a) test RMSE by validfrac bin; (b) ridge and
+LightGBM trained with weight = validfrac vs unweighted, seeds 0–9; claims W1 (ridge), W2 (LightGBM):
+weighted < unweighted (confirmed 10/10; supported ≥ 8/10 and mean > std).
+- **Expectation:** error slightly higher at low validfrac; weighting changes RMSE by < 1%; W1, W2 not confirmed.
+
+**E33 tuning sensitivity** (`experiments/tuning.py`): one factor at a time around the defaults, selection by
+mean VALIDATION RMSE on seeds 0–4 (U-Net: base width 16/64, lr 3e-4/3e-3; 1×1 MLP: width 64/256, 2/4 layers,
+lr 3e-4/3e-3). If a non-default setting is selected, its test RMSE on seeds 0–9 is reported next to the
+default, and the E25 comparison is repeated with the selected settings.
+- **Expectation:** small changes (< 15 m); the E25 conclusion unchanged.
+- The holdout protocol keeps the default settings unless M and S decide otherwise before freezing.
+
+**E34 error vs distance to training data** (`experiments/distance_error.py`): all main models, seeds 0–9
+pooled, bins 16–30, 30–50, 50–100, ≥ 100 km. Descriptive. Expectation: error rises with distance for every
+model, fastest for the classical method.
+
+**E35 input importance** (`experiments/importance.py`): ridge standardised coefficients and grouped permutation
+importance on validation cells (gravity, VGG, distance to coast, sediment, age), ridge and LightGBM, seeds 0–9.
+Descriptive. Expectation: sediment and distance to coast largest for ridge; age large for LightGBM.
+
+**E36 prediction map** (`experiments/prediction_map.py`): ridge trained on all labelled cells, applied to every
+4th ocean cell, next to GEBCO; for the presentation. Agreement with GEBCO is not accuracy.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |

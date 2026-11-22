@@ -197,14 +197,17 @@ def tile_windows(transform, shape, which_tiles):
 
 
 def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_epochs, patch=PATCH, batch=BATCH,
-              return_model=False, arch="unet"):
+              return_model=False, arch="unet", train_seed=None, arch_kwargs=None, lr=LR):
     """patch: patch size in cells (multiple of 8); batch: patches per step (scale it so batch * patch^2 stays
     comparable when the patch size changes). return_model=True also returns a dict with the trained network and
     the train-tile normalisation, so the model can be applied to another region (apply_model).
-    arch: "unet" (default) or "pointwise" (1x1 MLP, same patches, loss, schedule and early stopping)."""
+    arch: "unet" (default) or "pointwise" (1x1 MLP, same patches, loss, schedule and early stopping).
+    train_seed: seed of weight initialisation, patch sampling and augmentation (default: the split seed, as in
+    every run before E30). arch_kwargs / lr: architecture and learning-rate settings (defaults as before)."""
     half = patch // 2
-    torch.manual_seed(seed)
-    rng = np.random.default_rng(seed)
+    ts = seed if train_seed is None else train_seed
+    torch.manual_seed(ts)
+    rng = np.random.default_rng(ts)
     train = role == ROLE_TRAIN
 
     mu = np.array([np.nanmean(c[train]) for c in x_raw], dtype="float32")[:, None, None]
@@ -222,8 +225,8 @@ def train_one(variant, seed, x_raw, depth, role, ridge, transform, device, max_e
     va_r, va_c = np.nonzero(role == ROLE_VAL)
     vi = rng.choice(va_r.size, min(N_VAL_PATCHES, va_r.size), replace=False)
 
-    model = ARCHS[arch](cin=x_raw.shape[0]).to(device)
-    opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-4)
+    model = ARCHS[arch](cin=x_raw.shape[0], **(arch_kwargs or {})).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.5, patience=2)
     scaler = torch.amp.GradScaler(enabled=device.type == "cuda")
 
