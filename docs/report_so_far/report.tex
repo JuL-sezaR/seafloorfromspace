@@ -124,6 +124,33 @@ sees only the cell itself (35\,k parameters). Both get the same 7 channels (grav
 sediment, age and two missing-value masks) and the same training schedule.
 \end{itemize}
 
+\begin{table}[H]\centering\small
+\begin{tabular}{p{3.2cm}p{12cm}}
+\toprule
+model & training settings \\
+\midrule
+classical & trend: training depths summed in $10\times10$-cell (4.8\,km) blocks, normalised Gaussian smoothing with
+$\sigma=30$\,km (half response at 160\,km), wider kernels (60/120/240\,km) where no training data are near;
+$a$ and $k$ by least squares on all training cells. Spline: 10 quantile knots, cubic, ridge penalty $10^{-3}$. \\
+ridge & median imputation + missing indicators, then standardisation (zero mean, unit variance on the
+training sample), so all inputs are penalised on the same scale; $\lambda$ chosen on seed-0 validation cells
+from $\{0.01, 1, 100, 10^4\}$: $\lambda=0.01$, the smallest value, i.e.\ ridge is practically unregularised at
+this sample size. \\
+LightGBM & learning rate 0.05, 63 leaves, min.\ 200 samples per leaf, 80\% row and column subsampling,
+up to 3000 trees with early stopping (100 rounds) on 200,000 validation cells; NaN handled natively. \\
+samples & per seed, 600,000 training cells drawn uniformly without replacement from the training cells
+(random generator seeded with the split seed); evaluation always on all test cells. \\
+U-Net / $1\times1$ MLP & residual target (depth $-$ ridge), normalised on training cells; inputs normalised on
+training cells, gaps set to the mean; $64\times64$ patches centred on random training cells, loss masked to
+training cells; 90$^\circ$ rotations and flips; AdamW (lr $10^{-3}$, weight decay $10^{-4}$), batch 64,
+150 steps per epoch, at most 40 epochs, learning rate halved after 2 epochs without improvement, early
+stopping after 6 epochs on validation RMSE (1,500 fixed validation patches); mixed precision. Settings not
+tuned on test data; a validation-only sweep (width, depth, learning rate) kept the defaults. \\
+\bottomrule
+\end{tabular}
+\caption{Training settings of all models.}
+\end{table}
+
 \section{Results}
 \subsection{Main comparison}
 \begin{table}[H]\centering\small
@@ -136,16 +163,21 @@ classical method & $653\pm171$ & $695\pm117$ & 445 & 519\\
 ridge, all features & $331\pm76$ & $325\pm57$ & 243 & 253\\
 LightGBM, all features & $363\pm33$ & $377\pm50$ & 288 & 284\\
 ridge + residual U-Net & $285\pm25$ & $311\pm32$ & 223 & 233\\
+ridge + $1\times1$ MLP$^{\ast}$ & $266\pm34$ & $306\pm59$ & 204 & 230\\
 \midrule
 paired: ridge $-$ classical & $-322$ (5/5) & $-370$ (5/5, confirmed) & & \\
 paired: U-Net $-$ ridge & $-46$ (3/5) & $-14$ (3/5, not confirmed) & & \\
+paired: $1\times1$ MLP $-$ ridge$^{\ast}$ & $-65$ (5/5) & $-19$ (2/5) & & \\
 \bottomrule
 \end{tabular}
 \caption{Seeds 0--4 were used during development, 5--9 only after the designs were fixed (mean $\pm$ std
-over seeds; the std describes the spread, it is not a confidence interval).}
+over seeds; the std describes the spread, it is not a confidence interval). $^{\ast}$The $1\times1$ MLP is a
+later follow-up run on all ten seeds at once, after both groups had been examined; its two columns are
+therefore not a development/confirmation pair.}
 \end{table}
 
-Over all ten seeds the ridge + $1\times1$ MLP reaches 286\,m. With the same inputs, ridge is better than
+Over all ten seeds the ridge + $1\times1$ MLP reaches 286\,m. Like the U-Net's, its gain over ridge is much
+smaller on seeds 5--9 than on 0--4 ($-19$ vs $-65$\,m; better in 2/5 vs 5/5). With the same inputs, ridge is better than
 LightGBM in 8 of 10 seeds (not confirmed). \textbf{Where the gain comes from} (two separate controlled
 comparisons; they do not apportion the total gain): adding gravity and VGG to the geological inputs lowers
 ridge from 635 to 328\,m and LightGBM from 613 to 370\,m (10/10 each); replacing the linear relation of the
@@ -360,7 +392,8 @@ controlled comparisons nonlinearity helps a little (spline $-34$\,m, 10/10; per-
 \item \textbf{H4}: depends on the model. The random split flatters models that can use neighbouring cells and
 changes the ranking.
 \item Spatial context, as learned by a U-Net or by larger convolution windows on these inputs, did not
-improve on a per-cell correction; the differences among these models are within the noise.
+improve on a per-cell correction. A Bayesian test with a $\pm$10\,m region of practical equivalence can
+decide neither that one of these models is better nor that they are equivalent.
 \item The area of applicability of the inputs predicts where the map fails, also against an external
 reference: ridge + $1\times1$ MLP about 250\,m RMSE inside, 860\,m outside; outside it, ridge alone falls
 behind the classical method.
@@ -374,8 +407,11 @@ test tiles before, so this stage is a validation on pre-assigned splits, not a n
 classical method is a simplified implementation, the Aegean is the only second region, and the labels carry
 no per-cell cruise or system information. Many analyses were run on the same ten assignments, so single
 ``confirmed'' results among them may be chance findings; the largest effects agree across every method used
-(seed counts, tile bootstrap, Bayesian test, independent soundings). Still to do: freezing and running the
-holdout protocol, and the progress and final reports.
+(seed counts, tile bootstrap, Bayesian test, and the external reference of GEBCO grid values at
+GEBCO-measured cells outside our compilation). The choice between the best models (ridge + $1\times1$ MLP
+286\,m, ridge + U-Net 298\,m) rests on seeds that had already been examined; the reserved assignments will
+test it once, with the decisions frozen beforehand. Still to do: freezing and running the holdout protocol,
+and the progress and final reports.
 
 \begin{thebibliography}{9}\small
 \bibitem{annan} Annan, R.\,F. \& Wan, X. (2022). Recovering bathymetry of the Gulf of Guinea using

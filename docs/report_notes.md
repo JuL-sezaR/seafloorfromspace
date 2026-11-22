@@ -1202,6 +1202,16 @@ applicability (E40 rule). Descriptive; no claim depends on it.
 **Expectation:** ridge RMSE of the same order as on our test tiles (~300–400 m), higher outside the AOA and on
 the shelf; the classical method worse with distance.
 
+### 7.32b Note from the ninth review (22 Nov)
+- The 1×1 MLP's gain over ridge shrinks from seeds 0–4 to 5–9 like the U-Net's: −65 m (5/5) vs −19 m (2/5).
+  The 1×1 MLP was run on all ten seeds at once (E25), after both groups had been examined, so this is not a
+  development/confirmation pair; the holdout will test it once.
+- Report changes: 1×1 MLP added to the main table (seeds 0–4: 266 ± 34 m, MAE 204; 5–9: 306 ± 59 m, MAE
+  230); training-settings table (ridge λ = 0.01 chosen on seed-0 validation, smallest grid value, i.e.
+  practically unregularised; standardisation after median imputation; 600,000 uniformly sampled training
+  cells); "independent soundings" replaced by the external-reference wording; "within the noise" replaced by
+  the Bayesian result (neither better nor equivalent within ±10 m).
+
 ### 7.31b E42 amendment (22 Nov, written after the first E42 results, before this rerun)
 - A reviewer noted that outside the area of applicability the classical method beat ridge on the external
   reference (1,093 vs 1,361 m). The product **ridge + 1×1 MLP** is added: trained on all labelled cells on top of
