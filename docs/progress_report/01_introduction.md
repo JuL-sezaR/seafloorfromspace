@@ -48,6 +48,10 @@ tiles, so they are not 10 independent validations.
 
 ## What we have found so far
 
+**In one sentence:** off Northwest Africa, ridge regression combining gravity and geological inputs lowered
+the mean RMSE of a simplified classical method from 674 m to 328 m on geographic block tests; the additional
+gain from more complex models on the same inputs depended on the architecture and on the test region.
+
 Test RMSE in metres on held-out tiles, mean ± standard deviation across tile assignments (descriptive
 spread). Seeds 0–4 were used while the models were developed; seeds 5–9 were first used after the
 designs were fixed.
@@ -77,7 +81,7 @@ truth, negative = too deep):
 
 By MAE the U-Net beats ridge in 3/5 seeds in both groups, as by RMSE.
 
-1. **How you evaluate decides what you conclude (H4).** Under a random cell split, LightGBM scores 56 m
+1. **How you evaluate can decide what you conclude (H4; depends on the model).** Under a random cell split, LightGBM scores 56 m
    instead of 363 m under our geographic split (seeds 0–4): its geographic RMSE is 6.5 times its
    random-split RMSE, while ridge barely changes
    (340 m vs 331 m). The model ranking flips. The two protocols differ in two ways at once (blocks and the

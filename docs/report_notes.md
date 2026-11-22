@@ -1085,7 +1085,7 @@ Seed 8 was chosen after its result was seen; this inspects one anomaly and does 
 | H1 | ML beats the classical method | **Yes, with covariates (also without sediment); no with gravity only** | Ridge −322, LightGBM −290 (5/5 seeds); sediment-free U-Net pipeline −257 (5/5); gravity-only models 887–1062 vs 653 |
 | H2 | nonlinearity helps (same inputs) | **Depends on inputs** | LightGBM better with gravity-only inputs (A: −126, 5/5); worse with age (E: +30, 1/5). A CNN on top of ridge helps more than a tree model: −46 (with sediment, 3/5) and −66 (without sediment, 4/5). Controlled test (E24): a spline instead of the linear k in Baseline 1 lowers RMSE by 34.5 m, 10/10 (**confirmed**) |
 | H3 | VGG gain is larger on seamounts/ridges (TPI ≥ 100 m) | **Not confirmed** (pre-registered, 10 seeds): right direction (LightGBM seamount +3.8% vs plain +2.7%, D > 0 in 8/10) but within the noise, §7.12. | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Feature-scale metric (E23, §7.20): VGG lowers LightGBM's seamount relief RMSE by 5 m (9/10, **supported**) but raises ridge's; all models flatten seamounts (amplitude 0.25–0.6) |
-| H4 | random split overestimates | **Strongly supported** | geographic RMSE was 2.3–6.5× the random-split RMSE for all models except ridge; ranking flips |
+| H4 | random split overestimates | **Depends on the model:** yes for models that can use neighbouring cells, no for ridge; the protocol changes the ranking | geographic RMSE was 2.3–6.5× the random-split RMSE for all models except ridge (340 vs 331 m) |
 
 **CNN (proposal's "tabular vs CNN" ablation):**
 - **E25 (§7.21): spatial context is not what makes the difference.** A per-cell (1×1) correction on top of
@@ -1241,3 +1241,40 @@ Each point was checked against the code and result files before changing anythin
 - Holdout protocol: sign convention added; choice of primary claims left to M and S (the review suggests
   ridge–classical, all inputs–geology only, spline–linear, U-Net–ridge).
 
+## 15. The three original hypotheses: verdicts for the report (after the seventh review)
+Numbering of the submitted proposal; the report's H1–H4 map is in the introduction.
+
+1. **A nonlinear model beats linear regression on band-pass gravity (report H1 + H2).**
+   - As a system comparison, yes: with geological inputs every ML model beats the classical method; ridge
+     does so in 10/10 seeds (674 → 328 m).
+   - The gain comes mostly from the inputs: the linear ridge is better than LightGBM on the same inputs
+     (370 m).
+   - In controlled settings nonlinearity adds a little: spline vs linear in the classical method −34.5 m
+     (10/10, confirmed); a per-cell MLP on top of ridge −42 m (7/10, not confirmed; follow-up).
+2. **VGG helps most over small, steep features (report H3): not confirmed.**
+   - Locally elevated cells (TPI ≥ 100 m) gain on average (LightGBM 3.8% vs 2.7% on the plain, 8/10
+     seeds, within the noise; E14) and the relief metric shows a small gain for LightGBM (E23).
+   - "Small and steep" was not tested: E27 measured the shape of 365 features but not the VGG gain per
+     shape, and the groups were too thin to do so.
+3. **Random splits give clearly lower errors (report H4): depends on the model.**
+   - LightGBM 56 vs 363 m (geographic RMSE 6.5× the random-split RMSE), classical method 2.8×, ridge 340
+     vs 331 m (no effect).
+   - The point for the report: the evaluation protocol can change the model ranking. Writing that the
+     hypothesis holds for all models would be wrong.
+
+**Where the gain over the classical method comes from** (seeds 0–9 means; for each row, the step from the
+row above is what changes):
+
+| model | inputs | RMSE, seeds 0–9 | what the step from the row above isolates |
+|---|---|---|---|
+| classical linear (trend + k · g_bp) | sounding trend, band-pass gravity | 674 | — (baseline) |
+| classical spline (E24) | the same | 640 (−34.5, 10/10) | nonlinear gravity–depth relation, same inputs and trend |
+| ridge | 12 features (gravity, VGG, geology) | 328 | more inputs, linear model |
+| LightGBM | the same 12 features | 370 | tree nonlinearity on the same inputs (worse) |
+| ridge + 1×1 MLP (E25, follow-up) | ridge + 7 channels at the cell | 286 | nonlinear per-cell correction on top of ridge |
+| ridge + residual U-Net | ridge + the same 7 channels, 31 km patch | 298 | the same correction plus spatial context |
+
+**Abstract sentence (defensible with these data):** "Off Northwest Africa, ridge regression combining
+gravity and geological inputs lowered the mean RMSE of a simplified classical method from 674 m to 328 m on
+geographic block tests. The additional gain from more complex models on the same inputs depended on the
+architecture and on the test region."
