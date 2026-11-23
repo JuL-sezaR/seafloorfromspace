@@ -102,3 +102,55 @@ monotonically with K. Descriptive headline: the smallest K at which Baseline 1 +
 
 **Caveat, stated in advance.** The revealed soundings come from test tiles. This is a different task (sparse in-tile
 data); it is never used to choose or tune a model for the main comparison.
+
+---
+
+# Results
+
+## S1 results (`results/s1_gravity_error.json`, `results/s1_control.json`; run 23 Nov, seeds 0–9)
+
+Test RMSE in metres over the 4.47 M test cells of the ten assignments, mean ± std over seeds. The plain models
+reproduce M's seed-0 numbers exactly (ridge 342.1, LightGBM 364.8).
+
+| model | RMSE (m) |
+|---|---|
+| Ridge | 328.0 ± 63.4 |
+| Ridge + `log(grav_err)` input | 324.5 ± 61.0 |
+| Ridge, weighted (p chosen on validation) | 330.1 ± 62.6 |
+| LightGBM | 369.8 ± 40.5 |
+| LightGBM + input | 361.7 ± 45.0 |
+| LightGBM, weighted | 374.5 ± 37.0 |
+
+| claim | mean gain (m) | seeds better | verdict |
+|---|---|---|---|
+| G1 ridge + input < ridge | +3.5 | 7/10 | **not confirmed** |
+| G2 LightGBM + input < LightGBM | +8.1 | 9/10 | **supported** (but see the control) |
+| G3 ridge weighted < ridge | −2.1 | 3/10 | **not confirmed** |
+| G4 LightGBM weighted < LightGBM | −4.7 | 4/10 | **not confirmed** |
+
+**Control (added after seeing G2; post-hoc and exploratory, not a pre-registered claim).** LightGBM with a
+**shuffled** copy of `log(grav_err)` as the 13th column, which carries no information, improves on plain LightGBM
+by **+9.7 m** (std 8.5 m; better in 8/10 seeds), as much as the real input (+8.1 m). So G2's gain is **not
+evidence that the gravity error is informative**. A likely cause is that an extra column changes LightGBM's column
+subsampling (`colsample_bytree` 0.8); this was not tested. The real input also has a LightGBM gain share of only
+0.1%.
+
+**By gravity-error bin** (pooled test RMSE, m; n = 3,933,369 / 433,658 / 47,595 / 59,313 cells):
+
+| bin (mGal) | Ridge | Ridge + input | LightGBM | LightGBM + input |
+|---|---|---|---|---|
+| < 1 | 315 | 315 | 362 | 356 |
+| 1–2 | 436 | 430 | 420 | 398 |
+| 2–4 | 460 | 392 | 496 | 498 |
+| > 4 | 508 | 388 | 522 | 541 |
+
+The input lowers ridge's error by about 70–120 m in the two highest bins, which hold 2.4% of the test cells, and
+changes nothing in the largest bin. This could be genuine information about unreliable gravity, or the grid acting
+as a coastal location proxy (the guard in the plan); the experiment cannot tell which.
+
+**Expectation check.** The expectation of a gain under 10 m held for every pooled number. Using the gravity error as
+a sample weight does not help (it hurts in most seeds).
+
+**Reading.** Gravity error is not a useful extra input or weight for these models. The useful by-product is a
+warning about the baseline: adding any extra column moved LightGBM by about 10 m, so differences of that size
+between LightGBM variants should not be over-read.

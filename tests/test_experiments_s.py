@@ -30,3 +30,87 @@ def test_draw_samples_matches_tabular_models():
     assert (role[te] == ROLE_TEST).all() and te.size == (role == ROLE_TEST).sum()
     rmse = metrics(y[te], fit_ridge(X, y, tr).predict(X[te]))["rmse"]
     assert abs(rmse - 342.1) < 0.05
+
+
+# ----------------------------------------------------------------------------- S1
+def test_weights_finite_clipped_mean_one():
+    from experiments.s1_gravity_error import inverse_error_weights
+    err = np.concatenate([np.linspace(0.21, 1.0, 1000), [36.8] * 5, [0.0]])  # heavy tail and a zero
+    idx = np.arange(err.size)
+    w = inverse_error_weights(err, 2.0, idx)
+    assert np.isfinite(w).all()
+    assert abs(w[idx].mean() - 1.0) < 1e-6
+    assert w.max() / w.min() < 100   # unclipped 1/err^2 spans a factor of about 2e7 here
+
+
+def test_weights_handle_equal_errors():
+    from experiments.s1_gravity_error import inverse_error_weights
+    w = inverse_error_weights(np.full(50, 0.7), 1.0, np.arange(50))
+    assert np.allclose(w, 1.0)
+
+
+@needs_data
+def test_grav_err_at_cells_is_aligned_and_positive():
+    from experiments.s1_gravity_error import grav_err_at_cells
+    from src.dataset import load_cells
+    cells = load_cells()
+    g = grav_err_at_cells(cells)
+    assert g.shape == cells["depth"].shape and np.isfinite(g).all() and g.min() > 0
+
+
+# ----------------------------------------------------------------------------- S2
+def _toy_grid():
+    """8 tiles of 2x2 cells (grid 4x8); all train except one val, one test and one unlabelled cell."""
+    tiles = np.repeat(np.repeat(np.arange(8).reshape(2, 4), 2, axis=0), 2, axis=1)
+    role = np.zeros(tiles.shape, dtype="int8")
+    role[0, 0], role[0, 1], role[1, 0] = 1, 2, -1
+    return role, tiles
+
+
+def test_subset_fraction_one_is_identity():
+    from experiments.s2_label_efficiency import subset_train_tiles
+    role, tiles = _toy_grid()
+    assert np.array_equal(subset_train_tiles(role, tiles, 3, 1.0), role)
+
+
+def test_subset_keeps_the_requested_number_of_tiles_and_is_nested():
+    from experiments.s2_label_efficiency import subset_train_tiles
+    role, tiles = _toy_grid()
+    kept = {f: set(np.unique(tiles[subset_train_tiles(role, tiles, 3, f) == 0])) for f in (0.1, 0.25, 0.5, 1.0)}
+    assert [len(kept[f]) for f in (0.1, 0.25, 0.5, 1.0)] == [1, 2, 4, 8]
+    assert kept[0.1] <= kept[0.25] <= kept[0.5] <= kept[1.0]
+
+
+def test_subset_leaves_val_test_and_unlabelled_untouched():
+    from experiments.s2_label_efficiency import subset_train_tiles
+    role, tiles = _toy_grid()
+    out = subset_train_tiles(role, tiles, 3, 0.25)
+    other = role != 0
+    assert np.array_equal(out[other], role[other])
+
+
+def test_dropped_train_cells_become_buffer_role_not_train():
+    from experiments.s2_label_efficiency import subset_train_tiles
+    role, tiles = _toy_grid()
+    out = subset_train_tiles(role, tiles, 3, 0.25)
+    changed = out != role
+    assert (role[changed] == 0).all() and (out[changed] == 3).all()
+    kept_tiles = set(np.unique(tiles[out == 0]))
+    assert not kept_tiles & set(np.unique(tiles[changed]))   # a tile is either kept whole or dropped whole
+
+
+@needs_data
+def test_tile_grid_has_the_70_labelled_tiles():
+    from experiments.s2_label_efficiency import tile_grid
+    from src.split import load_labels
+    depth, labelled, transform = load_labels()
+    tiles = tile_grid(transform, depth.shape)
+    assert tiles.shape == depth.shape and len(np.unique(tiles[labelled])) == 70
+
+
+@needs_data
+def test_fraction_one_reproduces_seed0():
+    from experiments.s2_label_efficiency import run_seed
+    res = run_seed(0, 1.0, ("baseline1", "ridge"))
+    assert abs(res["ridge"]["rmse"] - 342.1) < 0.05
+    assert abs(res["baseline1"]["rmse"] - 912.7) < 0.05
