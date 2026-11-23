@@ -1,6 +1,6 @@
 # Holdout protocol (seeds 10–14)
 
-**Status: DRAFT, 22 Nov 2026; amended 23 Nov by S (changes marked [S 23 Nov]), awaiting M.** This file becomes binding when both M and S agree and a commit changes the
+**Status: FROZEN, 23 Nov 2026.** Agreed by M and S; the amendments marked [S 23 Nov] and [M 23 Nov] are part of the frozen protocol. This file becomes binding when both M and S agree and a commit changes the
 status line to "FROZEN" with the date. Nothing is run on seeds 10–14 before that commit. After it, the
 protocol is not edited; any deviation is reported as a deviation.
 
@@ -101,10 +101,10 @@ This stage is therefore called **validation on pre-assigned splits**, not a new 
   for any verdict).
 
 ## Freeze checklist [S 23 Nov, proposed]
-- [ ] M and S have read this file and agree.
+- [x] M and S have read this file and agree (23 Nov).
 - [x] `experiments/holdout.py` is reviewed (M, 23 Nov) and its `--dev` check agrees with the saved development
   results: on M's machine (RTX 3060) all eight models, the two networks included, match to 0.000 m on seeds 0–4.
-- [ ] [M 23 Nov, proposed] The holdout is run on M's machine, where all saved results were produced and the networks
+- [x] [M 23 Nov] The holdout is run on M's machine, where all saved results were produced and the networks
   are bit-reproducible.
 - [x] Commit hash `141894e` confirmed with M (23 Nov).
-- [ ] One commit changes the status line to `**Status: FROZEN, <date>.**`; the holdout is then run once.
+- [x] One commit changes the status line to `**Status: FROZEN, <date>.**` (this commit); the holdout is then run once.
