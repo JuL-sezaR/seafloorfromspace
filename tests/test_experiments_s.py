@@ -178,3 +178,64 @@ def test_band_mean_skips_thin_bands_and_empty_bands():
     assert band_mean(res, 15, 20) == 0.5
     assert band_mean(res, 30, 40) is None                      # no wavelength in the band
     assert band_mean({**res, "n": 10}, 15, 20) is None         # fewer than 30 windows
+
+
+# ----------------------------------------------------------------------------- S4
+def test_gp_interpolates_noise_free_points():
+    from experiments.s4_sparse_soundings import gp_correct
+    rng = np.random.default_rng(0)
+    xy = rng.uniform(0, 50, size=(30, 2))
+    resid = np.sin(xy[:, 0] / 10) + 0.5 * np.cos(xy[:, 1] / 12)
+    fit = gp_correct(xy, resid, xy, length_km=15.0, noise_ratio=1e-8)
+    assert np.abs(fit - resid).max() < 0.02 * np.abs(resid).max()
+
+
+def test_gp_with_no_revealed_points_returns_zeros():
+    from experiments.s4_sparse_soundings import gp_correct
+    out = gp_correct(np.empty((0, 2)), np.empty(0), np.array([[1.0, 2.0], [3.0, 4.0]]), 10.0, 0.1)
+    assert out.tolist() == [0.0, 0.0]
+
+
+def test_gp_survives_duplicate_points():
+    from experiments.s4_sparse_soundings import gp_correct
+    xy = np.array([[0.0, 0.0], [0.0, 0.0], [5.0, 5.0]])
+    out = gp_correct(xy, np.array([1.0, 1.1, -2.0]), np.array([[1.0, 1.0], [20.0, 0.0]]), 10.0, 0.01)
+    assert np.isfinite(out).all()
+
+
+def test_gp_reverts_to_zero_far_from_the_soundings():
+    from experiments.s4_sparse_soundings import gp_correct
+    xy = np.random.default_rng(1).uniform(0, 20, size=(10, 2))
+    out = gp_correct(xy, np.ones(10) * 3.0, np.array([[1000.0, 1000.0]]), 10.0, 0.1)
+    assert abs(out[0]) < 1e-6
+
+
+def test_reveal_scatter_caps_k_and_has_no_duplicates():
+    from experiments.s4_sparse_soundings import reveal_scatter
+    rng = np.random.default_rng(0)
+    assert reveal_scatter(100, 1000, rng).size == 50
+    idx = reveal_scatter(100, 10, rng)
+    assert idx.size == 10 and np.unique(idx).size == 10 and idx.max() < 100
+    assert reveal_scatter(100, 0, rng).size == 0
+
+
+def test_reveal_track_is_one_contiguous_row():
+    from experiments.s4_sparse_soundings import reveal_track
+    rows = np.concatenate([np.zeros(50, int), np.ones(20, int)])
+    cols = np.concatenate([np.arange(50), np.arange(20)])
+    idx = reveal_track(rows, cols, 30, np.random.default_rng(0))
+    assert idx.size == 30 and np.unique(rows[idx]).size == 1
+    assert (np.diff(np.sort(cols[idx])) == 1).all()
+    assert reveal_track(rows, cols, 0, np.random.default_rng(0)).size == 0
+    assert reveal_track(rows, cols, 500, np.random.default_rng(0)).size == 50       # longest run when none is long enough
+
+
+@needs_data
+def test_evaluate_seed_k0_equals_base_and_scoring_excludes_revealed():
+    from experiments.s4_sparse_soundings import evaluate_seed
+    params = {("ridge", "scatter"): (20.0, 0.1)}
+    res = evaluate_seed(0, (0, 30), ("scatter",), params, bases=("ridge",))
+    r0, r30 = res[("ridge", "scatter", 0)], res[("ridge", "scatter", 30)]
+    assert abs(r0["metrics"]["rmse"] - 342.1) < 0.05
+    assert r30["n_revealed"] > 0
+    assert r30["metrics"]["n"] + r30["n_revealed"] == r0["metrics"]["n"]

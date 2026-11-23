@@ -237,3 +237,44 @@ better at all the wavelengths seen. NS128 cannot test P1 (its 40–60 km band is
   19 km) but not in the north–south direction, so this is not a finding.
 - The 256-cell analysis has only 73–194 windows and its curves are noisy (non-monotonic on seed 0); treat it as
   indicative.
+
+## S4 results (`results/s4_sparse_soundings.json`, `figures/s4_sparse_soundings.png`; run 23 Nov, seeds 0–9)
+
+Test RMSE (m) on the **unrevealed** test cells, mean ± std over seeds. K = 0 reproduces M's numbers (ridge 328.0,
+Baseline 1 674.2). Revealed cells are never scored. The GP settings were chosen per seed on that seed's validation
+tiles at K = 100 (see the notes below).
+
+| K per test tile | Ridge + GP, scatter | Ridge + GP, track | Baseline 1 + GP, scatter | Baseline 1 + GP, track |
+|---|---|---|---|---|
+| 0 | 328.0 ± 63.4 | same | 674.2 ± 140.3 | same |
+| 10 | 207.8 ± 26.8 | 292.0 ± 40.8 | 299.5 ± 44.4 | 515.2 ± 67.3 |
+| 30 | 167.2 ± 16.4 | 298.4 ± 70.5 | 208.8 ± 29.6 | 546.0 ± 87.4 |
+| 100 | 122.9 ± 14.9 | 285.7 ± 40.9 | 144.8 ± 24.7 | 487.3 ± 72.9 |
+| 300 | 103.8 ± 14.9 | 275.8 ± 40.4 | 117.6 ± 16.0 | 472.4 ± 87.1 |
+| 1000 | 94.8 ± 16.4 | 264.1 ± 29.2 | 107.4 ± 15.4 | 456.3 ± 84.2 |
+
+| claim | result | verdict |
+|---|---|---|
+| K1 ridge + GP < ridge at K = 100, scatter (same cells) | 327.8 → 122.9 m, gain 204.9 m, better in 10/10 seeds | **confirmed** |
+| K2 RMSE falls monotonically with K (descriptive) | scatter: yes for both bases; track: no (ridge 292 → 298 m from K = 10 to 30; Baseline 1 515 → 546 m) | partly |
+
+**Headline.** With soundings scattered over the tile, Baseline 1 + GP matches ridge's K = 0 error (328 m) at K = 10
+(300 m). With a single straight track it does not within 1000 cells (456 m).
+
+**By distance to the nearest revealed cell** (pooled RMSE, m; bins < 2, 2–5, 5–10, 10–25, > 25 km):
+ridge + GP scatter K = 100: 93, 105, 120, 154, 260. Ridge + GP track K = 100: 92, 108, 146, 191, 309, where 82% of
+the scored cells are more than 25 km from the track. So the benefit stays close to the revealed cells.
+
+**Reading.**
+- Soundings spread across a tile are very valuable: 100 per tile cut ridge's error by 63% and made even the classical
+  method competitive (145 m).
+- Scatter is an optimistic bound, not how ships survey. With one straight track the gain is small (ridge 328 → 286 m
+  at K = 100, 264 m at K = 1000), because most cells are far from the track. Where the revealed cells lie matters
+  more than how many there are.
+- With sparse, clustered soundings the gravity-based prior matters: ridge + track (286 m) is about 200 m better than
+  Baseline 1 + track (487 m); with scattered soundings at K ≥ 100 the two come within 20 to 25 m.
+- Notes: (i) the track pattern always chose the largest length scale in the grid (80 km) on validation, so the grid
+  may be too narrow for tracks; (ii) track runs are often shorter than K, so K = 100 revealed about 1,000 cells per
+  seed in total and K = 1000 about 2,700 (scatter: 1,100 and 11,200); (iii) only one east–west track per tile was
+  tested; (iv) the revealed soundings come from test tiles, so this is a different task from the main comparison
+  and is never used to choose a model for it.
