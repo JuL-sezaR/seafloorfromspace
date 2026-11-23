@@ -191,3 +191,49 @@ in part: ridge gets most of its gain by 25% of the tiles but is still improving 
   the MLP is better in 6, 6, 7 and 8 of 10 seeds). This is descriptive, not a pre-registered claim.
 - With less coverage there are also fewer training cells until the 600,000-cell sample cap binds (at about 30% of
   the tiles), so "less coverage" here includes "fewer cells". In the figure the U-Net points are seeds 0–4 only.
+
+## S3 results (`results/s3_coherence.json`, `figures/s3_coherence.png`; run 23 Nov)
+
+Windows per seed: east–west 128 cells 494–899, north–south 128 cells 381–1166, east–west 256 cells 73–194 (seed 0:
+499, 517 and 79). The longest wavelengths the windows can see are 57 km (EW128), 61 km (NS128) and 115 km (EW256);
+**wavelengths above about 120 km, which dominate the classical method's trend, are not observable here.** Because a
+window has only a few Fourier bins, the plan's bands are sparse: the 30–40 km and 60–120 km bands are empty for
+EW128, and the 40–60 km band is empty for NS128 (its longest wavelength is 61.3 km).
+
+**Mean coherence over seeds 0–9 (Baseline 1 / Ridge; mean ± std over seeds):**
+
+| band (km) | EW128 | NS128 | EW256 |
+|---|---|---|---|
+| 15–20 | 0.22±0.16 / 0.26±0.12 | 0.03±0.03 / 0.02±0.03 | 0.16±0.14 / 0.11±0.09 |
+| 20–30 | 0.31±0.23 / 0.49±0.23 | 0.16±0.15 / 0.26±0.14 | 0.27±0.22 / 0.37±0.31 |
+| 30–40 | empty | 0.43±0.19 / 0.48±0.13 | 0.26±0.21 / 0.35±0.24 |
+| 40–60 | 0.34±0.30 / 0.49±0.29 | empty | 0.37±0.31 / 0.44±0.28 |
+| 60–120 | empty | 0.57±0.22 / 0.65±0.13 | 0.27±0.31 / 0.55±0.20 |
+
+**Seed 0, all five models** (coherence at the four longest wavelengths of each orientation):
+
+| model | EW128: 57, 29, 19, 14 km | NS128: 61, 31, 20, 15 km |
+|---|---|---|
+| Baseline 1 | 0.20, 0.26, 0.16, 0.04 | 0.08, 0.10, 0.05, 0.01 |
+| Ridge | 0.51, 0.45, 0.29, 0.06 | 0.66, 0.56, 0.34, 0.09 |
+| LightGBM | 0.46, 0.40, 0.23, 0.10 | 0.49, 0.40, 0.24, 0.09 |
+| Ridge + 1×1 MLP | 0.64, 0.56, 0.37, 0.19 | 0.62, 0.49, 0.27, 0.20 |
+| Ridge + U-Net | 0.67, 0.66, 0.58, 0.37 | 0.55, 0.42, 0.21, 0.08 |
+
+**P1 (descriptive): not met.** On EW128 the ridge advantage over Baseline 1 in the 40–60 km band exceeds 0.1 in 6/10
+seeds, but ridge also exceeds the classical method by more than 0.1 at 15–30 km in 6/10 seeds, so the pre-registered
+pattern ("high gap at long wavelengths, converging at short ones") holds in 0/10 seeds: where ridge is better it is
+better at all the wavelengths seen. NS128 cannot test P1 (its 40–60 km band is empty).
+
+**Reading.**
+- Every model's coherence rises with wavelength and is close to zero below about 12 km, which agrees with M's finding
+  that the error is mostly large-scale (E17).
+- Over the ten seeds ridge has higher mean coherence than Baseline 1 at 20–60 km (about +0.1 to +0.2), but the
+  differences are smaller than the seed-to-seed spread, and this was not tested as a paired claim.
+- Single-seed pictures mislead: Baseline 1's NS coherence at 61 km is 0.08 on seed 0 and 0.57 ± 0.22 over the seeds.
+  The seed-0 table is shown because it is the only seed with all five models.
+- East–west coherence at 15–20 km (0.2–0.3) is much higher than north–south (about 0.02). Not investigated.
+- On seed 0 the networks look better than ridge at 14–29 km in the east–west direction (U-Net 0.58 against 0.29 at
+  19 km) but not in the north–south direction, so this is not a finding.
+- The 256-cell analysis has only 73–194 windows and its curves are noisy (non-monotonic on seed 0); treat it as
+  indicative.

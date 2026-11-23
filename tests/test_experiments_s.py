@@ -121,3 +121,60 @@ def test_claim_l2_rule():
     assert claim_l2(np.full(10, 5.0)) == "confirmed"
     assert claim_l2(np.array([5.0] * 8 + [20.0] * 2)) == "supported"
     assert claim_l2(np.array([5.0] * 7 + [20.0] * 3)) == "not confirmed"
+
+
+# ----------------------------------------------------------------------------- S3
+def test_coherence_of_identical_signals_is_one():
+    from experiments.s3_coherence import ensemble_coherence
+    a = np.random.default_rng(0).normal(size=(40, 128))
+    res = ensemble_coherence(a, a, 0.45)
+    assert res["n"] == 40
+    assert np.allclose(res["coherence"], 1.0, atol=1e-9) and np.allclose(res["gain"], 1.0, atol=1e-9)
+
+
+def test_coherence_of_independent_noise_is_low():
+    from experiments.s3_coherence import ensemble_coherence
+    rng = np.random.default_rng(1)
+    res = ensemble_coherence(rng.normal(size=(200, 128)), rng.normal(size=(200, 128)), 0.45)
+    assert res["coherence"].mean() < 0.1
+
+
+def test_coherence_of_scaled_signal_has_gain_half():
+    from experiments.s3_coherence import ensemble_coherence
+    a = np.random.default_rng(2).normal(size=(40, 128))
+    res = ensemble_coherence(0.5 * a, a, 0.45)
+    assert np.allclose(res["coherence"], 1.0, atol=1e-9) and np.allclose(res["gain"], 0.5, atol=1e-9)
+
+
+def test_coherence_ignores_a_linear_trend_and_excludes_zero_frequency():
+    from experiments.s3_coherence import ensemble_coherence
+    a = np.random.default_rng(3).normal(size=(40, 128))
+    res = ensemble_coherence(a + 5.0 * np.arange(128) + 100.0, a, 0.5)
+    assert np.allclose(res["coherence"], 1.0, atol=1e-6)
+    assert abs(res["wavelength_km"][0] - 64.0) < 1e-9     # 128 cells * 0.5 km = 64 km is the longest wavelength
+
+
+def test_extract_windows_inside_runs():
+    from experiments.s3_coherence import extract_windows
+    mask = np.zeros((2, 300), dtype=bool)
+    mask[0, 10:140] = True       # run of 130 -> exactly one window of 128
+    mask[0, 150:250] = True      # run of 100 -> none
+    w = extract_windows(mask, 128, axis=1)
+    assert w.tolist() == [[0, 10]]
+    assert mask[0, 10:138].all()
+    assert extract_windows(mask.T.copy(), 128, axis=0).tolist() == [[0, 10]]   # same cells seen north-south
+
+
+def test_cut_windows_returns_the_requested_slices():
+    from experiments.s3_coherence import cut_windows
+    grid = np.arange(24, dtype=float).reshape(4, 6)
+    assert cut_windows(grid, np.array([[1, 2]]), 3, axis=1).tolist() == [[8.0, 9.0, 10.0]]
+    assert cut_windows(grid, np.array([[2, 1]]), 3, axis=0).tolist() == [[8.0, 14.0, 20.0]]
+
+
+def test_band_mean_skips_thin_bands_and_empty_bands():
+    from experiments.s3_coherence import band_mean
+    res = {"wavelength_km": np.array([10.0, 18.0, 25.0]), "coherence": np.array([0.1, 0.5, 0.9]), "n": 100}
+    assert band_mean(res, 15, 20) == 0.5
+    assert band_mean(res, 30, 40) is None                      # no wavelength in the band
+    assert band_mean({**res, "n": 10}, 15, 20) is None         # fewer than 30 windows
