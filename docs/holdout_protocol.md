@@ -88,8 +88,13 @@ This stage is therefore called **validation on pre-assigned splits**, not a new 
   PyTorch, LightGBM and scikit-learn versions, the GPU, and the time. Training seeds are the split seeds
   (`train_seed` default in `src/cnn.py`), as in every earlier run.
 - `python -m experiments.holdout --dev` runs the same code on development seeds 0–4, writes nothing, and compares
-  every model's per-seed RMSE with the saved results of the earlier scripts. It must show agreement before the
-  freeze. Nothing prints about seeds 10–14 before the freeze commit exists.
+  every model's per-seed RMSE with the saved results of the earlier scripts. The six CPU models must agree to
+  0.05 m before the freeze (dry run of 23 Nov on S's machine: all six within 0.002 m). The two networks are not
+  bit-reproducible across machines: on S's RTX 5080 the 1×1 MLP differed from the saved results by −3.1 to +3.0 m
+  (mean −0.5) and the U-Net by −22.8 to +40.3 m (mean +7.8) on seeds 0–4, in line with the 5–20 m training-seed spread
+  of E30. The holdout is therefore **run on one machine, stated in the result file**, and the network verdicts (P2,
+  P3, P7, P8) are read with that run-to-run spread in mind. Nothing prints about seeds 10–14 before the freeze
+  commit exists.
 - Output reported: per-seed metrics for all seven models, the verdicts for P1–P8, the tile-level comparison
   (tiles won, median per-tile difference, cell-weighted difference), the tile-cluster bootstrap for every claim pair,
   and a descriptive result on the 8 holdout test tiles that were never a test tile in seeds 0–9 (small n; not used
