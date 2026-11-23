@@ -278,3 +278,31 @@ the scored cells are more than 25 km from the track. So the benefit stays close 
   seed in total and K = 1000 about 2,700 (scatter: 1,100 and 11,200); (iii) only one east–west track per tile was
   tested; (iv) the revealed soundings come from test tiles, so this is a different task from the main comparison
   and is never used to choose a model for it.
+
+---
+
+# Summary for the report
+
+All four experiments use seeds 0–9 and the project's verdict rule; the plans were committed before running.
+
+- **S1, gravity error as input or weight: no useful gain.** Ridge + input improves by 3.5 m (not confirmed, 7/10).
+  LightGBM + input improves by 8.1 m (supported, 9/10), but a shuffled, information-free column improves it by 9.7 m,
+  so that gain is not evidence about gravity error. As a sample weight it hurts. Side finding: adding any extra
+  column moves LightGBM by about 10 m, so differences of that size between LightGBM variants should not be over-read.
+- **S2, label efficiency: the classical method needs coverage, ridge needs little.** Ridge with 25% of the training
+  tiles (401 m) beats Baseline 1 with all of them (674 m) in 10/10 seeds (L1 confirmed). Ridge is still improving
+  between 50% and 100% of the tiles (360 → 328 m), so L2 (flat by 50%) is not confirmed.
+- **S3, coherence: skill is at long wavelengths and is not specific to the classical band.** Coherence rises with
+  wavelength and is near zero below about 12 km for every model. Ridge is about 0.1–0.2 more coherent than Baseline 1
+  at 20–60 km, within the seed-to-seed spread. The expected "converges at short wavelengths" pattern (P1) held in
+  0/10 seeds. The tracks cannot see wavelengths above about 120 km.
+- **S4, sparse soundings: where the soundings lie matters more than how many.** 100 soundings scattered over a test tile
+  cut ridge's RMSE from 328 to 123 m (K1 confirmed, 10/10) and let even the classical method reach 145 m. A single
+  straight track of up to 100 cells only gets ridge to 286 m, because 82% of the cells are more than 25 km away. With
+  sparse, clustered soundings the gravity-based prior is worth about 200 m over the classical method.
+
+**Limits to state in the report.** S3 covers only 15–120 km (the longest wavelength per window is 57–115 km). S4 is a
+different task from the main comparison (sparse in-tile data), uses scatter as an optimistic bound and tests one
+east–west track per tile. S1's control and S3's per-seed breakdown were added or reported after seeing results and
+are labelled as such. All results come from seeds 0–9, which M's other experiments have also used; seeds 10–14 were
+not touched.
