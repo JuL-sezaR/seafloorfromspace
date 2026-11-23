@@ -5,7 +5,7 @@ status line to "FROZEN" with the date. Nothing is run on seeds 10–14 before th
 protocol is not edited; any deviation is reported as a deviation.
 
 ## What the holdout measures
-- Seeds 10–14 (`splits/tiles_holdout.csv`, built at `141894e` [S 23 Nov: was `da372c4`, which is not in the repository; `141894e` is the only commit that touches the file], never looked at) are new assignments of the
+- Seeds 10–14 (`splits/tiles_holdout.csv`, built at `141894e`, never looked at) are new assignments of the
   same 70 labelled 2° tiles, with the same split rules as seeds 0–9.
 - They measure whether the main comparisons **replicate on new block assignments**. They do not measure
   transfer to another region (that is the Aegean test, E20) or extrapolation to a missing band (E18).
@@ -102,6 +102,9 @@ This stage is therefore called **validation on pre-assigned splits**, not a new 
 
 ## Freeze checklist [S 23 Nov, proposed]
 - [ ] M and S have read this file and agree.
-- [ ] `experiments/holdout.py` is reviewed and its `--dev` check agrees with the saved development results.
-- [ ] Commit hash `141894e` confirmed with M (and what `da372c4` was).
+- [x] `experiments/holdout.py` is reviewed (M, 23 Nov) and its `--dev` check agrees with the saved development
+  results: on M's machine (RTX 3060) all eight models, the two networks included, match to 0.000 m on seeds 0–4.
+- [ ] [M 23 Nov, proposed] The holdout is run on M's machine, where all saved results were produced and the networks
+  are bit-reproducible.
+- [x] Commit hash `141894e` confirmed with M (23 Nov).
 - [ ] One commit changes the status line to `**Status: FROZEN, <date>.**`; the holdout is then run once.
