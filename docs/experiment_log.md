@@ -15,7 +15,7 @@ so; those are often the most useful findings.
 | confirmation seeds 5–9 | `4c743c4` |
 | H3 | `79d4d83` |
 | patch size | `e606217` |
-| holdout seeds 10–14 | `da372c4` |
+| holdout seeds 10–14 | `141894e` |
 | location features (E19) | `3d0b6af` |
 | Aegean transfer (E20) | `6ed0bb6` |
 | external-review checks (E21–E24) | `f8efd8a` |
@@ -770,7 +770,7 @@ models trained on all our labels; the 1×1 MLP added by the plan amendment §7.3
 
 
 ## Reserved: holdout seeds 10–14
-Built with the same rules and never looked at (`da372c4`). Use them **once**, for the final number of any
+Built with the same rules and never looked at (`141894e`). Use them **once**, for the final number of any
 model that is changed from now on.
 
 ---
