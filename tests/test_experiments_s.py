@@ -114,3 +114,10 @@ def test_fraction_one_reproduces_seed0():
     res = run_seed(0, 1.0, ("baseline1", "ridge"))
     assert abs(res["ridge"]["rmse"] - 342.1) < 0.05
     assert abs(res["baseline1"]["rmse"] - 912.7) < 0.05
+
+
+def test_claim_l2_rule():
+    from experiments.s2_label_efficiency import claim_l2
+    assert claim_l2(np.full(10, 5.0)) == "confirmed"
+    assert claim_l2(np.array([5.0] * 8 + [20.0] * 2)) == "supported"
+    assert claim_l2(np.array([5.0] * 7 + [20.0] * 3)) == "not confirmed"

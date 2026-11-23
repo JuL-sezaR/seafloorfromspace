@@ -154,3 +154,40 @@ a sample weight does not help (it hurts in most seeds).
 **Reading.** Gravity error is not a useful extra input or weight for these models. The useful by-product is a
 warning about the baseline: adding any extra column moved LightGBM by about 10 m, so differences of that size
 between LightGBM variants should not be over-read.
+
+## S2 results (`results/s2_label_efficiency.json`, `figures/s2_label_efficiency.png`; run 23 Nov, seeds 0–9)
+
+Test RMSE (m), mean ± std over the 10 seeds, on the same 4.47 M test cells at every fraction. At 100% the rows
+reproduce M's numbers (Baseline 1 674.2, ridge 328.0, LightGBM 369.8, ridge + 1×1 MLP 285.7).
+
+| share of training tiles | Baseline 1 | Ridge | LightGBM | Ridge + 1×1 MLP |
+|---|---|---|---|---|
+| 10% | 1239 ± 229 | 708 ± 342 | 658 ± 106 | 688 ± 349 |
+| 25% | 1064 ± 137 | 401 ± 51 | 563 ± 119 | 393 ± 38 |
+| 50% | 945 ± 204 | 360 ± 52 | 453 ± 53 | 328 ± 35 |
+| 100% | 674 ± 140 | 328 ± 63 | 370 ± 41 | 286 ± 51 |
+
+Secondary, **seeds 0–4 only** (not comparable with the table above, which uses 10 seeds): ridge + U-Net 382 m at 25%
+and 293 m at 100%, against ridge + 1×1 MLP 393 and 266 m on the same seeds. The U-Net is better than the MLP in
+4/5 seeds at 25% and in 0/5 at 100%.
+
+| claim | result | verdict |
+|---|---|---|
+| L1 ridge with 25% of the tiles < Baseline 1 with 100% | 401 vs 674 m; ridge better in 10/10 seeds, mean gain 273 m | **confirmed** |
+| L2 ridge at 50% within ±10 m of ridge at 100% | 360 vs 328 m; the gap is under 10 m in only 3/10 seeds | **not confirmed** |
+
+**Descriptive slopes** (mean RMSE change between steps, m): Baseline 1 −174, −120, −271 (10→25→50→100%); ridge −307,
+−41, −32; LightGBM −95, −110, −83; ridge + 1×1 MLP −295, −65, −42.
+
+**Expectation check.** The expectation that Baseline 1 improves steadily held. That ridge flattens early held only
+in part: ridge gets most of its gain by 25% of the tiles but is still improving at 50%, so L2 failed.
+
+**Reading.**
+- A ridge model with a quarter of the training tiles beats the classical method with all of them, in every seed.
+  The classical method needs coverage; the gravity-plus-geology models need much less.
+- With only 10% of the tiles (about 5) everything is unstable: ridge's spread over seeds is ±342 m, and LightGBM
+  is the best of the four there while being the worst at 25%, so which tiles are kept dominates.
+- The 1×1 MLP's advantage over ridge grows with more data (ridge minus MLP: +20, +8, +33, +42 m at 10, 25, 50, 100%;
+  the MLP is better in 6, 6, 7 and 8 of 10 seeds). This is descriptive, not a pre-registered claim.
+- With less coverage there are also fewer training cells until the 600,000-cell sample cap binds (at about 30% of
+  the tiles), so "less coverage" here includes "fewer cells". In the figure the U-Net points are seeds 0–4 only.
