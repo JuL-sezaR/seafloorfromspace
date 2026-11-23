@@ -38,3 +38,11 @@ print("\n2) test cells, oracle trend from ALL labels (cheating, diagnostic only)
 print_table({"oracle trend only": metrics(depth[test], trend_all[test]),
              "oracle trend + k * g_bp": metrics(depth[test], pred_o[test])})
 print("k with honest trend:", np.round(coef, 2), " k with oracle trend:", np.round(coef_o, 2))
+
+from src.evaluate import save_runs
+save_runs("baseline_diagnostics", {}, seed=0,
+          by_distance_to_train=by_group(depth[test], pred[test], names),
+          share_test_cells_beyond_60km=float(np.mean(dist[test] > 60)),
+          oracle={"oracle trend only": metrics(depth[test], trend_all[test]),
+                  "oracle trend + k * g_bp": metrics(depth[test], pred_o[test])},
+          coefficients={"honest [a, k]": np.asarray(coef).tolist(), "oracle [a, k]": np.asarray(coef_o).tolist()})

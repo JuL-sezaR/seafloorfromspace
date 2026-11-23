@@ -110,8 +110,8 @@ which experiment each one is; `docs/report_notes.md` has the full tables.
 
 | command | produces | log |
 |---|---|---|
-| `uv run python -m src.evaluate` | GEBCO vs our labels, by TID | E1 |
-| `uv run python -m src.linear_baseline` | classical method on seed 0 (trend variants) | E2–E3 |
+| `uv run python -m src.evaluate` | GEBCO vs our labels, by TID (`gebco_reference.json`) | E1 |
+| `uv run python -m src.linear_baseline` | classical method, sounding vs physical trend (`linear_baseline.json`) | E2–E3 |
 | `uv run python -m src.tabular_models` | classical vs ridge vs LightGBM, seeds 0–4 (`tabular_models.json`) | E5 |
 | `uv run python -m src.ablation` | input ablation (`ablation.json`) | E6 |
 | `uv run python -m src.split_comparison` | random vs block split (`split_comparison.json`) | E7 |
@@ -128,8 +128,8 @@ which experiment each one is; `docs/report_notes.md` has the full tables.
 
 | command | produces | log |
 |---|---|---|
-| `uv run python -m experiments.baseline_diagnostics` | classical method: error vs distance, oracle trend | E2 |
-| `uv run python -m experiments.tile_size` | tile-size sensitivity (prints only) | E4 |
+| `uv run python -m experiments.baseline_diagnostics` | classical method: error vs distance, oracle trend (`baseline_diagnostics.json`) | E2 |
+| `uv run python -m experiments.tile_size` | tile-size sensitivity (`tile_size.json`) | E4 |
 | `uv run python -m experiments.leave_region_out` | leave a latitude band out (`leave_region_out.json`) | E18 |
 | `uv run python -m experiments.location_features` | location features (`location_features.json`) | E19 |
 | `uv run python -m experiments.aegean_prepare` then `experiments.aegean_transfer` | Aegean transfer (`aegean_transfer.json`; needs EMODnet + GEBCO subsets, see the script) | E20 |

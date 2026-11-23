@@ -131,3 +131,7 @@ if __name__ == "__main__":
     runs = [evaluate_grid(gebco, depth, load_roles(s), ROLE_TEST) for s in SEEDS]
     rows[f"seeds {SEEDS[0]}-{SEEDS[-1]}, mean +/- std"] = summarize_runs(runs)
     print_table(rows)
+    _, labelled, _ = load_labels()
+    save_runs("gebco_reference", {"GEBCO_2026 on test tiles": runs}, seeds=list(SEEDS),
+              seed0={k: v for k, v in rows.items() if k.startswith("seed 0")},
+              all_labelled_cells=metrics(depth[labelled], gebco[labelled]))

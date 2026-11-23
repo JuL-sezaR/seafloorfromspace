@@ -75,6 +75,7 @@ def assign(size, seed, max_tries=200_000):
 
 
 rows = {}
+per_seed, far_share = {}, {}
 for size in SIZES:
     runs = {"trend only": [], "trend + k * g_bp": []}
     far = []
@@ -91,7 +92,12 @@ for size in SIZES:
               f"buffer drops {dropped:.0%} of train, test cells >60 km from train {far[-1]:.0%}", flush=True)
     for name, r in runs.items():
         rows[f"{size:g} deg tiles, {name}"] = summarize_runs(r)
+        per_seed[f"{size:g} deg tiles, {name}"] = r
+    far_share[f"{size:g} deg"] = [float(x) for x in far]
     print(f"  mean share of test cells >60 km from any train cell: {np.mean(far):.0%}\n", flush=True)
 
 print("\nTEST cells, seeds 0-4 (mean +/- std)")
 print_table(rows)
+
+from src.evaluate import save_runs
+save_runs("tile_size", per_seed, seeds=list(SEEDS), share_test_cells_beyond_60km=far_share)

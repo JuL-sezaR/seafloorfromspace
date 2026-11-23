@@ -30,7 +30,7 @@ import numpy as np
 import rasterio
 from scipy.ndimage import map_coordinates
 
-from src.evaluate import evaluate_grid, print_table, summarize_runs
+from src.evaluate import evaluate_grid, print_table, save_runs, summarize_runs
 from src.features import gaussian_lowpass_km, sigma_for_cutoff
 from src.split import DATA, ROLE_TEST, ROLE_TRAIN, ROLE_VAL, SEEDS, load_labels, load_roles
 
@@ -157,7 +157,10 @@ if __name__ == "__main__":
           " k (physical):", np.round(p["k (physical)"], 2).tolist())
     names = ["sounding trend only", "sounding trend + k * g_bp", "physical trend only", "physical trend + k * g_bp"]
     print("\nseed 0, validation cells")
-    print_table({n: evaluate_grid(p[n], depth, role, ROLE_VAL) for n in names})
+    val_table = {n: evaluate_grid(p[n], depth, role, ROLE_VAL) for n in names}
+    print_table(val_table)
+    coefs = {"physical coef [c0, c1, c2]": np.asarray(p["physical coef"]).tolist(),
+             "k (physical)": np.asarray(p["k (physical)"]).tolist(), "k (sounding)": np.asarray(p["k (sounding)"]).tolist()}
 
     # 2) the chosen setup on TEST cells, all seeds
     runs = {n: [] for n in names}
@@ -170,3 +173,6 @@ if __name__ == "__main__":
     print_table({n: summarize_runs(r) for n, r in runs.items()})
     diff = [a["rmse"] - b["rmse"] for a, b in zip(runs["physical trend + k * g_bp"], runs["sounding trend + k * g_bp"])]
     print("paired RMSE difference physical - sounding, per seed:", np.round(diff, 1).tolist())
+    save_runs("linear_baseline", runs, seeds=list(SEEDS), chosen_shrink=str(best),
+              validation_rmse_by_shrink={str(k): v for k, v in val_rmse.items()}, seed0_validation=val_table,
+              seed0_coefficients=coefs, physical_minus_sounding_test=[float(x) for x in diff])
