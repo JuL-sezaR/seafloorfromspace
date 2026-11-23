@@ -1,11 +1,11 @@
 # Holdout protocol (seeds 10–14)
 
-**Status: DRAFT, 22 Nov 2026.** This file becomes binding when both M and S agree and a commit changes the
+**Status: DRAFT, 22 Nov 2026; amended 23 Nov by S (changes marked [S 23 Nov]), awaiting M.** This file becomes binding when both M and S agree and a commit changes the
 status line to "FROZEN" with the date. Nothing is run on seeds 10–14 before that commit. After it, the
 protocol is not edited; any deviation is reported as a deviation.
 
 ## What the holdout measures
-- Seeds 10–14 (`splits/tiles_holdout.csv`, built at `da372c4`, never looked at) are new assignments of the
+- Seeds 10–14 (`splits/tiles_holdout.csv`, built at `141894e` [S 23 Nov: was `da372c4`, which is not in the repository; `141894e` is the only commit that touches the file], never looked at) are new assignments of the
   same 70 labelled 2° tiles, with the same split rules as seeds 0–9.
 - They measure whether the main comparisons **replicate on new block assignments**. They do not measure
   transfer to another region (that is the Aegean test, E20) or extrapolation to a missing band (E18).
@@ -63,6 +63,13 @@ This stage is therefore called **validation on pre-assigned splits**, not a new 
 - **supported:** better in 4/5 AND mean paired gain > standard deviation of the paired differences;
 - **not confirmed:** anything else.
 - Every claim is reported, including failures. No reruns, no dropped seeds.
+- [S 23 Nov] **One exception:** if the run crashes before `results/holdout.json` is written, it may be started again,
+  unchanged, and the crash and the restart are logged in the report. Once `results/holdout.json` exists, nothing is rerun.
+- [S 23 Nov] **P7 is reported in both directions** (U-Net < MLP and MLP < U-Net), each with the rule above. At most one
+  can hold; neither is an expected outcome.
+- [S 23 Nov] **P1 is expected to hold** (ridge beat the classical method in 10/10 development seeds and the tile
+  bootstrap excludes 0), so it is primary because it is the main published claim, not because it is uncertain. The
+  open questions are P7 and P8.
 
 ## Reporting
 - Holdout results appear as their own column next to seeds 0–4 (development) and 5–9 (confirmation).
@@ -72,3 +79,24 @@ This stage is therefore called **validation on pre-assigned splits**, not a new 
   difference, cell-weighted difference) on the holdout test tiles.
 - A single script (to be written and reviewed before the freeze) runs all models on seeds 10–14 and writes
   `results/holdout.json`. It prints nothing about seeds 10–14 before the freeze commit exists.
+
+## Execution [S 23 Nov, proposed]
+- The only way to produce holdout numbers is `experiments/holdout.py`. It refuses to run on seeds 10–14 unless
+  (a) the status line of this file starts with `**Status: FROZEN`, (b) tracked files have no uncommitted changes, and
+  (c) `results/holdout.json` does not exist.
+- It is run **at the freeze commit**. The result file records the commit hash, the SHA-256 of this file, the Python,
+  PyTorch, LightGBM and scikit-learn versions, the GPU, and the time. Training seeds are the split seeds
+  (`train_seed` default in `src/cnn.py`), as in every earlier run.
+- `python -m experiments.holdout --dev` runs the same code on development seeds 0–4, writes nothing, and compares
+  every model's per-seed RMSE with the saved results of the earlier scripts. It must show agreement before the
+  freeze. Nothing prints about seeds 10–14 before the freeze commit exists.
+- Output reported: per-seed metrics for all seven models, the verdicts for P1–P8, the tile-level comparison
+  (tiles won, median per-tile difference, cell-weighted difference), the tile-cluster bootstrap for every claim pair,
+  and a descriptive result on the 8 holdout test tiles that were never a test tile in seeds 0–9 (small n; not used
+  for any verdict).
+
+## Freeze checklist [S 23 Nov, proposed]
+- [ ] M and S have read this file and agree.
+- [ ] `experiments/holdout.py` is reviewed and its `--dev` check agrees with the saved development results.
+- [ ] Commit hash `141894e` confirmed with M (and what `da372c4` was).
+- [ ] One commit changes the status line to `**Status: FROZEN, <date>.**`; the holdout is then run once.
