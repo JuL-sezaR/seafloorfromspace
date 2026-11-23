@@ -80,6 +80,10 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 - [ ] M+S: Agree on and freeze the holdout protocol (`docs/holdout_protocol.md`, draft 22 Nov) before anything runs on seeds 10–14
 - [x] M: Extra: experiment log with expectation vs outcome for every experiment (`docs/experiment_log.md`)
 - [x] M: Extra: GlobSed leakage check: read Straume et al. 2019; in our region GlobSed = Divins (2003), no bathymetry step described
+- [ ] S: S1 gravity-error-aware ridge / LightGBM (input and sample weight), seeds 0–9 (plan: `docs/experiments_s.md`)
+- [ ] S: S2 label-efficiency curve: skill vs share of training tiles (plan: `docs/experiments_s.md`)
+- [ ] S: S3 coherence of predictions by wavelength, 15–120 km (plan: `docs/experiments_s.md`)
+- [ ] S: S4 sparse-sounding hybrid: ML prior + K soundings in the held-out tile (plan: `docs/experiments_s.md`)
 
 ### Stretch goals (only if everything above is done)
 - [ ] [GPU] Self-supervised gravity embeddings (masked autoencoder on all gravity patches) → linear probe + CNN init

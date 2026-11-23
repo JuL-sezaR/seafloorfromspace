@@ -791,3 +791,7 @@ model that is changed from now on.
    - the CNN is best (E9);
    - the resolution floor explains ~300 m (E17);
    - the physical age trend helps (E3).
+
+
+## S1–S4 (S's experiments)
+Plans and results: `docs/experiments_s.md`. They are numbered S1–S4 so they do not clash with E1–E42.
