@@ -1241,6 +1241,54 @@ the shelf; the classical method worse with distance.
   models degrade (1×1 859 m, classical 1,093 m, ridge 1,361 m), and ridge alone falls behind the classical
   method there."
 
+### 7.33 Holdout RESULTS, seeds 10–14 (`results/holdout.json`)
+
+Protocol `docs/holdout_protocol.md`, frozen at `c7344bc` (23 Nov, agreed by M and S) and run **once** at that commit on
+M's machine (RTX 3060); result committed in `ced465e`. This is validation on pre-assigned splits of the same 70
+tiles, not a new geographic holdout (37 of its 45 test tiles had been test tiles before).
+
+| model | seeds 0–9 RMSE | holdout RMSE (mean ± std) | per seed 10–14 | MAE | bias | ±100 m |
+|---|---|---|---|---|---|---|
+| classical linear | 674 | 748 ± 46 | 761 692 750 815 723 | 536 | +95 | 15.4% |
+| classical spline | 640 | 732 ± 42 | 756 676 719 788 720 | 522 | +94 | 17.0% |
+| ridge | 328 | 380 ± 21 | 375 417 368 366 373 | 288 | −11 | 24.7% |
+| ridge, geology only | 635 | 574 ± 97 | 622 461 627 481 678 | 444 | +70 | 12.8% |
+| LightGBM | 370 | 390 ± 133 | 298 324 271 580 478 | 288 | +38 | 25.0% |
+| LightGBM, geology only | 613 | 678 ± 137 | 574 609 614 913 680 | 533 | +101 | 13.3% |
+| ridge + 1×1 MLP | 286 | 333 ± 52 | 290 319 337 298 420 | 248 | +18 | 27.3% |
+| ridge + U-Net | 298 | 352 ± 49 | 320 324 337 341 437 | 260 | +14 | 26.1% |
+
+Test cells per seed 10–14: 427593, 432905, 448757, 453232, 462157.
+
+Claims (d = RMSE of the second model − RMSE of the first; positive = the claim holds):
+
+| claim | role | mean d | per seed 10–14 | seeds | verdict | tile bootstrap, a − b [95%] |
+|---|---|---|---|---|---|---|
+| P1 ridge < classical | primary | +368 | +386 +275 +382 +449 +350 | 5/5 | **confirmed** | −370 [−504, −250] |
+| P8 1×1 MLP < ridge | secondary | +47 | +84 +98 +32 +68 −46 | 4/5 | **not confirmed** (mean < std 58) | −43 [−88, −1] |
+| P7a U-Net < 1×1 MLP | always reported | −19 | −30 −5 −1 −43 −17 | 0/5 | not confirmed | +19 [+2, +38] |
+| P7b 1×1 MLP < U-Net | always reported | +19 | +30 +5 +1 +43 +17 | 5/5 | **confirmed** | −19 [−38, −2] |
+| P5 spline < linear | additional | +16 | +4 +15 +31 +27 +4 | 5/5 | confirmed | −16 [−27, −6] |
+| P6 ridge < ridge geology only | additional | +194 | +247 +43 +259 +115 +304 | 5/5 | confirmed | −201 [−289, −116] |
+| P2 U-Net < ridge | additional | +28 | +55 +93 +31 +25 −64 | 4/5 | not confirmed | −24 [−65, +19] |
+| P3 U-Net < LightGBM | additional | +38 | −22 −0 −66 +239 +41 | 2/5 | not confirmed | −55 [−116, +9] |
+| P4 ridge < LightGBM | additional | +10 | −76 −93 −97 +214 +105 | 2/5 | not confirmed | −30 [−102, +47] |
+
+- **Tile level** (45 distinct test tiles): the 1×1 MLP beats ridge on 26 tiles (median difference −12 m,
+  cell-weighted −43 m); the U-Net beats ridge on 23 (−3 m, −24 m); the U-Net beats the 1×1 MLP on 16 (+10 m,
+  +19 m).
+- **8 tiles never tested in seeds 0–9** (descriptive, small n; pooled over cells): classical 728, spline 722,
+  ridge 468, ridge geology 669, LightGBM 460, 1×1 MLP 438, U-Net 455 m.
+
+**Reading.**
+- The primary claim holds: ridge on gravity and geology beats the classical method in every assignment.
+- All models except the geology-only ridge score worse than on seeds 0–9.
+- The 1×1 MLP's gain over ridge is not confirmed. The bootstrap interval barely excludes 0, which does not change
+  the verdict.
+- Spatial context did not help: the 1×1 MLP beat the U-Net in 5/5. The per-seed gaps (1–43 m) are of the size of
+  the training-seed spread (5–20 m, E30), and each network was trained once per seed.
+- U-Net < LightGBM, supported on seeds 5–9, is not confirmed; LightGBM's spread is large (271–580 m).
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
@@ -1249,6 +1297,9 @@ the shelf; the classical method worse with distance.
 | H2 | nonlinearity helps (same inputs) | **Depends on inputs** | LightGBM better with gravity-only inputs (A: −126, 5/5); worse with age (E: +30, 1/5). A CNN on top of ridge helps more than a tree model: −46 (with sediment, 3/5) and −66 (without sediment, 4/5). Controlled test (E24): a spline instead of the linear k in Baseline 1 lowers RMSE by 34.5 m, 10/10 (**confirmed**) |
 | H3 | VGG gain is larger on seamounts/ridges (TPI ≥ 100 m) | **Not confirmed** (pre-registered, 10 seeds): right direction (LightGBM seamount +3.8% vs plain +2.7%, D > 0 in 8/10) but within the noise, §7.12. | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Feature-scale metric (E23, §7.20): VGG lowers LightGBM's seamount relief RMSE by 5 m (9/10, **supported**) but raises ridge's; all models flatten seamounts (amplitude 0.25–0.6) |
 | H4 | random split overestimates | **Depends on the model:** yes for models that can use neighbouring cells, no for ridge; the protocol changes the ranking | geographic RMSE was 2.3–6.5× the random-split RMSE for all models except ridge (340 vs 331 m) |
+
+**Holdout (seeds 10–14, §7.33):** ridge beats the classical method in 5/5 (+368 m, confirmed); the 1×1 MLP beats
+the U-Net in 5/5; neither network's gain over ridge is confirmed (4/5 each).
 
 **CNN (proposal's "tabular vs CNN" ablation):**
 - **E25 (§7.21): spatial context is not what makes the difference.** A per-cell (1×1) correction on top of
@@ -1273,7 +1324,8 @@ the shelf; the classical method worse with distance.
 - **Scope of the scores:** the main evaluation measures depth-balanced geographic assignments within NW
   Africa (mean within 150 m, shallow share within 2 points). Wider spatial separation is evaluated
   separately in E18 (latitude bands) and transfer between regions in E20 (Aegean).
-- **Final numbers:** holdout seeds 10–14 are unused; use them once for any model changed from now on.
+- **Holdout used:** seeds 10–14 were run once on 23 Nov (§7.33). No unused assignment remains, so any model
+  changed from now on has no untouched test.
 
 ## 10. Figures (seeds shown in each caption)
 - [x] `figures/split_seed0.png`: frozen split with buffer (seed 0).
