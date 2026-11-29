@@ -1,4 +1,4 @@
-# Experiments S1–S4 (author: S)
+# Experiments S1–S7 (author: S)
 
 Plans are written and committed **before** any of these experiments is run. Design and rationale:
 `docs/superpowers/specs/2026-11-23-extra-experiments-design.md`; implementation plan:
@@ -102,6 +102,94 @@ monotonically with K. Descriptive headline: the smallest K at which Baseline 1 +
 
 **Caveat, stated in advance.** The revealed soundings come from test tiles. This is a different task (sparse in-tile
 data); it is never used to choose or tune a model for the main comparison.
+
+---
+
+## S5. Survey planning inside a held-out tile
+
+Sections S5–S7 were written on 30 Nov, before any S5–S7 run. Design:
+`docs/superpowers/specs/2026-11-29-s5-s7-design.md`; implementation plan:
+`docs/superpowers/plans/2026-11-29-s5-s7.md`. All three use seeds 0–9, which have been examined before, so they are
+**follow-ups, not confirmation**. Numbering follows `TODO.md`; **run order: S7, S6, S5** (S5 reads S7's predictions).
+
+**Question.** Given a budget of ship legs inside an unseen tile, does choosing them cleverly beat choosing them at
+random?
+
+**Design.** Each test tile is cut into 10 km boxes: box = (row // 21, col // 21) of the 480 m grid, and the labelled
+cells of one box are one **leg**. Boxes with even box_row + box_col and at least 100 labelled cells are **candidate**
+legs; all labelled cells of the odd boxes are **scored** and never revealed. Base model: ridge, corrected by S4's
+Gaussian process on the residuals at the revealed legs (at most 50 evenly spaced cells per leg). Length scale
+∈ {5, 10, 20, 40, 80, 160} km and noise ratio ∈ {0.01, 0.1, 1} are chosen per seed on validation tiles with random
+legs at 4 legs. Budgets 0, 1, 2, 4, 8, 16 legs per tile (a tile with fewer candidates takes all); **primary: 4**.
+Score: RMSE over all scored cells of a seed's test tiles; revealed cell counts are reported next to it.
+
+**Strategies** (greedy, one leg at a time, no depth from the tile):
+- **random:** the mean RMSE over 20 draws, nested across budgets;
+- **spread:** the leg that most lowers the Gaussian process variance (unit signal variance) summed over the tile's
+  labelled-cell positions, so the planner knows where the map is scored but not the depth there;
+- **disagreement:** the same, each cell weighted by |1×1 MLP − ridge| (S7's first MLP);
+- **applicability** (secondary): weighted by E40's dissimilarity index, reference = 60,000 of the seed's training cells.
+
+Planning approximation: at most 2,000 evenly spaced target cells per tile and 10 points per leg. Scoring is not
+approximated.
+
+**Claims** (at 4 legs). **T1** spread < random. **T2** disagreement < spread.
+
+**Expectation.** T1 likely; T2 uncertain, since disagreement is only a rough sign of where ridge is wrong.
+
+**Caveats, stated in advance.** The checkerboard puts a candidate box next to every scored box, so gains are optimistic
+compared with a sparse real survey; ship time between legs is ignored; a box is not a ship's full line. The revealed
+soundings come from test tiles, so nothing here is used to choose a model for the main comparison.
+
+---
+
+## S6. A closer Smith & Sandwell baseline
+
+**Question.** Does machine learning still win against a closer version of the Smith & Sandwell method than Baseline 1?
+
+**Design.** Regional depth: Baseline 1's sounding trend, unchanged. Gravity: Gaussian high-pass (half response at
+160 km), then in the wavenumber domain `exp(2πkd) / (1 + A·k⁴·exp(4πkd))` with k in cycles/km and d the depth in km.
+Prediction: `trend + a + S(x)·g`, S fitted on training cells only. This is **our** version: we could not check the filter
+form or its constant against the 1994 paper, and the final "polishing" through measured soundings is not reproduced.
+
+**Fixed settings.**
+- FFT on the 1 arc-min gravity crop with constant spacing (north–south from the grid, east–west at 21.5°N; true
+  east–west distances are about 6% longer than assumed at 9°N and 11% shorter at 34°N), reflect padding 100 cells.
+- Filtered at depth levels 0–6 km every 0.5 km and blended linearly by each pixel's depth, taken as −trend.
+- S: Huber regression (k = 1.345, scale = MAD / 0.6745, 20 reweighting steps) in square windows stepped by half a side.
+  A window needs at least 500 training cells and uses at most 5,000; otherwise it takes the global slope, fitted on at
+  most 200,000 cells. Sampling seed 0. S is set to 0 where the slope is negative (physically wrong sign), and is
+  bilinear between window centres. The intercept `a` is the median training residual after `S·g`.
+- A ∈ {2000, 6233, 9500, 20000, 50000} km⁴ and window side ∈ {80, 160, 320} km are chosen for the full method on
+  **seed 0 validation** only.
+
+**Variants.** (1) global least-squares slope on band-pass gravity (this is Baseline 1); (2) global least-squares slope on
+continued gravity; (3) local Huber slope on band-pass gravity; (4) local Huber slope on continued gravity (**full**).
+
+**Claims** (same test cells as the saved seeds 0–9 results). **F1** full < Baseline 1. **F2** ridge (all features) <
+full. Also reported: full against the spline baseline (E24) and all variants.
+
+**Expectation.** A modest gain at most, because Baseline 1's error is mostly regional-trend error (E2, E17); F2 holds.
+
+---
+
+## S7. Ensemble across model families
+
+**Question.** Do the four model families make different enough errors that combining them helps?
+
+**Design.** Members: ridge, LightGBM (12 features, `experiments.s_common`), ridge + 1×1 MLP and ridge + U-Net
+(`src.cnn.train_one`, residual, geology channels). Networks are trained once per seed on the local GPU, so they will
+not match M's saved numbers exactly (E30: training-seed standard deviation 5–20 m). One set of weights per seed,
+non-negative and summing to 1, minimising the mean squared error on **all validation cells** (SLSQP). Control: a second
+1×1 MLP per seed (training seed = seed + 100), averaged with the first.
+
+**Claims.** **N1** weighted ensemble < the member with the lowest validation RMSE in that seed. **N2** weighted ensemble
+< the two-MLP average. Also reported: equal weights, the weights, and the test-error correlation between members.
+
+**Expectation.** A small gain (5–20 m); N2 may well fail.
+
+**Caveat, stated in advance.** Validation tiles were already used for early stopping, so the networks and LightGBM look
+a little better there than they are, which can tilt the weights towards them.
 
 ---
 
