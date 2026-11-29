@@ -407,6 +407,47 @@ approximate (see the plan).
 
 ---
 
+## S7 results (`results/s7_ensemble.json`; run 30 Nov, seeds 0–9)
+
+Ridge reproduced the saved results in all ten seeds (within 0.05 m). The retrained 1×1 MLP is within 3.1 m of the saved
+run in every seed; the U-Net differs by up to 40 m in single seeds (mean difference +0.9 m), more than the 5–20 m
+training-seed spread of E30.
+
+| model or combination | test RMSE (m), mean ± std |
+|---|---|
+| ridge | 328.0 ± 63.4 |
+| LightGBM | 369.8 ± 40.5 |
+| ridge + 1×1 MLP | 285.7 ± 50.5 |
+| ridge + U-Net | 298.7 ± 40.9 |
+| second 1×1 MLP (control) | 289.1 ± 36.4 |
+| best single member chosen on validation | 315.7 ± 73.6 |
+| two-MLP average | 282.4 ± 44.2 |
+| ensemble, weights fitted on validation | 283.6 ± 49.9 |
+| ensemble, equal weights | 277.2 ± 47.4 |
+
+| claim | result | verdict |
+|---|---|---|
+| N1 weighted < best single (chosen on validation) | 32.1 m better, 8/10 seeds, but the standard deviation of the paired gain (41.4 m) exceeds its mean | **not confirmed** |
+| N2 weighted < two-MLP average | 1.2 m **worse**, better in 5/10 seeds | **not confirmed** |
+
+**Weights** (mean over seeds; range 0 to the value shown): ridge 0.22 (0.49), LightGBM 0.23 (0.49), 1×1 MLP 0.36
+(0.89), U-Net 0.19 (0.46). **Test-error correlation** (mean over seeds): MLP and U-Net 0.90; ridge with MLP 0.75, with
+U-Net 0.72; LightGBM with the others 0.57–0.60.
+
+**Reading.** Mixing families did not beat plain averaging of two MLPs. Most of the gain under N1 comes from a weak
+comparator: the validation tiles picked LightGBM in seeds 5 and 9 and ridge in seeds 3 and 8, and all four picks did
+poorly on test. Validation tiles are a poor guide to which model, or which mix, will do best on other tiles.
+
+Comparisons made after seeing the results (no claims): equal weights (277.2 m) were better on average than fitted
+weights (283.6 m), though fitted weights still won 4/10 seeds; against always using the 1×1 MLP, the model that
+happened to do best on test, the fitted ensemble gains 2.1 m (6/10) and equal weights 8.5 m (6/10).
+
+**Notes.** (i) Validation cells were also used for early stopping, as stated in advance. (ii) Seed 3 is the largest
+loss for the fitted weights against the two-MLP average (−48.6 m): ridge had the lowest validation error (293 m), got
+weight 0.49 and scored 459 m on test.
+
+---
+
 # Summary for the report
 
 All four experiments use seeds 0–9 and the project's verdict rule; the plans were committed before running.
