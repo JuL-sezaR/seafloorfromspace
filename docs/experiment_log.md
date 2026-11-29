@@ -800,5 +800,5 @@ Split built at `141894e`, protocol frozen at `c7344bc`, result `results/holdout.
    - the physical age trend helps (E3).
 
 
-## S1–S4 (S's experiments)
-Plans and results: `docs/experiments_s.md`. They are numbered S1–S4 so they do not clash with E1–E42.
+## S1–S7 (S's experiments)
+Plans and results: `docs/experiments_s.md`. They are numbered S1–S7 so they do not clash with E1–E42.
