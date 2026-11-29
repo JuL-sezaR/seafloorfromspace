@@ -10,7 +10,8 @@ comparison, the U-Net variants, a confirmation on fresh tile assignments and mos
 are done. Of our four hypotheses, H4 (random splits overestimate performance) is strongly supported, H1
 (machine learning beats the classical method) holds with geological inputs but not with gravity alone,
 H2 (nonlinearity helps) depends on the inputs, and H3 (the vertical gravity gradient's gain is larger on
-seamounts and ridges) is not confirmed.
+seamounts and ridges) is not confirmed. The holdout (seeds 10–14) has been run once: ridge beats the classical
+method in all five assignments (380 against 748 m), and neither network's gain over ridge is confirmed.
 
 ## 9–18 December: finishing the analysis
 
