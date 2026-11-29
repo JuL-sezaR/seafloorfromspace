@@ -408,7 +408,7 @@ checkerboard caveat above applies: these gains are optimistic compared with a re
 ## S6 results (`results/s6_sandwell.json`, `figures/s6_sandwell.png`; run 30 Nov, seeds 0–9)
 
 Chosen on seed 0 validation: A = 2000 km⁴, window 80 km (full method 665.9 m). Both are the **smallest values in their
-grids**. A hardly matters (all five within 1.5 m at any window); the window does (about 666, 672 and 705 m at 80, 160
+grids**. A hardly matters (all five within 1.6 m at any window); the window does (about 666, 672 and 705 m at 80, 160
 and 320 km), and windows below 80 km were not tried. The global-slope band-pass variant reproduced the saved Baseline 1
 numbers in all ten seeds.
 
@@ -428,9 +428,11 @@ numbers in all ten seeds.
 
 Full against the spline baseline: 44.8 m worse, better in 0/10.
 
-**Reading.** Neither ingredient helped here: downward continuation costs about 10 m, and a spatially varying slope
-changes little. The expected modest gain did not appear. The spline remains the strongest classical variant, and ML's
-margin over the classical method does not come from leaving these two steps out of Baseline 1.
+**Reading.** Neither ingredient helped here: downward continuation costs about 10 m, and the local slope changes
+little. The local slope is also fitted robustly (Huber) while Baseline 1's global slope is least squares, so that
+comparison changes two things at once and does not isolate regional variation. The expected modest gain did not appear.
+The spline remains the strongest classical variant, and ML's margin over the classical method does not come from
+leaving these two steps, in our form, out of Baseline 1.
 
 Added after seeing the results (a diagnostic, training cells of seed 0 only): the continued gravity behaves as expected
 physically, with larger amplitude and a slope of 8.9 m/mGal (band-pass: 12.8; an infinite slab with a density contrast
@@ -438,7 +440,8 @@ of 1700 kg/m³ gives about 14), but its linear correlation with the depth residu
 
 **Notes.** (i) This is our version of the method: the filter form and A were not checked against the 1994 paper, and
 there is no polishing step. It is not a test of the published global grid. (ii) The local-slope variants take the
-intercept as a median residual and end up about 30 m biased (Baseline 1: +8 m). (iii) East–west spacing in the FFT is
+intercept as a median residual and end up about 30 m biased (Baseline 1: +8 m); how much comes from the median and how
+much from the robust slopes was not separated. (iii) East–west spacing in the FFT is
 approximate (see the plan).
 
 ---
@@ -470,9 +473,11 @@ training-seed spread of E30.
 (0.89), U-Net 0.19 (0.46). **Test-error correlation** (mean over seeds): MLP and U-Net 0.90; ridge with MLP 0.75, with
 U-Net 0.72; LightGBM with the others 0.57–0.60.
 
-**Reading.** Mixing families did not beat plain averaging of two MLPs. Most of the gain under N1 comes from a weak
-comparator: the validation tiles picked LightGBM in seeds 5 and 9 and ridge in seeds 3 and 8, and all four picks did
-poorly on test. Validation tiles are a poor guide to which model, or which mix, will do best on other tiles.
+**Reading.** Mixing families did not beat plain averaging of two MLPs. The validation tiles picked the member that
+was also best on test (the 1×1 MLP) in 6 of 10 seeds. Most of the gain under N1 comes from their failures: they picked
+LightGBM in seeds 5 and 9 and ridge in seed 3, each last of the four on test and 86–97 m behind the fitted weights
+(272 of the 321 m summed gain). In seed 8 they picked ridge, which came second. So validation tiles are an unreliable,
+not a useless, guide to which model will do best on other tiles.
 
 Comparisons made after seeing the results (no claims): equal weights (277.2 m) were better on average than fitted
 weights (283.6 m), though fitted weights still won 4/10 seeds; against always using the 1×1 MLP, the model that
@@ -507,7 +512,7 @@ S5–S7 are follow-ups on seeds already examined, not confirmation on fresh data
 - **S5, survey planning: choosing ship legs to cover a tile beats choosing them at random.** With 4 legs of about
   10 km per test tile, the coverage-based choice gives 205 m against 233 m for random legs (T1 confirmed, 10/10).
   Weighting the choice by the MLP–ridge disagreement is worse than plain coverage (217 m; T2 not confirmed).
-- **S6, a closer Smith & Sandwell baseline: no gain.** Downward continuation plus a regionally varying slope gives
+- **S6, a closer Smith & Sandwell baseline: no gain.** Downward continuation plus a local, robustly fitted slope gives
   684 m against 674 m for Baseline 1 (F1 not confirmed); ridge stays 356 m ahead (F2 confirmed, 10/10).
 - **S7, ensemble: mixing model families does not beat plain averaging.** Weights fitted on validation give 284 m
   against 316 m for the single member chosen on validation (8/10, but too variable: N1 not confirmed) and 282 m for the
