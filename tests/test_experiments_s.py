@@ -292,3 +292,74 @@ def test_combine_makes_every_choice_on_validation():
     again = combine(moved, y)
     assert again["best_single"] == "ridge" and np.allclose(again["weights"], out["weights"])
 
+
+# ----------------------------------------------------------------------------- S6
+def test_transfer_half_response_at_160_km_and_damps_short_waves():
+    from experiments.s6_sandwell import transfer
+    assert abs(float(transfer(np.array(1 / 160), 0.0, 0.0)) - 0.5) < 1e-9
+    assert float(transfer(np.array(0.0), 4.0, 9500.0)) == 0.0
+    assert float(transfer(np.array(0.2), 4.0, 9500.0)) < 0.05
+
+
+def _wave():
+    x = np.arange(400) * 2.0                       # exactly 20 wavelengths: periodic, so no padding is needed
+    return np.tile(np.cos(2 * np.pi * x / 40.0), (200, 1))
+
+
+def test_continuation_amplifies_a_sinusoid_by_exp_2pi_k_d():
+    from experiments.s6_sandwell import continue_downward
+    g = _wave()
+    out = continue_downward(g, np.full(g.shape, 4.0), 0.0, 2.0, 2.0, pad=0)
+    assert abs(out.max() / np.exp(2 * np.pi * 4 / 40) - 1) < 1e-3
+
+
+def test_continuation_interpolates_between_depth_levels():
+    from experiments.s6_sandwell import continue_downward
+    g = _wave()
+    at = {d: continue_downward(g, np.full(g.shape, d), 9500.0, 2.0, 2.0, pad=0) for d in (4.0, 4.25, 4.5)}
+    assert np.allclose(at[4.25], (at[4.0] + at[4.5]) / 2)
+
+
+def test_huber_fit_ignores_outliers():
+    from experiments.s6_sandwell import huber_fit
+    rng = np.random.default_rng(0)
+    x = rng.normal(0, 10, 5000)
+    y = 1 + 2 * x + rng.normal(0, 1, 5000)
+    y[:250] += 500
+    a, b = huber_fit(x, y)
+    assert abs(b - 2) < 0.05 and abs(a - 1) < 0.5
+
+
+def test_local_slope_varies_clips_and_falls_back():
+    from affine import Affine
+
+    from experiments.s6_sandwell import local_slope
+    t = Affine(0.0043, 0, -20.0, 0, -0.0043, 23.0)
+    rng = np.random.default_rng(0)
+    x = rng.normal(0, 10, (600, 1200))
+    resid = x * np.where(np.arange(1200) < 600, 1.0, 3.0)
+    everywhere = np.ones(x.shape, bool)
+    s = local_slope(x, resid, everywhere, 80.0, t)
+    assert np.isfinite(s).all()
+    assert abs(np.median(s[:, :300]) - 1) < 0.1 and abs(np.median(s[:, 900:]) - 3) < 0.1
+    assert np.all(local_slope(x, -2 * x, everywhere, 80.0, t) == 0)
+    left = np.zeros(x.shape, bool)
+    left[:, :300] = True                            # no training cells on the right: global slope (about 1)
+    assert abs(np.median(local_slope(x, resid, left, 80.0, t)[:, 900:]) - 1) < 0.1
+
+
+@needs_data
+def test_s6_uses_train_depths_only(labels, roles0, perturbed_depth):
+    import xarray as xr
+
+    from experiments.s6_sandwell import full_prediction
+    from src.split import DATA
+    path = DATA / "raw" / "grav_crop.nc"
+    if not path.exists():
+        pytest.skip("gravity crop not available")
+    with xr.open_dataset(path) as ds:
+        crop = ds["z"].load()
+    depth, _, t = labels
+    a = full_prediction(depth, roles0, t, crop, 9500.0, 160.0)
+    b = full_prediction(perturbed_depth, roles0, t, crop, 9500.0, 160.0)
+    assert np.isfinite(a).all() and np.allclose(a, b)
