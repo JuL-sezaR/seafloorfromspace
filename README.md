@@ -14,14 +14,18 @@ only, never as an input (only GEBCO's land mask is used, for distance to coast).
 - Progress report section drafts (due 8 Dec): [`docs/progress_report/`](docs/progress_report/)
 
 ## Main results so far
-Test RMSE on held-out 2°×2° tiles, mean ± std over 10 tile assignments (details: `docs/report_notes.md`):
+Test RMSE (m) on held-out 2°×2° tiles, mean ± std over tile assignments (details: `docs/report_notes.md`). Seeds
+10–14 were run once under a frozen protocol (§7.33):
 
-| model | RMSE (m) |
-|---|---|
-| classical linear method (sounding trend + k · band-pass gravity) | 674 ± 140 |
-| LightGBM, all features | 370 ± 41 |
-| ridge, all features | 328 ± 63 |
-| ridge + residual U-Net with geology channels | 298 ± 30 |
+| model | seeds 0–9 | holdout, seeds 10–14 |
+|---|---|---|
+| classical linear method (sounding trend + k · band-pass gravity) | 674 ± 140 | 748 ± 46 |
+| LightGBM, all features | 370 ± 41 | 390 ± 133 |
+| ridge, all features | 328 ± 63 | 380 ± 21 |
+| ridge + residual U-Net with geology channels | 298 ± 30 | 352 ± 49 |
+| ridge + residual 1×1 MLP | 286 | 333 ± 52 |
+
+On the holdout, ridge beats the classical method in 5/5 assignments; neither network's gain over ridge is confirmed.
 
 With a random cell split, LightGBM scores 56 m; with the geographic split, 363 m (6.5×). The model ranking
 flips.
@@ -31,7 +35,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.14 (uv can install it
 
 ```
 uv sync            # creates .venv from uv.lock (PyTorch with CUDA 12.8 on Windows/Linux)
-uv run pytest      # 52 tests; data-dependent tests are skipped until the data below exist
+uv run pytest      # 88 tests; data-dependent tests are skipped until the data below exist
 ```
 
 ## Data
@@ -147,7 +151,7 @@ Figures: `uv run python plot_explainers.py` (split figures) and `uv run python p
 (`figures/results_*.png`); the follow-up scripts draw their own figures.
 
 Split tables: `splits/tiles.csv` (seeds 0–4), `splits/tiles_confirm.csv` (5–9) and `splits/tiles_holdout.csv`
-(10–14, unseen; see `docs/holdout_protocol.md`) are in git. `uv run python -m src.split --confirm` /
+(10–14, used once by `experiments.holdout`, which now refuses to run again; see `docs/holdout_protocol.md`) are in git. `uv run python -m src.split --confirm` /
 `--holdout` rebuild them only if missing.
 
 All seeds are fixed. Re-runs on our machine (16-thread CPU + RTX 3060) reproduce the saved numbers exactly;
