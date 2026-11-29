@@ -15,7 +15,7 @@ so; those are often the most useful findings.
 | confirmation seeds 5–9 | `4c743c4` |
 | H3 | `79d4d83` |
 | patch size | `e606217` |
-| holdout seeds 10–14 | `141894e` |
+| holdout seeds 10–14 (split built at `141894e`) | `c7344bc` |
 | location features (E19) | `3d0b6af` |
 | Aegean transfer (E20) | `6ed0bb6` |
 | external-review checks (E21–E24) | `f8efd8a` |
@@ -23,7 +23,8 @@ so; those are often the most useful findings.
 
 **Stage of each experiment.** E1–E12 were developed on seeds 0–4. E13 was the first use of seeds 5–9. E14,
 E15 and E21–E24 are follow-ups on seeds 0–9, which had already been looked at; their plans were committed
-before they ran, but the seeds were not new. Seeds 10–14 are still unseen. "Confirmed" and "supported" are
+before they ran, but the seeds were not new. Seeds 10–14 were used once, on 23 Nov, under a
+frozen protocol. "Confirmed" and "supported" are
 the project's own decision rules fixed in advance (not statistical tests), and the 10 assignments reuse the
 same 70 tiles, so they are not 10 independent field validations.
 
@@ -769,9 +770,15 @@ models trained on all our labels; the 1×1 MLP added by the plan amendment §7.3
 
 
 
-## Reserved: holdout seeds 10–14
-Built with the same rules and never looked at (`141894e`). Use them **once**, for the final number of any
-model that is changed from now on.
+## Holdout: seeds 10–14 (pre-registered, run once 23 Nov, `docs/report_notes.md` §7.33)
+Split built at `141894e`, protocol frozen at `c7344bc`, result `results/holdout.json`.
+
+- **Expectation** (protocol): P1, ridge < classical, holds; the open questions are P7 (U-Net vs 1×1 MLP) and P8
+  (1×1 MLP < ridge).
+- **Outcome:** P1 confirmed (+368 m, 5/5). P8 not confirmed (4/5, mean +47 m < std 58). 1×1 MLP < U-Net confirmed
+  (5/5, +19 m). Spline < linear and gravity on top of geology confirmed; U-Net < ridge, U-Net < LightGBM and
+  ridge < LightGBM not confirmed.
+- Ridge scores worse than on seeds 0–9 (380 vs 328 m). The seeds are now used up.
 
 ---
 
