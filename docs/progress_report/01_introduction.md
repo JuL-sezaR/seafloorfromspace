@@ -54,16 +54,16 @@ gain from more complex models on the same inputs depended on the architecture an
 
 Test RMSE in metres on held-out tiles, mean ± standard deviation across tile assignments (descriptive
 spread). Seeds 0–4 were used while the models were developed; seeds 5–9 were first used after the
-designs were fixed.
+designs were fixed. Seeds 10–14 (holdout) were run once, after the protocol was frozen.
 
-| model | seeds 0–4 (development) | seeds 5–9 (after the design was fixed) |
-|---|---|---|
-| classical linear method (sounding trend + band-pass gravity) | 653 ± 171 | 695 ± 117 |
-| ridge, all features | 331 ± 76 | 325 ± 57 |
-| LightGBM, all features | 363 ± 33 | 377 ± 50 |
-| ridge + residual U-Net with geology channels | 285 ± 25 | 311 ± 32 |
-| *paired: ridge − classical* | *−322 (better in 5/5)* | *−370 (5/5): confirmed* |
-| *paired: U-Net − ridge* | *−46 (3/5)* | *−14 (3/5): not confirmed* |
+| model | seeds 0–4 (development) | seeds 5–9 (after the design was fixed) | seeds 10–14 (holdout) |
+|---|---|---|---|
+| classical linear method (sounding trend + band-pass gravity) | 653 ± 171 | 695 ± 117 | 748 ± 46 |
+| ridge, all features | 331 ± 76 | 325 ± 57 | 380 ± 21 |
+| LightGBM, all features | 363 ± 33 | 377 ± 50 | 390 ± 133 |
+| ridge + residual U-Net with geology channels | 285 ± 25 | 311 ± 32 | 352 ± 49 |
+| *paired: ridge − classical* | *−322 (better in 5/5)* | *−370 (5/5): confirmed* | *−368 (5/5): confirmed* |
+| *paired: U-Net − ridge* | *−46 (3/5)* | *−14 (3/5): not confirmed* | *−28 (4/5): not confirmed* |
 
 Seeds 5–9 are new assignments of the same 70 labelled tiles, so they test whether results replicate on
 new block assignments, not whether they transfer to a new region. Over all 10 seeds the means are 674,
@@ -72,12 +72,12 @@ new block assignments, not whether they transfer to a new region. Over all 10 se
 The other metrics promised in the proposal, for the same models (mean over seeds; bias = prediction minus
 truth, negative = too deep):
 
-| model | MAE 0–4 | MAE 5–9 | bias 0–4 | bias 5–9 | within ±100 m, 0–4 | within ±100 m, 5–9 |
-|---|---|---|---|---|---|---|
-| classical linear method | 445 | 519 | −21 | +37 | 25% | 17% |
-| ridge, all features | 243 | 253 | −14 | +6 | 28% | 26% |
-| LightGBM, all features | 288 | 284 | −68 | −63 | 22% | 25% |
-| ridge + residual U-Net with geology | 223 | 233 | −39 | −16 | 28% | 30% |
+| model | MAE 0–4 | MAE 5–9 | MAE 10–14 | bias 0–4 | bias 5–9 | bias 10–14 | within ±100 m, 0–4 | 5–9 | 10–14 |
+|---|---|---|---|---|---|---|---|---|---|
+| classical linear method | 445 | 519 | 536 | −21 | +37 | +95 | 25% | 17% | 15% |
+| ridge, all features | 243 | 253 | 288 | −14 | +6 | −11 | 28% | 26% | 25% |
+| LightGBM, all features | 288 | 284 | 288 | −68 | −63 | +38 | 22% | 25% | 25% |
+| ridge + residual U-Net with geology | 223 | 233 | 260 | −39 | −16 | +14 | 28% | 30% | 26% |
 
 By MAE the U-Net beats ridge in 3/5 seeds in both groups, as by RMSE.
 
@@ -103,7 +103,8 @@ By MAE the U-Net beats ridge in 3/5 seeds in both groups, as by RMSE.
    that would need an equivalence margin defined in advance.
    A follow-up on seeds 0–9 separated the two things the U-Net adds: a per-cell (1×1) correction with the
    same inputs and training reached 286 m against the U-Net's 298 m (U-Net better in 2/10 seeds), so
-   spatial context did not add to a nonlinear per-cell correction here.
+   spatial context did not add to a nonlinear per-cell correction here. On the holdout the per-cell correction
+   again beat the U-Net (5/5 seeds, by 19 m on average), but its own gain over ridge was not confirmed (4/5).
 5. **The VGG gain is slightly larger on locally elevated cells, but H3 is not confirmed.** For LightGBM,
    adding the VGG lowered RMSE by 3.8% on cells at least 100 m above their surroundings (topographic
    position index ≥ 100 m, our "seamount/ridge" class) and by 2.7% on the abyssal plain. The direction
