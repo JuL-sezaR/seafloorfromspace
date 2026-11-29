@@ -18,7 +18,7 @@
 \large Predicting Bathymetry from Satellite Gravity off Northwest Africa\\[2pt]
 \normalsize Report of the work so far (AID202, Project 09)}
 \author{Yusuf Mert Y\i ld\i z \and Sezer Aptourachman}
-\date{22 November 2026}
+\date{29 November 2026}
 
 \begin{document}
 \maketitle
@@ -42,8 +42,10 @@ that are not in our compilation), ridge + $1\times1$ MLP reaches about 250\,m RM
 applicability of the inputs; outside it every model degrades (850--1360\,m), and ridge alone falls behind
 the classical method there. The
 vertical gravity gradient's expected advantage on small, steep features was not confirmed, and transfer to
-the Aegean Sea was weak. All results so far use tile assignments that were examined during development; a
-frozen protocol for five unused assignments is in preparation.
+the Aegean Sea was weak. These numbers use tile assignments that were examined during development. On five
+reserved assignments, run once under a frozen protocol, ridge beats the classical method in all five (380
+\emph{vs} 748\,m), the per-cell correction beats the U-Net (333 \emph{vs} 352\,m), and neither network's gain
+over ridge is confirmed.
 \end{abstract}
 
 \section{Question and hypotheses}
@@ -95,8 +97,8 @@ The 143 tiles of $2^\circ\times2^\circ$ (70 with labels) are assigned to train/v
 70/15/15\% of the labelled cells fall into each set ($\pm$1\%), with validation and test depth-balanced to
 train (mean depth within 150\,m, share shallower than 1\,km within 2 points). Training cells within 16\,km of
 a validation or test tile are dropped (Fig.~\ref{fig:split}). Five assignments (seeds 0--4) were frozen before
-any model was trained, five more (5--9) were kept unused for confirming later choices, and five (10--14) are
-reserved and still unused. All models use one shared metric function (RMSE, MAE, bias, share within
+any model was trained, five more (5--9) were kept unused for confirming later choices, and five (10--14) were
+reserved and used once at the end (Section~\ref{sec:holdout}). All models use one shared metric function (RMSE, MAE, bias, share within
 $\pm$100\,m) and are compared per seed.
 
 \textbf{Disclosure.} During development we looked at test results of seeds 0--4: the classical method's for
@@ -184,6 +186,53 @@ ridge from 635 to 328\,m and LightGBM from 613 to 370\,m (10/10 each); replacing
 classical method by a spline lowers it from 674 to 640\,m (10/10). Removing sediment from the full ridge
 model costs 131\,m (seeds 0--4) and 152\,m (5--9). Input ablation (seeds 0--4, ridge / LightGBM): gravity only
 1062 / 936, + VGG 1018 / 904, + distance to coast 867 / 732, + sediment 460 / 404, + age 331 / 361\,m.
+
+\subsection{Holdout assignments (seeds 10--14)}\label{sec:holdout}
+The protocol (models, claims and decision rules) was frozen before seeds 10--14 were used, and the run was
+made once. 37 of the 45 test tiles had been test tiles before, so this is a validation on pre-assigned splits,
+not a new geographic holdout.
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lcrrr}
+\toprule
+model & test RMSE (m) & MAE (m) & bias (m) & within $\pm$100\,m\\
+\midrule
+classical method (linear) & $748\pm46$ & 536 & $+95$ & 15.4\%\\
+classical method (spline) & $732\pm42$ & 522 & $+94$ & 17.0\%\\
+ridge, geology only & $574\pm97$ & 444 & $+70$ & 12.8\%\\
+LightGBM, geology only & $678\pm137$ & 533 & $+101$ & 13.3\%\\
+LightGBM, all features & $390\pm133$ & 288 & $+38$ & 25.0\%\\
+ridge, all features & $380\pm21$ & 288 & $-11$ & 24.7\%\\
+ridge + residual U-Net & $352\pm49$ & 260 & $+14$ & 26.1\%\\
+ridge + $1\times1$ MLP & $333\pm52$ & 248 & $+18$ & 27.3\%\\
+\bottomrule
+\end{tabular}
+\caption{Seeds 10--14, mean over seeds ($\pm$ std).}
+\end{table}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llrcl}
+\toprule
+claim (first model has lower RMSE) & role & mean gain (m) & seeds & verdict\\
+\midrule
+ridge $<$ classical & primary & 368 & 5/5 & confirmed\\
+$1\times1$ MLP $<$ ridge & secondary & 47 & 4/5 & not confirmed\\
+$1\times1$ MLP $<$ U-Net & always reported & 19 & 5/5 & confirmed\\
+U-Net $<$ $1\times1$ MLP & always reported & $-19$ & 0/5 & not confirmed\\
+spline $<$ linear (classical) & additional & 16 & 5/5 & confirmed\\
+ridge, all $<$ ridge, geology only & additional & 194 & 5/5 & confirmed\\
+U-Net $<$ ridge & additional & 28 & 4/5 & not confirmed\\
+U-Net $<$ LightGBM & additional & 38 & 2/5 & not confirmed\\
+ridge $<$ LightGBM & additional & 10 & 2/5 & not confirmed\\
+\bottomrule
+\end{tabular}
+\caption{Pre-registered claims on seeds 10--14.}
+\end{table}
+
+All models except the geology-only ridge score worse than on seeds 0--9. The tile bootstrap of
+$1\times1$ MLP $-$ ridge, $[-88,-1]$\,m, barely excludes zero, which does not change the verdict. The per-seed
+gaps between the two networks (1--43\,m) are of the size of the training-seed spread, and each was trained once
+per seed.
 
 \subsection{The evaluation protocol changes the conclusion}
 With a random cell split (no buffer), LightGBM scores 56\,m instead of 363\,m; its geographic RMSE is 6.5
@@ -385,33 +434,32 @@ Fig.~\ref{fig:aoa}.}\label{fig:map}
 \section{Conclusions so far}
 \begin{enumerate}\itemsep1pt
 \item \textbf{H1} (as a system comparison): yes with geological inputs. Ridge on gravity and geology lowers the
-classical method's RMSE from 674 to 328\,m; with gravity alone the models are worse than the classical method.
+classical method's RMSE from 674 to 328\,m (holdout: 748 to 380\,m, 5/5); with gravity alone the models are
+worse than the classical method.
 \item \textbf{H2}: depends on the inputs. With the same 12 inputs a tree model is not better than ridge; in
-controlled comparisons nonlinearity helps a little (spline $-34$\,m, 10/10; per-cell MLP on ridge $-42$\,m).
+controlled comparisons nonlinearity helps a little (spline $-34$\,m, 10/10, confirmed again on the holdout;
+per-cell MLP on ridge $-42$\,m, not confirmed on the holdout, 4/5).
 \item \textbf{H3}: not confirmed; ``small and steep'' could not be tested with the available coverage.
 \item \textbf{H4}: depends on the model. The random split flatters models that can use neighbouring cells and
 changes the ranking.
 \item Spatial context, as learned by a U-Net or by larger convolution windows on these inputs, did not
 improve on a per-cell correction. A Bayesian test with a $\pm$10\,m region of practical equivalence can
-decide neither that one of these models is better nor that they are equivalent.
+decide neither that one of these models is better nor that they are equivalent on seeds 0--9. On the holdout
+the per-cell correction beat the U-Net in 5/5 assignments (19\,m on average).
 \item The area of applicability of the inputs predicts where the map fails, also against an external
 reference: ridge + $1\times1$ MLP about 250\,m RMSE inside, 860\,m outside; outside it, ridge alone falls
 behind the classical method.
 \end{enumerate}
 
 \section{Limitations and next steps}
-All results come from tile assignments examined during development; the five reserved assignments (seeds
-10--14) will be used once, with a protocol frozen beforehand (primary: ridge vs classical; secondary:
-$1\times1$ MLP vs ridge; U-Net vs $1\times1$ reported in either direction). 37 of their 45 test tiles were
-test tiles before, so this stage is a validation on pre-assigned splits, not a new geographic holdout. The
+Apart from Section~\ref{sec:holdout}, results come from tile assignments examined during development, and the
+reserved assignments are now used up: any model changed from here on has no untouched test. The holdout is a
+validation on pre-assigned splits of the same tiles, not a new geographic holdout. The
 classical method is a simplified implementation, the Aegean is the only second region, and the labels carry
 no per-cell cruise or system information. Many analyses were run on the same ten assignments, so single
 ``confirmed'' results among them may be chance findings; the largest effects agree across every method used
 (seed counts, tile bootstrap, Bayesian test, and the external reference of GEBCO grid values at
-GEBCO-measured cells outside our compilation). The choice between the best models (ridge + $1\times1$ MLP
-286\,m, ridge + U-Net 298\,m) rests on seeds that had already been examined; the reserved assignments will
-test it once, with the decisions frozen beforehand. Still to do: freezing and running the holdout protocol,
-and the progress and final reports.
+GEBCO-measured cells outside our compilation). Still to do: the progress and final reports.
 
 \begin{thebibliography}{9}\small
 \bibitem{annan} Annan, R.\,F. \& Wan, X. (2022). Recovering bathymetry of the Gulf of Guinea using
