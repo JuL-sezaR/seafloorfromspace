@@ -6,7 +6,7 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 
 **Golden rule:** once the train/val/test split is frozen, nobody changes it after seeing model results.
 
-**Status 21 Nov:** results so far are in `docs/report_notes.md` (ordered by report section) and
+**Status 29 Nov:** the holdout (seeds 10–14) has been run once; results so far are in `docs/report_notes.md` (ordered by report section) and
 `results/checkpoint_2026-11-21.md`; figures in `figures/`; per-seed numbers in `results/*.json`.
 
 ---
@@ -77,7 +77,7 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 - [x] M: Extra: Baseline 1 error vs distance to training data; tile-size sensitivity (`experiments/`)
 - [x] M: Extra: leave-a-latitude-band-out stress test (`experiments/leave_region_out.py`): all models degrade (ridge 1.29×, U-Net 1.50×, Baseline 1 1.96×); ridge is the most robust (report notes 7.16, experiment log E18)
 - [x] M: Extra: final holdout split seeds 10–14 reserved, unseen (`splits/tiles_holdout.csv`); use once, for any model changed from now on
-- [ ] M+S: Agree on and freeze the holdout protocol (`docs/holdout_protocol.md`, draft 22 Nov) before anything runs on seeds 10–14
+- [x] M+S: Agree on and freeze the holdout protocol (`docs/holdout_protocol.md`): frozen 23 Nov (`c7344bc`), run once by M (`ced465e`); results in report notes 7.33
 - [x] M: Extra: experiment log with expectation vs outcome for every experiment (`docs/experiment_log.md`)
 - [x] M: Extra: GlobSed leakage check: read Straume et al. 2019; in our region GlobSed = Divins (2003), no bathymetry step described
 - [x] S: S1 gravity-error-aware ridge / LightGBM (input and sample weight), seeds 0–9 (`docs/experiments_s.md`): no useful gain. Ridge + input +3.5 m (not confirmed); LightGBM + input +8.1 m (supported) but a shuffled column gives +9.7 m, so not attributable to gravity error; as a weight it hurts
