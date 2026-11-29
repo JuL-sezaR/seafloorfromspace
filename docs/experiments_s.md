@@ -369,6 +369,42 @@ the scored cells are more than 25 km from the track. So the benefit stays close 
 
 ---
 
+## S5 results (`results/s5_survey.json`, `figures/s5_survey.png`; run 30 Nov, seeds 0–9)
+
+Test RMSE (m) on the scored cells, mean ± std over seeds. Every strategy fits the same number of soundings at each
+budget (each leg gives 50): about 570, 1120, 2220, 4350 and 8190 per seed at 1, 2, 4, 8 and 16 legs.
+
+| legs per tile | random (20 draws) | spread | disagreement | applicability |
+|---|---|---|---|---|
+| 0 (ridge alone) | 327.0 ± 63.5 | 327.0 ± 63.5 | 327.0 ± 63.5 | 327.0 ± 63.5 |
+| 1 | 283.7 ± 44.3 | 275.6 ± 47.0 | 268.4 ± 25.5 | 287.8 ± 39.9 |
+| 2 | 259.9 ± 31.7 | 254.2 ± 51.1 | 241.9 ± 24.0 | 258.0 ± 33.9 |
+| **4 (primary)** | 232.9 ± 28.0 | 204.8 ± 25.8 | 217.4 ± 30.8 | 217.9 ± 33.9 |
+| 8 | 199.6 ± 24.7 | 169.6 ± 16.8 | 180.5 ± 19.4 | 181.6 ± 24.6 |
+| 16 | 171.5 ± 22.1 | 145.8 ± 14.5 | 157.3 ± 21.6 | 150.6 ± 15.5 |
+
+| claim (4 legs) | result | verdict |
+|---|---|---|
+| T1 spread < random | spread is 28.1 m better on average (std 20.4), 10/10 seeds | **confirmed** |
+| T2 disagreement < spread | disagreement is 12.5 m **worse** on average, better in 1/10 seeds | **not confirmed** |
+
+**Reading.** Choosing legs to cover the tile beats choosing them at random: 4 spread legs (204.8 m) come close to
+8 random ones (199.6 m), and 8 spread legs (169.6 m) match 16 random ones (171.5 m) with about half the soundings.
+Weighting the choice by the disagreement between the MLP and ridge did not improve on plain coverage at the primary
+budget. The comparisons across budgets here are descriptive, not claims.
+
+Not claimed in advance: disagreement is ahead of spread on average at 1 and 2 legs (by 7 and 12 m), but only in 5 of
+10 seeds, and behind it from 4 legs on. We did not check why. The applicability weighting (secondary) is also behind
+spread at 4 legs, and close to random at 1 and 2.
+
+**Notes.** (i) The noise ratio chosen on validation was the **largest in its grid (1) in all ten seeds**, and the
+length scale was the largest (160 km) in three; wider grids were not tried. (ii) Of 115 tile evaluations, 5 had fewer
+than 4 candidate legs, 23 fewer than 16 and 1 had none, so the larger budgets are not fully used everywhere. (iii) The
+0-leg value is ridge on the scored cells only, so it differs slightly from ridge on all test cells (328.0 m). (iv) The
+checkerboard caveat above applies: these gains are optimistic compared with a real survey, and ship time is ignored.
+
+---
+
 ## S6 results (`results/s6_sandwell.json`, `figures/s6_sandwell.png`; run 30 Nov, seeds 0–9)
 
 Chosen on seed 0 validation: A = 2000 km⁴, window 80 km (full method 665.9 m). Both are the **smallest values in their
