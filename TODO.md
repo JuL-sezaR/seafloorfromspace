@@ -84,6 +84,9 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 - [x] S: S2 label-efficiency curve: skill vs share of training tiles (`docs/experiments_s.md`): ridge with 25% of the tiles (401 m) beats Baseline 1 with 100% (674 m) in 10/10 seeds (L1 confirmed); ridge is still improving at 50% (L2 not confirmed)
 - [x] S: S3 coherence of predictions by wavelength, 15–120 km (`docs/experiments_s.md`): ridge about 0.1–0.2 more coherent than Baseline 1 at 20–60 km (within seed spread), no skill below about 12 km; tracks cannot see above about 120 km
 - [x] S: S4 sparse-sounding hybrid: ML prior + K soundings in the held-out tile (`docs/experiments_s.md`): 100 scattered soundings per tile cut ridge from 328 to 123 m (K1 confirmed, 10/10); one straight track only to 286 m
+- [ ] S: S5 survey planning: place the next ship track in a held-out tile where the GP / applicability map expects the largest error, compared with a random track (builds on S4; seeds 0–9, plan committed first)
+- [ ] S: S6 Smith & Sandwell (1994) classical baseline: wavenumber-domain gravity-to-depth transfer with a regionally varying ratio, against the current Baseline 1 and the ML models (seeds 0–9, plan committed first)
+- [ ] S: S7 ensemble across model families (ridge, 1×1 MLP, U-Net, LightGBM) with weights fitted on validation tiles (seeds 0–9, plan committed first)
 
 ### Stretch goals (only if everything above is done)
 - [ ] [GPU] Self-supervised gravity embeddings (masked autoencoder on all gravity patches) → linear probe + CNN init
