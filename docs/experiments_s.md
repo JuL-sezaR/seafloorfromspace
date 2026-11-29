@@ -486,7 +486,8 @@ weight 0.49 and scored 459 m on test.
 
 # Summary for the report
 
-All four experiments use seeds 0–9 and the project's verdict rule; the plans were committed before running.
+All seven experiments use seeds 0–9 and the project's verdict rule; the plans were committed before running.
+S5–S7 are follow-ups on seeds already examined, not confirmation on fresh data.
 
 - **S1, gravity error as input or weight: no useful gain.** Ridge + input improves by 3.5 m (not confirmed, 7/10).
   LightGBM + input improves by 8.1 m (supported, 9/10), but a shuffled, information-free column improves it by 9.7 m,
@@ -503,9 +504,21 @@ All four experiments use seeds 0–9 and the project's verdict rule; the plans w
   cut ridge's RMSE from 328 to 123 m (K1 confirmed, 10/10) and let even the classical method reach 145 m. A single
   straight track of up to 100 cells only gets ridge to 286 m, because 82% of the cells are more than 25 km away. With
   sparse, clustered soundings the gravity-based prior is worth about 200 m over the classical method.
+- **S5, survey planning: choosing ship legs to cover a tile beats choosing them at random.** With 4 legs of about
+  10 km per test tile, the coverage-based choice gives 205 m against 233 m for random legs (T1 confirmed, 10/10).
+  Weighting the choice by the MLP–ridge disagreement is worse than plain coverage (217 m; T2 not confirmed).
+- **S6, a closer Smith & Sandwell baseline: no gain.** Downward continuation plus a regionally varying slope gives
+  684 m against 674 m for Baseline 1 (F1 not confirmed); ridge stays 356 m ahead (F2 confirmed, 10/10).
+- **S7, ensemble: mixing model families does not beat plain averaging.** Weights fitted on validation give 284 m
+  against 316 m for the single member chosen on validation (8/10, but too variable: N1 not confirmed) and 282 m for the
+  average of two MLP runs (N2 not confirmed). Equal weights give 277 m, which was not a claim.
 
 **Limits to state in the report.** S3 covers only 15–120 km (the longest wavelength per window is 57–115 km). S4 is a
 different task from the main comparison (sparse in-tile data), uses scatter as an optimistic bound and tests one
 east–west track per tile. S1's control and S3's per-seed breakdown were added or reported after seeing results and
-are labelled as such. All results come from seeds 0–9, which M's other experiments have also used; seeds 10–14 were
-not touched.
+are labelled as such. S5 is optimistic (a candidate leg lies next to every scored box, ship time is ignored) and its
+validation-chosen noise ratio is at the edge of its grid in all seeds. S6 is our version of the method, not checked
+against the 1994 paper, with both chosen settings at the smallest grid value. In S7 the validation tiles had already
+been used for early stopping, and the retrained networks differ from the saved ones (U-Net by up to 40 m). All
+results come from seeds 0–9, which M's other experiments have also used; none of these experiments touched seeds
+10–14.
