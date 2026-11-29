@@ -239,7 +239,7 @@ def _plot(rmse: dict, path):
                     mec="white", mew=1, lw=2, capsize=0, elinewidth=1, label=name)
     ax.set_xticks(x, [str(b) for b in BUDGETS])
     ax.set_xlabel("legs surveyed per test tile (about 10 km each)")
-    ax.set_ylabel("test RMSE on scored cells (m), mean ± std over seeds")
+    ax.set_ylabel("test RMSE on scored cells (m)\nmean ± std over seeds")
     ax.set_ylim(bottom=0)
     ax.grid(axis="y", color=grid, lw=0.8)
     ax.set_axisbelow(True)
