@@ -80,8 +80,8 @@ contain labels, with very uneven counts (106 to 127,000 labelled cells per tile)
   `2617c05`, before any model was trained. Seed 0 is the main split. Five further assignments (seeds
   5–9, `splits/tiles_confirm.csv`) were kept unused for confirming later choices. They are new
   assignments of the same 70 tiles, so they test whether results replicate on new block assignments.
-  Five more (seeds 10–14) are reserved, unseen, for the final numbers. The tables are never rewritten
-  after results are seen.
+  Five more (seeds 10–14) were reserved and used once, on 23 November, under a protocol frozen beforehand;
+  37 of their 45 test tiles had been test tiles before. The tables are never rewritten after results are seen.
 - **Normalisation** statistics come from training cells only.
 
 ![Data and split overview](../../figures/data_and_split_overview.png)
