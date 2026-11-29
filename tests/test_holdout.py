@@ -15,9 +15,13 @@ def test_protocol_is_frozen_only_when_the_status_line_says_so():
     assert not protocol_is_frozen("some text\nthe plan is FROZEN later\n")
 
 
-def test_the_real_protocol_file_is_not_frozen_yet():
-    from experiments.holdout import protocol_is_frozen
-    assert not protocol_is_frozen((ROOT / "docs" / "holdout_protocol.md").read_text(encoding="utf-8"))
+def test_the_holdout_is_used_up():
+    """Frozen on 23 Nov and run once: the real protocol is FROZEN and the committed result blocks a second run."""
+    from experiments.holdout import RESULT, check_ready, protocol_is_frozen
+    text = (ROOT / "docs" / "holdout_protocol.md").read_text(encoding="utf-8")
+    assert protocol_is_frozen(text) and RESULT.exists()
+    with pytest.raises(SystemExit, match="already exists"):
+        check_ready(text, [], RESULT.exists())
 
 
 def test_check_ready_refuses_unless_frozen_clean_and_unused():
