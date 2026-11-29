@@ -363,3 +363,62 @@ def test_s6_uses_train_depths_only(labels, roles0, perturbed_depth):
     a = full_prediction(depth, roles0, t, crop, 9500.0, 160.0)
     b = full_prediction(perturbed_depth, roles0, t, crop, 9500.0, 160.0)
     assert np.isfinite(a).all() and np.allclose(a, b)
+
+
+# ----------------------------------------------------------------------------- S5
+def _boxes(n=3):
+    r, c = np.mgrid[0:21 * n, 0:21 * n]
+    return r.ravel(), c.ravel()
+
+
+def test_split_boxes_is_a_checkerboard():
+    from experiments.s5_survey import split_boxes
+    legs, scored = split_boxes(*_boxes())
+    assert len(legs) == 5 and all(len(leg) == 441 for leg in legs) and len(scored) == 4 * 441
+    assert not set(np.concatenate(legs)) & set(scored)
+
+
+def test_split_boxes_drops_thin_candidates():
+    from experiments.s5_survey import split_boxes
+    r, c = _boxes()
+    first = (r < 21) & (c < 21)
+    keep = ~first | (r * 21 + c < 99)               # the first candidate box keeps 99 cells
+    legs, scored = split_boxes(r[keep], c[keep])
+    assert len(legs) == 4 and len(scored) == 4 * 441
+
+
+def test_leg_points_thins_evenly():
+    from experiments.s5_survey import leg_points
+    p = leg_points(np.arange(441))
+    assert len(set(p)) == 50 and p[0] == 0 and p[-1] == 440
+    assert np.array_equal(leg_points(np.arange(7)), np.arange(7))
+
+
+def test_greedy_order_spreads_out_and_follows_weights():
+    from experiments.s5_survey import greedy_order
+    xy = np.array([[0.0, 0], [1.0, 0], [100.0, 0], [0.5, 0], [99.5, 0]])
+    legs = [np.array([0]), np.array([1]), np.array([2])]
+    order = greedy_order(xy, np.ones(5), legs, 16, 10.0, 0.01)
+    assert order[0] in (0, 1) and order[1] == 2 and sorted(order) == [0, 1, 2]
+    assert greedy_order(xy, np.array([0.0, 0, 1, 0, 1]), legs, 1, 10.0, 0.01) == [2]
+    assert greedy_order(xy, np.ones(5), [], 4, 10.0, 0.01) == []
+
+
+def test_budget_zero_is_the_base_and_tiles_without_candidates_survive():
+    from experiments.s5_survey import STRATEGIES, evaluate_tiles, split_boxes
+    from src.evaluate import metrics
+    rng = np.random.default_rng(0)
+    tiles = []
+    for i in range(2):
+        r, c = _boxes()
+        legs, scored = split_boxes(r, c)
+        truth = rng.normal(-3000, 100, r.size)
+        tiles.append({"id": i, "xy": np.column_stack([c, r]) * 0.48, "truth": truth,
+                      "base": truth + rng.normal(50, 20, r.size), "legs": legs if i == 0 else [], "scored": scored,
+                      "weights": {s: np.ones(r.size) for s in ("disagreement", "applicability")}})
+    out = evaluate_tiles(tiles, (0, 4, 16), 20.0, 0.1)
+    want = metrics(np.concatenate([t["truth"][t["scored"]] for t in tiles]),
+                   np.concatenate([t["base"][t["scored"]] for t in tiles]))["rmse"]
+    for s in STRATEGIES:
+        assert abs(out[s][0]["rmse"] - want) < 1e-9 and out[s][0]["revealed"] == 0
+        assert out[s][16]["rmse"] < want and out[s][16]["revealed"] <= 5 * 50
