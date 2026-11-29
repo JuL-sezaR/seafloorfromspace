@@ -369,6 +369,44 @@ the scored cells are more than 25 km from the track. So the benefit stays close 
 
 ---
 
+## S6 results (`results/s6_sandwell.json`, `figures/s6_sandwell.png`; run 30 Nov, seeds 0–9)
+
+Chosen on seed 0 validation: A = 2000 km⁴, window 80 km (full method 665.9 m). Both are the **smallest values in their
+grids**. A hardly matters (all five within 1.5 m at any window); the window does (about 666, 672 and 705 m at 80, 160
+and 320 km), and windows below 80 km were not tried. The global-slope band-pass variant reproduced the saved Baseline 1
+numbers in all ten seeds.
+
+| variant | test RMSE (m), mean ± std | gain over Baseline 1 (m) | seeds better |
+|---|---|---|---|
+| global slope, band-pass (= Baseline 1) | 674.2 ± 140.3 | – | – |
+| global slope, continued gravity | 684.8 ± 140.1 | −10.6 | 1/10 |
+| local slope, band-pass | 676.5 ± 134.8 | −2.3 | 5/10 |
+| local slope, continued (**full**) | 684.5 ± 135.4 | −10.3 | 3/10 |
+| spline baseline (E24) | 639.6 ± 139.5 | +34.5 | 10/10 |
+| ridge (all features) | 328.0 ± 63.4 | | |
+
+| claim | result | verdict |
+|---|---|---|
+| F1 full < Baseline 1 | the full method is 10.3 m **worse** on average, better in 3/10 seeds | **not confirmed** |
+| F2 ridge < full | ridge is 356.4 m better, 10/10 seeds | **confirmed** |
+
+Full against the spline baseline: 44.8 m worse, better in 0/10.
+
+**Reading.** Neither ingredient helped here: downward continuation costs about 10 m, and a spatially varying slope
+changes little. The expected modest gain did not appear. The spline remains the strongest classical variant, and ML's
+margin over the classical method does not come from leaving these two steps out of Baseline 1.
+
+Added after seeing the results (a diagnostic, training cells of seed 0 only): the continued gravity behaves as expected
+physically, with larger amplitude and a slope of 8.9 m/mGal (band-pass: 12.8; an infinite slab with a density contrast
+of 1700 kg/m³ gives about 14), but its linear correlation with the depth residual is slightly lower (0.63 against 0.65).
+
+**Notes.** (i) This is our version of the method: the filter form and A were not checked against the 1994 paper, and
+there is no polishing step. It is not a test of the published global grid. (ii) The local-slope variants take the
+intercept as a median residual and end up about 30 m biased (Baseline 1: +8 m). (iii) East–west spacing in the FFT is
+approximate (see the plan).
+
+---
+
 # Summary for the report
 
 All four experiments use seeds 0–9 and the project's verdict rule; the plans were committed before running.
