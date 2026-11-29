@@ -1,5 +1,6 @@
-"""Self-checks for the S1-S4 experiments (docs/experiments_s.md). Pure-function tests need no data."""
+"""Self-checks for the S1-S7 experiments (docs/experiments_s.md). Pure-function tests need no data."""
 import numpy as np
+import pytest
 
 from src.split import HOLDOUT_SEEDS
 from tests.conftest import needs_data
@@ -239,3 +240,55 @@ def test_evaluate_seed_k0_equals_base_and_scoring_excludes_revealed():
     assert abs(r0["metrics"]["rmse"] - 342.1) < 0.05
     assert r30["n_revealed"] > 0
     assert r30["metrics"]["n"] + r30["n_revealed"] == r0["metrics"]["n"]
+
+
+# ----------------------------------------------------------------------------- S7
+def _noisy(sd, y, rng):
+    return y + rng.normal(0, sd, y.size)
+
+
+def test_fit_weights_prefers_the_better_member():
+    from experiments.s7_ensemble import fit_weights
+    rng = np.random.default_rng(0)
+    y = rng.normal(-3000, 500, 20_000)
+    w = fit_weights(np.column_stack([_noisy(10, y, rng), _noisy(200, y, rng)]), y)
+    assert w.min() >= 0 and abs(w.sum() - 1) < 1e-6 and w[0] > 0.95
+
+
+def test_fit_weights_averages_independent_equal_errors():
+    from experiments.s7_ensemble import fit_weights
+    rng = np.random.default_rng(0)
+    y = rng.normal(-3000, 500, 50_000)
+    w = fit_weights(np.column_stack([_noisy(100, y, rng), _noisy(100, y, rng)]), y)
+    assert np.allclose(w, 0.5, atol=0.05)
+
+
+def test_fit_weights_stays_non_negative_for_a_worse_copy():
+    from experiments.s7_ensemble import fit_weights
+    rng = np.random.default_rng(0)
+    y = rng.normal(-3000, 500, 20_000)
+    e = rng.normal(0, 100, y.size)
+    w = fit_weights(np.column_stack([y + e, y + 2 * e]), y)
+    assert w[0] > 0.999 and w[1] >= 0
+
+
+def test_fit_weights_refuses_nan():
+    from experiments.s7_ensemble import fit_weights
+    with pytest.raises(ValueError):
+        fit_weights(np.array([[np.nan, 1.0]]), np.array([1.0]))
+
+
+def test_combine_makes_every_choice_on_validation():
+    from experiments.s7_ensemble import MODELS, combine
+    rng = np.random.default_rng(1)
+    y = rng.normal(-3000, 500, 4000)
+    p = {"va": np.arange(2000), "te": np.arange(2000, 4000)}
+    for i, m in enumerate(MODELS):
+        p[f"va_{m}"] = _noisy(50 + 40 * i, y[p["va"]], rng)   # ridge best on validation
+        p[f"te_{m}"] = _noisy(250 - 40 * i, y[p["te"]], rng)  # ridge worst on test
+    out = combine(p, y)
+    assert out["best_single"] == "ridge" and out["runs"]["best_val_single"] == out["runs"]["ridge"]
+    moved = {**p, **{f"te_{m}": p[f"te_{m}"] + 1000.0 for m in MODELS}}
+    again = combine(moved, y)
+    assert again["best_single"] == "ridge" and np.allclose(again["weights"], out["weights"])
+
