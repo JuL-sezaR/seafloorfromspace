@@ -35,7 +35,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.14 (uv can install it
 
 ```
 uv sync            # creates .venv from uv.lock (PyTorch with CUDA 12.8 on Windows/Linux)
-uv run pytest      # 88 tests; data-dependent tests are skipped until the data below exist
+uv run pytest      # 104 tests; data-dependent tests are skipped until the data below exist
 ```
 
 ## Data
