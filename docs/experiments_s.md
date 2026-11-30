@@ -316,8 +316,10 @@ better at all the wavelengths seen. NS128 cannot test P1 (its 40–60 km band is
 **Reading.**
 - Every model's coherence rises with wavelength and is close to zero below about 12 km, which agrees with M's finding
   that the error is mostly large-scale (E17).
-- Over the ten seeds ridge has higher mean coherence than Baseline 1 at 20–60 km (+0.05 to +0.18), but the
-  differences are smaller than the seed-to-seed spread, and this was not tested as a paired claim.
+- Over the ten seeds ridge has higher mean coherence than Baseline 1 at 20–60 km (+0.05 to +0.18). These
+  differences are smaller than each model's own seed-to-seed spread, but compared seed by seed ridge is higher in
+  10/10 seeds in both EW128 bands and in 5 to 8 of 10 in the other five. This was looked at after the results and is
+  not a pre-registered claim.
 - Single-seed pictures mislead: Baseline 1's NS coherence at 61 km is 0.08 on seed 0 and 0.57 ± 0.22 over the seeds.
   The seed-0 table is shown because it is the only seed with all five models.
 - East–west coherence at 15–20 km (0.2–0.3) is much higher than north–south (about 0.02). Not investigated.
@@ -503,7 +505,8 @@ S5–S7 are follow-ups on seeds already examined, not confirmation on fresh data
   between 50% and 100% of the tiles (360 → 328 m), so L2 (flat by 50%) is not confirmed.
 - **S3, coherence: skill is at long wavelengths and is not specific to the classical band.** Coherence rises with
   wavelength and is near zero below about 12 km for every model. Ridge is 0.05–0.18 more coherent than Baseline 1
-  at 20–60 km, within the seed-to-seed spread. The expected "converges at short wavelengths" pattern (P1) held in
+  at 20–60 km (in every seed in the two EW128 bands, in 5 to 8 of 10 elsewhere; not a pre-registered claim). The
+  expected "converges at short wavelengths" pattern (P1) held in
   0/10 seeds. The tracks cannot see wavelengths above about 120 km.
 - **S4, sparse soundings: where the soundings lie matters more than how many.** 100 soundings scattered over a test tile
   cut ridge's RMSE from 328 to 123 m (K1 confirmed, 10/10) and let even the classical method reach 145 m. A single
