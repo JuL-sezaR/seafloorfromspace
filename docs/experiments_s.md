@@ -316,7 +316,7 @@ better at all the wavelengths seen. NS128 cannot test P1 (its 40–60 km band is
 **Reading.**
 - Every model's coherence rises with wavelength and is close to zero below about 12 km, which agrees with M's finding
   that the error is mostly large-scale (E17).
-- Over the ten seeds ridge has higher mean coherence than Baseline 1 at 20–60 km (about +0.1 to +0.2), but the
+- Over the ten seeds ridge has higher mean coherence than Baseline 1 at 20–60 km (+0.05 to +0.18), but the
   differences are smaller than the seed-to-seed spread, and this was not tested as a paired claim.
 - Single-seed pictures mislead: Baseline 1's NS coherence at 61 km is 0.08 on seed 0 and 0.57 ± 0.22 over the seeds.
   The seed-0 table is shown because it is the only seed with all five models.
@@ -502,7 +502,7 @@ S5–S7 are follow-ups on seeds already examined, not confirmation on fresh data
   tiles (401 m) beats Baseline 1 with all of them (674 m) in 10/10 seeds (L1 confirmed). Ridge is still improving
   between 50% and 100% of the tiles (360 → 328 m), so L2 (flat by 50%) is not confirmed.
 - **S3, coherence: skill is at long wavelengths and is not specific to the classical band.** Coherence rises with
-  wavelength and is near zero below about 12 km for every model. Ridge is about 0.1–0.2 more coherent than Baseline 1
+  wavelength and is near zero below about 12 km for every model. Ridge is 0.05–0.18 more coherent than Baseline 1
   at 20–60 km, within the seed-to-seed spread. The expected "converges at short wavelengths" pattern (P1) held in
   0/10 seeds. The tracks cannot see wavelengths above about 120 km.
 - **S4, sparse soundings: where the soundings lie matters more than how many.** 100 soundings scattered over a test tile
