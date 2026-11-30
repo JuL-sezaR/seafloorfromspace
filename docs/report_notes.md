@@ -68,7 +68,7 @@ Conventions used below:
 
 - **69%** of labelled cells are ≥ 50% "directly measured" in the GEBCO TID; 71% have any measured part.
 - For scale: ~138 m global RMS of predicted bathymetry (Harper & Sandwell 2024, as quoted in the
-  proposal; **[VERIFY]** against the paper).
+  proposal; checked against the paper, §13).
 - Even TID "not measured" cells score 102 m. GEBCO may be interpolating between our tracks or using
   regional grids built from them. Wording: "GEBCO is informed by these surveys", not "GEBCO equals our
   labels".
@@ -92,7 +92,7 @@ Conventions used below:
 - **Seeds 0–4:** seed 0 is the main split. Frozen in `splits/tiles.csv` before any model was trained
   (commit `2617c05`).
 - **Seed spread is large** (Baseline 1: ±172 m), so every comparison is reported as **paired per-seed
-  differences**. "Better" = better in every seed and by more than the std.
+  differences**. "Better" = better in every seed and by more than the std. (Later refined into confirmed / supported / not confirmed: see README, "Rules we follow".)
 - **Metrics:** RMSE, MAE, bias (prediction − truth; positive = too shallow), share within ±100 m. One
   shared function (`src/evaluate.py`) refuses NaN predictions instead of skipping them.
 - **[DISCLOSE]** During development, **test results of Baseline 1 were looked at for diagnosis**
@@ -291,7 +291,7 @@ Model ranking:
   so far.
 
 ### 7.4 Sediment thickness: biggest gain; leakage checked against the GlobSed paper
-- Adding sediment lowers RMSE by 330–410 m in every seed; corr(depth, sediment) = +0.69 on labelled cells.
+- Adding sediment lowers RMSE in every seed, on average by 408 m (ridge) and 328 m (LightGBM); corr(depth, sediment) = +0.69 on labelled cells.
 - Plausible physics: thick sediment on the margin, shallower seafloor.
 - Feared leak: if GlobSed thickness = basement depth − a bathymetry grid, then sediment encodes depth.
 - **What the paper says** (Straume et al. 2019, G-cubed 20, doi:10.1029/2018GC008115; full text read
@@ -435,7 +435,7 @@ Paired per seed (0 / 1 / 2 / 3 / 4):
 | U-Net (no sediment) − LightGBM (all, *with* sediment) | +33 | — | 2/5 |
 
 **Reading:**
-1. **Sediment is worth ~110–130 m RMSE for both models, in every seed.** That makes the GlobSed question
+1. **Sediment helps both models in every seed, on average by 130 m (ridge) and 111 m (U-Net) RMSE.** That makes the GlobSed question
    important for the size of the headline numbers.
 2. **The ML conclusions do not depend on sediment:**
    - H1 still holds without it: the U-Net beats Baseline 1 in all 5 seeds by 257 m on average.
@@ -911,7 +911,7 @@ metric.
 - LightGBM (primary): relief RMSE 202 → 197 m with VGG (−5.3 m, 9/10) → V1 **supported**. Amplitude
   0.34 → 0.36 (higher in 9/10).
 - Ridge (secondary): 187 → 198 m (VGG worse in all 10) → **not confirmed**. Amplitude 0.40 → 0.35.
-- All models flatten seamounts: amplitude 0.25–0.6 per seed, i.e. a third to a half of the true relief.
+- All models flatten seamounts: amplitude 0.24–0.62 per seed, i.e. a third to a half of the true relief.
 - Profile (`figures/results_vgg_profile.png`, seed 0, one row through a test-tile seamount):
   - a ~1 km high, <1 km wide pinnacle is missed by every model;
   - a broad hill (~5 km wide, ~700 m high) is followed only as a gentle bump;
@@ -1293,9 +1293,9 @@ Claims (d = RMSE of the second model − RMSE of the first; positive = the claim
 
 | # | hypothesis | status | evidence |
 |---|---|---|---|
-| H1 | ML beats the classical method | **Yes, with covariates (also without sediment); no with gravity only** | Ridge −322, LightGBM −290 (5/5 seeds); sediment-free U-Net pipeline −257 (5/5); gravity-only models 887–1062 vs 653 |
+| H1 | ML beats the classical method | **Yes, with covariates (also without sediment); no with gravity only** | Ridge −322, LightGBM −290 (5/5 seeds); sediment-free U-Net pipeline −257 (5/5); models with only gravity (± VGG) 887–1062 vs 653 |
 | H2 | nonlinearity helps (same inputs) | **Depends on inputs** | LightGBM better with gravity-only inputs (A: −126, 5/5); worse with age (E: +30, 1/5). A CNN on top of ridge helps more than a tree model: −46 (with sediment, 3/5) and −66 (without sediment, 4/5). Controlled test (E24): a spline instead of the linear k in Baseline 1 lowers RMSE by 34.5 m, 10/10 (**confirmed**) |
-| H3 | VGG gain is larger on seamounts/ridges (TPI ≥ 100 m) | **Not confirmed** (pre-registered, 10 seeds): right direction (LightGBM seamount +3.8% vs plain +2.7%, D > 0 in 8/10) but within the noise, §7.12. | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Feature-scale metric (E23, §7.20): VGG lowers LightGBM's seamount relief RMSE by 5 m (9/10, **supported**) but raises ridge's; all models flatten seamounts (amplitude 0.25–0.6) |
+| H3 | VGG gain is larger on seamounts/ridges (TPI ≥ 100 m) | **Not confirmed** (pre-registered, 10 seeds): right direction (LightGBM seamount +3.8% vs plain +2.7%, D > 0 in 8/10) but within the noise, §7.12. | VGG −32 m for LightGBM (5/5). The CNN with gravity + VGG alone adds nothing over ridge (+9, 3/5); with geology channels it does. Feature-scale metric (E23, §7.20): VGG lowers LightGBM's seamount relief RMSE by 5 m (9/10, **supported**) but raises ridge's; all models flatten seamounts (amplitude 0.24–0.62) |
 | H4 | random split overestimates | **Depends on the model:** yes for models that can use neighbouring cells, no for ridge; the protocol changes the ranking | geographic RMSE was 2.3–6.5× the random-split RMSE for all models except ridge (340 vs 331 m) |
 
 **Holdout (seeds 10–14, §7.33):** ridge beats the classical method in 5/5 (+368 m, confirmed); the 1×1 MLP beats
@@ -1319,8 +1319,9 @@ the U-Net in 5/5; neither network's gain over ridge is confirmed (4/5 each).
 - **Done since this list was first written:** terrain classes fixed before results (§7.11–7.12); residual
   U-Net with geology channels (§7.6–7.8); error analysis by depth, sediment, distance and gravity error
   (§7.14); error maps (seed 0); resolution floor (§7.15).
-- **Label noise:** 6 echosounder systems over 35 years. Weighting by validfrac is not tried yet.
-- **Error maps** exist for one seed-0 window only.
+- **Label noise:** 6 echosounder systems over 35 years. Weighting by validfrac (E32) gave no confirmed
+  change; the effect of cruise or system is not quantified.
+- **Error maps** exist for seed 0 only (one window; all test tiles in E36b).
 - **Scope of the scores:** the main evaluation measures depth-balanced geographic assignments within NW
   Africa (mean within 150 m, shallow share within 2 points). Wider spatial separation is evaluated
   separately in E18 (latitude bands) and transfer between regions in E20 (Aegean).
