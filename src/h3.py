@@ -28,7 +28,7 @@ def verdict(d):
     pos = int((d > 0).sum())
     if pos == d.size:
         return "confirmed"
-    if pos >= d.size - 2 and d.mean() > d.std(ddof=1):
+    if pos >= d.size - (2 if d.size >= 10 else 1) and d.mean() > d.std(ddof=1):
         return "supported"
     return "not confirmed"
 
