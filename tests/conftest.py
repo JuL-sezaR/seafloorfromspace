@@ -5,7 +5,8 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-HAS_DATA = (ROOT / "data" / "depth_480m.tif").exists() and (ROOT / "data" / "grav_bp_480m.tif").exists()
+DATA_FILES = ("depth_480m.tif", "grav_bp_480m.tif", "age_480m.tif", "sed_480m.tif", "cells_480m.npz")
+HAS_DATA = all((ROOT / "data" / name).exists() for name in DATA_FILES)
 needs_data = pytest.mark.skipif(not HAS_DATA, reason="data grids not available (run download_external.py etc.)")
 
 
