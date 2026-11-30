@@ -35,7 +35,7 @@ Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.14 (uv can install it
 
 ```
 uv sync            # creates .venv from uv.lock (PyTorch with CUDA 12.8 on Windows/Linux)
-uv run pytest      # 104 tests; data-dependent tests are skipped until the data below exist
+uv run pytest      # 116 tests; data-dependent tests are skipped until the data below exist
 ```
 
 ## Data
@@ -107,8 +107,8 @@ labelled cell, about 2.98 million cells. Every array has the same length. Read i
 - **Never rewrite these files after seeing results** (`build_tiles` refuses to overwrite them).
 
 ## Reproduce the results
-Every script prints its tables and writes `results/<name>.json`. `docs/experiment_log.md` (E1–E29) says
-which experiment each one is; `docs/report_notes.md` has the full tables.
+Every script prints its tables and writes `results/<name>.json`. `docs/experiment_log.md` (E1–E42, the holdout,
+S1–S7) says which experiment each one is; `docs/report_notes.md` has the full tables.
 
 **Main results** (run in this order):
 
@@ -146,6 +146,36 @@ which experiment each one is; `docs/report_notes.md` has the full tables.
 | `uv run python -m experiments.feature_census` | seamount shape census (`feature_census.json`) | E27 |
 | `uv run python -m experiments.seed8_vgg` | seed-8 VGG inspection (`seed8_vgg.json`) | E28 |
 | `uv run python -m experiments.tile_level` | tile-level comparison (`tile_level.json`; after E25) | E29 |
+| `uv run python -m experiments.init_seeds` | training-seed noise (`init_seeds.json`; GPU) | E30 |
+| `uv run python -m experiments.main_preds` | saves test predictions (`main_preds.npz`, not committed) | E31 |
+| `uv run python -m experiments.bootstrap_tiles` | tile bootstrap (`bootstrap_tiles.json`; needs both prediction files) | E31 |
+| `uv run python -m experiments.label_noise` | label coverage and weighting (`label_noise.json`; needs both) | E32 |
+| `uv run python -m experiments.tuning` | network settings, validation only (`tuning.json`; GPU) | E33 |
+| `uv run python -m experiments.distance_error` | error vs distance (`distance_error.json`; needs both) | E34 |
+| `uv run python -m experiments.importance` | input importance (`importance.json`) | E35 |
+| `uv run python -m experiments.prediction_map` | predicted map (`prediction_map.json`) | E36 |
+| `uv run python -m experiments.test_error_map` | seed-0 test-error map (`test_error_map_seed0.json`; needs both) | E36b |
+| `uv run python -m experiments.receptive_field` | window-size sweep (`receptive_field.json`; GPU) | E37 |
+| `uv run python -m experiments.local_base` | per-cell ridge base (`local_base.json`; GPU) | E38 |
+| `uv run python -m experiments.bayes_rope` | Bayesian comparison (`bayes_rope.json`; needs both) | E39 |
+| `uv run python -m experiments.aoa` | area of applicability (`aoa.json`; needs both) | E40 |
+| `uv run python -m experiments.conformal` | conformal intervals (`conformal.json`) | E41 |
+| `uv run python -m experiments.independent_soundings` | external reference (`independent_soundings.json`; GPU) | E42 |
+| `uv run python -m experiments.holdout --dev` | checks the holdout code on seeds 0–4, writes nothing (GPU) | holdout |
+| `uv run python -m experiments.s1_gravity_error` | gravity error as input or weight (`s1_gravity_error.json`) | S1 |
+| `uv run python -m experiments.s1_gravity_error --control` | shuffled-column control (`s1_control.json`) | S1 |
+| `uv run python -m experiments.s2_label_efficiency --unet` | label efficiency (`s2_label_efficiency.json`; GPU) | S2 |
+| `uv run python -m experiments.s3_coherence` | coherence by wavelength (`s3_coherence.json`) | S3 |
+| `uv run python -m experiments.s4_sparse_soundings` | soundings inside a test tile (`s4_sparse_soundings.json`) | S4 |
+| `uv run python -m experiments.s7_ensemble` | ensemble (`s7_ensemble.json`, `s7_preds.npz`; GPU) | S7 |
+| `uv run python -m experiments.s6_sandwell` | closer Smith & Sandwell baseline (`s6_sandwell.json`) | S6 |
+| `uv run python -m experiments.s5_survey` | survey planning (`s5_survey.json`; after S7) | S5 |
+
+"Both prediction files" are `results/main_preds.npz` and `results/context_vs_pointwise_preds.npz`. They are not
+committed: run `experiments.main_preds` and `experiments.context_vs_pointwise` first. The second retrains networks on
+the GPU and overwrites `results/context_vs_pointwise.json`, which later scripts read as their reference (E33, E37,
+E38, the holdout check, S6, S7), so keep the committed copy (`git restore results/context_vs_pointwise.json`)
+unless you mean to replace it.
 
 Figures: `uv run python plot_explainers.py` (split figures) and `uv run python plot_results.py`
 (`figures/results_*.png`); the follow-up scripts draw their own figures.
@@ -168,8 +198,8 @@ on other hardware, GPU results may differ slightly.
 | `src/cnn.py` | U-Net (direct / residual / geology channels) |
 | `src/split_comparison.py`, `src/confirm.py` | random vs block split, confirmation on seeds 5–9 |
 | `download_external.py`, `prepare_grids.py` | data download / label gridding (both write to `data/`) |
-| `experiments/` | follow-up experiments E2, E4, E18–E29 |
-| `docs/experiment_log.md`, `docs/holdout_protocol.md` | expectation vs result per experiment; holdout plan |
+| `experiments/` | follow-up experiments E2, E4, E18–E42, the holdout run, S1–S7 |
+| `docs/experiment_log.md`, `docs/experiments_s.md`, `docs/holdout_protocol.md` | expectation vs result per experiment; holdout plan |
 | `results/` | per-seed metrics (`*.json`), seed-0 test predictions, checkpoint notes |
 | `figures/` | report figures |
 | `tests/` | split rules, leakage tests, U-Net plumbing |
