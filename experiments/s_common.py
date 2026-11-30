@@ -20,7 +20,7 @@ def verdict(d: np.ndarray) -> str:
     wins = int((d > 0).sum())
     if wins == d.size:
         return "confirmed"
-    if wins >= d.size - 2 and d.mean() > d.std(ddof=1):
+    if wins >= d.size - (2 if d.size >= 10 else 1) and d.mean() > d.std(ddof=1):
         return "supported"
     return "not confirmed"
 
