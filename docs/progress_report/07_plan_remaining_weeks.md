@@ -12,6 +12,7 @@ are done. Of our four hypotheses, H4 (random splits overestimate performance) is
 H2 (nonlinearity helps) depends on the inputs, and H3 (the vertical gravity gradient's gain is larger on
 seamounts and ridges) is not confirmed. The holdout (seeds 10–14) has been run once: ridge beats the classical
 method in all five assignments (380 against 748 m), and neither network's gain over ridge is confirmed.
+Seven further follow-up experiments on seeds 0–9 (S1–S7, Section 5) are also done.
 
 ## 9–18 December: finishing the analysis
 
