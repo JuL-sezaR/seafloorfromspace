@@ -94,8 +94,8 @@ By MAE the U-Net beats ridge in 3/5 seeds in both groups, as by RMSE.
    only.
 3. **ML beats the classical method only with geological inputs (H1).** With the covariates, ridge beats the classical method in all 10 tile assignments. Linear
    ridge is as good as or better than LightGBM with the same inputs (better in 8/10 seeds, not confirmed),
-   so the tree model's nonlinearity adds nothing on top of ridge here (H2 depends on the inputs). With gravity alone
-   the models score about 890–1060 m against 653 m for the classical method (seeds 0–4). Without gravity,
+   so the tree model's nonlinearity adds nothing on top of ridge here (H2 depends on the inputs). With only gravity (and
+   the VGG) the models score about 890–1060 m against 653 m for the classical method (seeds 0–4). Without gravity,
    the error with geology alone roughly doubles, so gravity is not redundant.
 4. **The U-Net's advantage over ridge was not confirmed.** The residual U-Net has the lowest mean error,
    but it beat ridge in only 3 of 5 seeds both during development and on the fresh assignments, and its
@@ -113,7 +113,7 @@ By MAE the U-Net beats ridge in 3/5 seeds in both groups, as by RMSE.
    follow-up on the same seeds 0–9 (plan committed first) used a feature-scale metric. Relief is depth
    minus its ~10 km neighbourhood mean; amplitude is the least-squares slope of predicted on true relief
    (1 = right height). With VGG, LightGBM's seamount relief RMSE fell from 202 to 197 m (9/10 seeds) and
-   its amplitude rose from 0.34 to 0.36. Across models and seeds the amplitude was 0.25–0.6.
+   its amplitude rose from 0.34 to 0.36. Across models and seeds the amplitude was 0.24–0.62.
 6. **Scope checks give a more mixed picture.** When a whole latitude band is held out (one run per band),
    ridge and the U-Net have the same mean RMSE (427 vs 428 m), but ridge is better in the middle band
    (338 vs 425 m) and the U-Net in the north (436 vs 522 m). Transfer to a different sea (Aegean) is a
