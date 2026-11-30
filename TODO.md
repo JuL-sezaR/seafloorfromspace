@@ -82,7 +82,7 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 - [x] M: Extra: GlobSed leakage check: read Straume et al. 2019; in our region GlobSed = Divins (2003), no bathymetry step described
 - [x] S: S1 gravity-error-aware ridge / LightGBM (input and sample weight), seeds 0–9 (`docs/experiments_s.md`): no useful gain. Ridge + input +3.5 m (not confirmed); LightGBM + input +8.1 m (supported) but a shuffled column gives +9.7 m, so not attributable to gravity error; as a weight it hurts
 - [x] S: S2 label-efficiency curve: skill vs share of training tiles (`docs/experiments_s.md`): ridge with 25% of the tiles (401 m) beats Baseline 1 with 100% (674 m) in 10/10 seeds (L1 confirmed); ridge is still improving at 50% (L2 not confirmed)
-- [x] S: S3 coherence of predictions by wavelength, 15–120 km (`docs/experiments_s.md`): ridge 0.05–0.18 more coherent than Baseline 1 at 20–60 km (within seed spread), no skill below about 12 km; tracks cannot see above about 120 km
+- [x] S: S3 coherence of predictions by wavelength, 15–120 km (`docs/experiments_s.md`): ridge 0.05–0.18 more coherent than Baseline 1 at 20–60 km (every seed in the east–west 128-cell bands, 5–8/10 elsewhere; not pre-registered), no skill below about 12 km; tracks cannot see above about 120 km
 - [x] S: S4 sparse-sounding hybrid: ML prior + K soundings in the held-out tile (`docs/experiments_s.md`): 100 scattered soundings per tile cut ridge from 328 to 123 m (K1 confirmed, 10/10); one straight track only to 286 m
 - [x] S: S5 survey planning inside a held-out tile (`docs/experiments_s.md`): with 4 legs per tile, legs chosen to cover it give 205 m vs 233 m for random legs (T1 confirmed, 10/10); weighting by MLP–ridge disagreement is worse (217 m, T2 not confirmed)
 - [x] S: S6 closer Smith & Sandwell (1994) baseline, our version (`docs/experiments_s.md`): downward continuation + local slope gives 684 m vs 674 m for Baseline 1 (F1 not confirmed); ridge ahead by 356 m (F2 confirmed, 10/10)
@@ -135,9 +135,9 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 - Inputs never used: lat/lon, raw GEBCO (leakage), and any label-derived surface as a model input
 - Buffer 16 km rather than 32 km: about the resolution of satellite gravity; costs 7–10% of train cells (32 km would cost 15–19%)
 - Gravity is extracted with a 2° margin so the 15–160 km band-pass has no edge effects inside the area
-- Baseline 1 = Smith & Sandwell style: long-wavelength "sounding trend" from **train** labels only + k · band-pass gravity. A physical age–depth trend (GDH1) was tried and rejected on validation: crust here is 46–194 Ma, where GDH1 is flat
+- Baseline 1 = Smith & Sandwell style: long-wavelength "sounding trend" from **train** labels only + k · band-pass gravity. A physical age–depth trend (GDH1) was tried and rejected on validation: labelled cells lie on 90–194 Ma crust, where GDH1 varies by only ~190 m
 - All model choices on validation only (ridge alpha, LightGBM early stopping, U-Net early stopping). Test results of Baseline 1 were looked at for diagnosis (disclosed in the notes)
-- Models are compared with **paired per-seed differences**; "better" = better in every seed and by more than the std
+- Models are compared with **paired per-seed differences**; "better" = better in every seed and by more than the std. (Later refined into confirmed / supported / not confirmed: see README, "Rules we follow".)
 - Confirmation seeds 5–9 live in `splits/tiles_confirm.csv`; `splits/tiles.csv` (seeds 0–4) is never rewritten (`build_tiles` refuses)
 - GlobSed sediment is kept as an input: in our region it is the Divins (2003) seismic/drilling compilation (no bathymetry step). The sediment-free pipeline is reported as a robustness check
 - Residual U-Net (predicts ridge's error) was added after the tabular results (disclosed). Its gain over ridge was not confirmed on seeds 5–9 (3/5, also 3/5 on seeds 0–4): report it as not confirmed, not as equivalence
