@@ -82,7 +82,8 @@ def main():
     del grid
 
     # product 1x1 MLP on top of the same ridge (added 22 Nov, plan amendment in report notes 7.31):
-    # trained on all labelled cells, early stopping on the seed-0 validation tiles; applied cell by cell
+    # trained on the labelled cells outside the seed-0 validation tiles (those are used for early stopping; the
+    # ridge underneath was fitted on them too); applied cell by cell
     import torch
     import src.cnn as cnn
     from src.split import ROLE_VAL, load_roles
