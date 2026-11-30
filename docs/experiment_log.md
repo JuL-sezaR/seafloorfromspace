@@ -189,7 +189,7 @@ same 70 tiles, so they are not 10 independent field validations.
 
   - U-Net vs ridge: −66 m, better in 4/5.
   - U-Net vs Baseline 1: −257 m, better in 5/5.
-  - Sediment is worth ~110–130 m in every seed.
+  - Sediment helps in every seed, on average by 130 m (ridge) and 111 m (U-Net).
 - **Meaning:** the conclusions hold without sediment. The absolute numbers depend on it.
 
 ## E13. Confirmation on fresh split seeds 5–9 (pre-registered, §7.9–7.10)
@@ -463,7 +463,7 @@ Follow-up experiments on seeds 0–9, which had already been examined: not a fre
    The sediment + age + coast-distance layers are not doing all the work.
 2. **The 16 km buffer is mostly adequate** (E22). LightGBM loses more than ridge when nearby train cells
    are removed: it relies more on near neighbours, so its 16 km score is slightly optimistic. Ridge's is not.
-3. **All models flatten seamounts** (E23). Amplitude 0.25–0.6: predicted relief is a third to a half of the
+3. **All models flatten seamounts** (E23). Amplitude 0.24–0.62: predicted relief is a third to a half of the
    true relief. VGG helps LightGBM a little (consistent with E9/§7.12) but hurts ridge, whose linear
    use of VGG adds noise. Profile (`figures/results_vgg_profile.png`, seed 0): a ~1 km high, <1 km wide
    pinnacle is missed by every model; a broad ~5 km wide hill is followed only as a gentle bump; the
