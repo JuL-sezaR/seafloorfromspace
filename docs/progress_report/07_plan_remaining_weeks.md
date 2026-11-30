@@ -7,17 +7,19 @@
 
 The data pipeline, the frozen split, the three baselines, the input ablation, the random-versus-block
 comparison, the U-Net variants, a confirmation on fresh tile assignments and most of the error analysis
-are done. Of our four hypotheses, H4 (random splits overestimate performance) is strongly supported, H1
-(machine learning beats the classical method) holds with geological inputs but not with gravity alone,
-H2 (nonlinearity helps) depends on the inputs, and H3 (the vertical gravity gradient's gain is larger on
-seamounts and ridges) is not confirmed. The holdout (seeds 10–14) has been run once: ridge beats the classical
+are done. Of our four hypotheses, H4 (random splits overestimate performance) depends on the model
+(LightGBM's error under the geographic split is 6.5 times its random-split error, while ridge barely
+changes: 331 against 340 m), H1 (machine learning beats the classical method) holds with geological inputs
+but not with gravity alone, H2 (nonlinearity helps) depends on the inputs, and H3 (the vertical gravity
+gradient's gain is larger on seamounts and ridges) is not confirmed. The holdout (seeds 10–14) has been run once: ridge beats the classical
 method in all five assignments (380 against 748 m), and neither network's gain over ridge is confirmed.
 Seven further follow-up experiments on seeds 0–9 (S1–S7, Section 5) are also done.
 
 ## 9–18 December: finishing the analysis
 
-- **Error maps for each model.** We have them for one window on seed 0 (`figures/results_error_maps.png`).
-  We will extend them to the other seeds if the report needs them.
+- **Error maps for each model.** We have them for seed 0: one window (`figures/results_error_maps.png`)
+  and all its test tiles for three models (`figures/test_error_map_seed0.png`). We will extend them to the
+  other seeds if the report needs them.
 - **Open questions we will state, not hide.**
   - *GlobSed leakage.* We found no bathymetry-derived step in our region, but we cannot verify how the
     older isopach maps behind Divins (2003) were contoured in data gaps. We report the sediment-free
@@ -32,8 +34,9 @@ Seven further follow-up experiments on seeds 0–9 (S1–S7, Section 5) are also
   seamounts to a third to a half of their height.
 - **Resolution floor (done).** With truth and prediction both averaged over 15 km blocks, ridge's error
   is still 307 m (328 m at 480 m), so substantial error remains at scales gravity resolves.
-- **Limit not yet quantified:** label noise (six echosounder systems over 35 years, with cells not yet
-  weighted by coverage).
+- **Label noise (partly checked).** Weighting training cells by their multibeam coverage gave no confirmed
+  change for ridge or LightGBM. Cells with less coverage have higher error, but this cannot be separated
+  from location. The effect of cruise or echosounder system (six systems over 35 years) is not quantified.
 
 ### Stretch goals
 
@@ -60,4 +63,3 @@ Submission on **31 December**.
   is least accurate. More modelling may not change that.
 - The U-Net's advantage over ridge is not confirmed, so we may not be able to name a clear winner. We
   will say so.
-- The stretch goals need GPU time and are the first things we drop.
