@@ -51,7 +51,7 @@ def block_average_multibeam(path, factor):
             r1 = min(r0 + ROWS_PER_CHUNK, out_h)
             window = rasterio.windows.Window(0, r0 * factor, out_w * factor, (r1 - r0) * factor)
             block = src.read(1, window=window).astype("float32")
-            valid = block != nodata
+            valid = np.isfinite(block) & (block != nodata)  # also right when nodata is NaN or unset
             block[~valid] = 0.0
 
             # reshape to (rows, factor, cols, factor) and sum each block
