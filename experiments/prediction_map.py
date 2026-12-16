@@ -63,6 +63,8 @@ def main():
     grid["pred"][ocean] = pred
     grid["gebco"][ocean] = gebco[r, c]
     grid["lab"] = labelled[R, C]
+    ext = [t.c, t.c + t.a * depth.shape[1], t.f + t.e * depth.shape[0], t.f]
+    np.savez_compressed(RESULTS / "prediction_map_grid.npz", pred=grid["pred"], extent=ext)  # not committed
     lab_pts, unl_pts = labelled[r, c] & ok, ~labelled[r, c] & ok
     diff = pred - gebco[r, c]
     stats = {"rmse_vs_multibeam_on_labelled_points (in-sample)":
@@ -74,7 +76,6 @@ def main():
     for k, v in stats.items():
         print(f"  {k}: {v:.1f}" if isinstance(v, float) else f"  {k}: {v:,}")
 
-    ext = [t.c, t.c + t.a * depth.shape[1], t.f + t.e * depth.shape[0], t.f]
     fig, axs = plt.subplots(1, 3, figsize=(15, 6.2), constrained_layout=True, sharey=True)
     vmin, vmax = -6000, 0
     im = axs[0].imshow(grid["gebco"], extent=ext, cmap="viridis", vmin=vmin, vmax=vmax)
