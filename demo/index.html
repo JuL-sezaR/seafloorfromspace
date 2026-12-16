@@ -50,6 +50,9 @@ canvas.view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;c
 dl{margin:0;display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:14.5px}
 dt{color:var(--muted)} dd{margin:0;text-align:right}
 .warn{color:var(--amber)}
+dt.on,dd.on{color:var(--ink);font-weight:600}
+.big.on{color:#8fe3f0}
+.pinned{color:var(--accent)}
 .scale{position:absolute;left:16px;bottom:16px;color:var(--ink);font-size:12px;pointer-events:none;text-shadow:0 0 3px #060d17,0 0 3px #060d17}
 .scale i{display:block;height:5px;border:1px solid var(--ink);border-top:0;margin-bottom:3px;box-shadow:0 0 3px #060d17}
 .tabs{display:flex;gap:0;margin:0 0 8px}
@@ -92,6 +95,7 @@ dt{color:var(--muted)} dd{margin:0;text-align:right}
     <aside class="panel rail" aria-label="Map layers">
       <div role="radiogroup" aria-label="Layer" id="layers"></div>
       <div class="rule"></div>
+      <label class="toggle"><input type="checkbox" id="attach"> Attach to a point</label>
       <label class="toggle"><input type="checkbox" id="ships"> Show where ships measured</label>
       <div class="note" id="mapNote"></div>
     </aside>
@@ -108,6 +112,7 @@ dt{color:var(--muted)} dd{margin:0;text-align:right}
     <div class="grip" id="grip"><button id="gripBtn" role="slider" aria-label="Divider between the two methods" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="Drag to compare">‹›</button></div>
     <aside class="panel rail" aria-label="Test tiles">
       <div class="sum" id="sum"></div>
+      <label class="toggle"><input type="checkbox" id="attachT"> Attach to a point</label>
       <div class="rule"></div>
       <div role="radiogroup" aria-label="Tile" id="tiles"></div>
       <div class="note" id="tileNote"></div>
@@ -179,7 +184,7 @@ function hillshade(z, W, H, dx, dy, exag) {            // z in metres (NODATA al
 
 // ---------------------------------------------------------------- shared view (pan/zoom canvas)
 class View {
-  constructor(canvas, draw) { this.c = canvas; this.ctx = canvas.getContext("2d"); this.draw = draw; this.s = 1; this.tx = 0; this.ty = 0; this.w = 1; this.h = 1; this.fit = null; this.hover = null; this.onHover = () => {};
+  constructor(canvas, draw) { this.c = canvas; this.ctx = canvas.getContext("2d"); this.draw = draw; this.s = 1; this.tx = 0; this.ty = 0; this.w = 1; this.h = 1; this.fit = null; this.hover = null; this.onHover = () => {}; this.attach = false; this.pin = null;
     new ResizeObserver(() => this.resize()).observe(canvas);
     let drag = null;
     canvas.addEventListener("pointerdown", e => { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty, moved: false }; canvas.setPointerCapture(e.pointerId); });
@@ -187,9 +192,9 @@ class View {
       if (drag && this.pan !== false) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true; if (drag.moved) { this.tx = drag.tx + dx; this.ty = drag.ty + dy; this.dirty = true; this.request(); } }
       this.setHover(e);
     });
-    canvas.addEventListener("pointerup", () => { drag = null; });
+    canvas.addEventListener("pointerup", e => { if (drag && !drag.moved && this.attach) { const r = canvas.getBoundingClientRect(); this.pin = this.toImage(e.clientX - r.left, e.clientY - r.top); this.refresh(); } drag = null; });
     canvas.addEventListener("pointercancel", () => { drag = null; });
-    canvas.addEventListener("pointerleave", () => { this.hover = null; this.onHover(null); this.request(); });
+    canvas.addEventListener("pointerleave", () => { this.hover = null; this.onHover(this.point()); this.request(); });
     canvas.addEventListener("wheel", e => { if (this.pan === false) return; e.preventDefault(); const r = canvas.getBoundingClientRect(); this.zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * .0016)); }, { passive: false });
     canvas.addEventListener("dblclick", () => { this.reset(); });
   }
@@ -197,7 +202,19 @@ class View {
   reset() { if (this.fit) { Object.assign(this, this.fit(this.w, this.h)); this.dirty = false; this.request(); } }
   zoomAt(x, y, k) { const s = clamp(this.s * k, this.minS || .2, this.maxS || 40); k = s / this.s; this.tx = x - (x - this.tx) * k; this.ty = y - (y - this.ty) * k; this.s = s; this.dirty = true; this.request(); }
   toImage(x, y) { return [(x - this.tx) / this.s, (y - this.ty) / this.s]; }
-  setHover(e) { const r = this.c.getBoundingClientRect(); this.hover = { x: e.clientX - r.left, y: e.clientY - r.top }; this.onHover(this.hover); this.request(); }
+  setHover(e) { const r = this.c.getBoundingClientRect(); this.hover = { x: e.clientX - r.left, y: e.clientY - r.top }; if (!this.pinned()) this.onHover(this.hover); this.request(); }
+  pinned() { return this.attach && this.pin !== null; }
+  point() { return this.pinned() ? { x: this.tx + this.pin[0] * this.s, y: this.ty + this.pin[1] * this.s } : this.hover; }
+  refresh() { this.onHover(this.point()); this.request(); }
+  setAttach(on) { this.attach = on; if (!on) this.pin = null; this.c.style.cursor = on ? "cell" : "crosshair"; this.refresh(); }
+  marker(ctx, W, H) {                                        // white ring on hover; a ringed cross when attached
+    const p = this.point(); if (!p) return;
+    const [px, py] = this.toImage(p.x, p.y); if (px < 0 || py < 0 || px >= W || py >= H) return;
+    const draw = (r, tick) => { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); if (tick) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(p.x + dx * (r + 2), p.y + dy * (r + 2)); ctx.lineTo(p.x + dx * (r + 9), p.y + dy * (r + 9)); } ctx.stroke(); };
+    ctx.save(); const pin = this.pinned();
+    if (pin) { ctx.strokeStyle = "#060d17"; ctx.lineWidth = 5.5; draw(8, true); }
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = pin ? 2.5 : 1.5; draw(pin ? 8 : 7, pin); ctx.restore();
+  }
   render() { const d = devicePixelRatio || 1; this.ctx.setTransform(d, 0, 0, d, 0, 0); this.ctx.clearRect(0, 0, this.w, this.h); this.draw(this.ctx, this); }
   request() { if (this.q) return; this.q = requestAnimationFrame(() => { this.q = 0; this.render(); }); }
 }
@@ -227,7 +244,7 @@ function buildLayerList() {
   }
   box.addEventListener("keydown", e => { if (!["ArrowDown", "ArrowUp"].includes(e.key)) return; const i = LAYERS.findIndex(l => l.id === mapLayer); setLayer(LAYERS[(i + (e.key === "ArrowDown" ? 1 : LAYERS.length - 1)) % LAYERS.length].id); $(`[data-id="${mapLayer}"]`).focus(); e.preventDefault(); });
 }
-function setLayer(id) { mapLayer = id; for (const b of document.querySelectorAll("#layers .layer")) b.setAttribute("aria-checked", String(b.dataset.id === id)); renderMapImage(); mapView.request(); }
+function setLayer(id) { mapLayer = id; for (const b of document.querySelectorAll("#layers .layer")) b.setAttribute("aria-checked", String(b.dataset.id === id)); renderMapImage(); mapView.refresh(); }
 
 function renderMapImage() {
   const { W, H, pred, gebco, di, flags, half, shade } = M;
@@ -270,7 +287,7 @@ function drawMap(ctx, v) {
   for (let lon = -30; lon <= -10; lon += 5) { const x = X(pxOfLon(lon)); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); if (x > x0 + 20 && x < x1 - 20) label(`${Math.abs(lon)}°W`, x + 4, Math.min(y1 - 6, v.h - 8)); }
   for (let lat = 10; lat <= 30; lat += 5) { const y = Y(pyOfLat(lat)); ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); if (y > y0 + 12 && y < y1 - 12) label(`${lat}°N`, Math.max(x0 + 5, 5), y - 4); }
   ctx.restore();
-  if (v.hover) { const [px, py] = v.toImage(v.hover.x, v.hover.y); if (px >= 0 && py >= 0 && px < M.W && py < M.H) { ctx.save(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(v.hover.x, v.hover.y, 7, 0, 7); ctx.stroke(); ctx.restore(); } }
+  v.marker(ctx, M.W, M.H);
   drawScale(v);
 }
 function drawScale(v) {
@@ -296,21 +313,21 @@ function rulerSVG(pred, lo, hi, gebco) {
 }
 function mapCard(h) {
   const card = $("#mapCard");
-  if (!h) { card.innerHTML = `<h2>Point readout</h2><p class="hint">Move over the sea to read the prediction, its interval and how it compares with GEBCO. Scroll to zoom, drag to pan, double-click to reset.</p>`; return; }
+  if (!h) { card.innerHTML = `<h2>Point readout</h2><p class="hint">${mapView.attach ? "Click the map to attach a point. It stays put while you pick layers on the left." : "Move over the sea to read the prediction, its interval and how it compares with GEBCO. Scroll to zoom, drag to pan, double-click to reset."}</p>`; return; }
   const [px, py] = mapView.toImage(h.x, h.y), j = Math.floor(px), i = Math.floor(py);
   if (j < 0 || i < 0 || j >= M.W || i >= M.H) { mapCard(null); return; }
   const k = i * M.W + j, f = M.flags[k], lon = lonOf(px), lat = latOf(py);
-  const where = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"}  ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}`;
+  const where = `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? "N" : "S"}  ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? "E" : "W"}` + (mapView.pinned() ? ` <span class="pinned">(attached)</span>` : ""), on = id => mapLayer === id ? "on" : "";
   if (f & FLAG_LAND) { card.innerHTML = `<h2>${where}</h2><div class="big">Land</div><p class="sub">Only the sea is predicted.</p>`; return; }
   if (M.pred[k] === NODATA) { card.innerHTML = `<h2>${where}</h2><div class="big">No prediction</div><p class="sub">Gravity or distance data is missing here.</p>`; return; }
   const p = M.pred[k] * 10, g = M.gebco[k] * 10, hw = M.half[k], out = !!(f & FLAG_OUT);
-  card.innerHTML = `<h2>${where}</h2><div class="big">${fm(p)}</div><div class="sub">${p === 0 ? "ridge prediction: above sea level, shown as 0 m" : "ridge prediction"}</div>
+  card.innerHTML = `<h2>${where}</h2><div class="big ${on("depth")}">${fm(p)}</div><div class="sub">${p === 0 ? "ridge prediction: above sea level, shown as 0 m" : "ridge prediction"}</div>
     ${rulerSVG(p, p - hw, p + hw, g)}
-    <dl><dt>Nominal 90% interval</dt><dd>${fmt(p - hw)} to ${fm(p + hw)}</dd>
-    <dt>GEBCO_2026</dt><dd>${fm(g)}</dd>
-    <dt>Ridge minus GEBCO</dt><dd>${p - g > 0 ? "+" : ""}${fmt(p - g)} m</dd>
+    <dl><dt class="${on("width")}">Nominal 90% interval</dt><dd class="${on("width")}">${fmt(p - hw)} to ${fm(p + hw)}</dd>
+    <dt class="${on("gebco")}">GEBCO_2026</dt><dd class="${on("gebco")}">${fm(g)}</dd>
+    <dt class="${on("gebco")}">Ridge minus GEBCO</dt><dd class="${on("gebco")}">${p - g > 0 ? "+" : ""}${fmt(p - g)} m</dd>
     <dt>Nearest ship measurement</dt><dd>${f & FLAG_SHIPS ? "here" : M.dist[k] + " km"}</dd>
-    <dt>Input coverage</dt><dd class="${out ? "warn" : ""}">${out ? "outside the training range" : "seen in training"}</dd></dl>`;
+    <dt class="${on("aoa")}">Input coverage</dt><dd class="${on("aoa")} ${out ? "warn" : ""}">${out ? "outside the training range" : "seen in training"}</dd></dl>`;
 }
 
 async function startMap() {
@@ -327,11 +344,13 @@ async function startMap() {
   mapView.resize();
   if (hash.layer) mapLayer = hash.layer;
   $("#ships").checked = showShips = hash.ships === "1";
+  $("#attach").addEventListener("change", e => mapView.setAttach(e.target.checked));
   $("#ships").addEventListener("change", e => { showShips = e.target.checked; renderMapImage(); mapView.request(); });
   buildLayerList(); renderMapImage(); mapCard(null);
   $("#mapNote").innerHTML = "This is a product map: the ridge model was fitted on all ship soundings, so it is not a test. Interval and input coverage come from the held-out-tile experiments, and the interval is for the ridge model only.";
   $("#loading").hidden = true;
   if (hash.zoom) { const [lon, lat, s] = hash.zoom.split(",").map(Number); mapView.dirty = true; mapView.s = s; mapView.tx = mapView.w / 2 - pxOfLon(lon) * s; mapView.ty = mapView.h / 2 - pyOfLat(lat) * s; }
+  if (hash.pin) { const [lon, lat] = hash.pin.split(",").map(Number); $("#attach").checked = true; mapView.attach = true; mapView.pin = [pxOfLon(lon), pyOfLat(lat)]; mapView.refresh(); }
   if (hash.probe) { const [lon, lat] = hash.probe.split(",").map(Number); mapView.hover = { x: mapView.tx + pxOfLon(lon) * mapView.s, y: mapView.ty + pyOfLat(lat) * mapView.s }; mapCard(mapView.hover); }
   mapView.request();
 }
@@ -365,19 +384,20 @@ function tileDraw(ctx, v) {
   grip.style.top = v.ty + "px"; grip.style.bottom = "auto"; grip.style.height = H * v.s + "px"; $("#gripBtn").setAttribute("aria-valuenow", Math.round(wipe * 100)); $("#gripBtn").setAttribute("aria-valuetext", `${Math.round(wipe * 100)}% classical, ${100 - Math.round(wipe * 100)}% ridge plus MLP`);
   const tl = $("#tagL"), tr = $("#tagR"); tl.style.display = tr.style.display = two ? "block" : "none";
   tl.style.left = x0 + 10 + "px"; tl.style.top = v.ty + 10 + "px"; tr.style.left = x1 - 10 - tr.offsetWidth + "px"; tr.style.top = v.ty + 10 + "px";
-  if (v.hover) { const [px, py] = v.toImage(v.hover.x, v.hover.y); if (px >= 0 && py >= 0 && px < W && py < H) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(v.hover.x, v.hover.y, 6, 0, 7); ctx.stroke(); } }
+  v.marker(ctx, W, H);
 }
 function tileCard(h) {
   const card = $("#tileCard"), t = T.meta[tileIdx];
   const head = `<h2>${tname(t)}, ${t.n.toLocaleString("en").replace(/,/g, " ")} ship cells</h2><div class="dl"></div>
     <dl><dt><span class="dot" style="background:var(--classical)"></span>Classical method</dt><dd>${fm(t.rmse_classical)} RMSE</dd><dt><span class="dot" style="background:var(--mlp)"></span>Ridge + 1×1 MLP</dt><dd>${fm(t.rmse_mlp)} RMSE</dd></dl><div class="rule" style="margin:10px 0"></div>`;
-  if (!h) { card.innerHTML = head + `<p class="hint">Move over the tile to compare both predictions with the ship measurement. Drag the divider to wipe between the two methods.</p>`; return; }
+  if (!h) { card.innerHTML = head + `<p class="hint">${tileView.attach ? "Click the tile to attach a point. It stays put while you change what is shown." : "Move over the tile to compare both predictions with the ship measurement. Drag the divider to wipe between the two methods."}</p>`; return; }
   const [px, py] = tileView.toImage(h.x, h.y), j = Math.floor(px), i = Math.floor(py);
   if (j < 0 || i < 0 || j >= t.cols || i >= t.rows) { tileCard(null); return; }
   const k = i * t.cols + j, g = T.arr[`t${tileIdx}_truth`][k], c = T.arr[`t${tileIdx}_classical`][k], m = T.arr[`t${tileIdx}_mlp`][k];
   if (c === NODATA) { card.innerHTML = head + `<p class="hint">Land.</p>`; return; }
   const e = v => g === NODATA ? "" : `<span class="sub"> (${v * 10 - g * 10 > 0 ? "+" : ""}${fmt(v * 10 - g * 10)})</span>`;
-  card.innerHTML = head + `<dl><dt>Ship measurement</dt><dd>${g === NODATA ? "none here" : fm(g * 10)}</dd><dt>Classical method</dt><dd>${fm(Math.min(c * 10, 0))}${e(c)}</dd><dt>Ridge + 1×1 MLP</dt><dd>${fm(Math.min(m * 10, 0))}${e(m)}</dd></dl>`
+  const ship = tileShow === "ship" ? "on" : "", pr = tileShow === "ship" ? "" : "on";
+  card.innerHTML = head + (tileView.pinned() ? `<p class="sub pinned" style="margin:0 0 6px">Attached point</p>` : "") + `<dl><dt class="${ship}">Ship measurement</dt><dd class="${ship}">${g === NODATA ? "none here" : fm(g * 10)}</dd><dt class="${pr}">Classical method</dt><dd class="${pr}">${fm(Math.min(c * 10, 0))}${e(c)}</dd><dt class="${pr}">Ridge + 1×1 MLP</dt><dd class="${pr}">${fm(Math.min(m * 10, 0))}${e(m)}</dd></dl>`
     + (g === NODATA ? "" : `<p class="sub" style="margin:8px 0 0">Numbers in brackets: prediction minus ship depth.</p>`);
 }
 function buildTileList() {
@@ -393,8 +413,8 @@ function buildTileList() {
     box.appendChild(b);
   });
 }
-function setTile(k) { tileIdx = k; for (const b of document.querySelectorAll("#tiles .tile")) b.setAttribute("aria-checked", String(+b.dataset.k === k)); tileView.reset(); tileCard(null); }
-function setShow(id) { tileShow = id; for (const b of document.querySelectorAll("#views button")) b.setAttribute("aria-checked", String(b.dataset.id === id)); const foot = { pred: "Colour: depth of this tile, from its 1st to its 99th percentile of ship depths.", err: "Prediction minus ship depth, only where ships measured: orange too shallow, blue too deep, pale grey right.", ship: "Multibeam depth from the ships. The models never saw this tile." }; $("#tileFoot").textContent = foot[id]; tileView.request(); }
+function setTile(k) { tileIdx = k; for (const b of document.querySelectorAll("#tiles .tile")) b.setAttribute("aria-checked", String(+b.dataset.k === k)); tileView.pin = null; tileView.reset(); tileCard(tileView.point()); }
+function setShow(id) { tileShow = id; for (const b of document.querySelectorAll("#views button")) b.setAttribute("aria-checked", String(b.dataset.id === id)); const foot = { pred: "Colour: depth of this tile, from its 1st to its 99th percentile of ship depths.", err: "Prediction minus ship depth, only where ships measured: orange too shallow, blue too deep, pale grey right.", ship: "Multibeam depth from the ships. The models never saw this tile." }; $("#tileFoot").textContent = foot[id]; tileView.refresh(); }
 
 async function startTiles() {
   const arr = await unpack(DATA.tiles), meta = DATA.tiles_meta;
@@ -403,9 +423,10 @@ async function startTiles() {
   tileView = new View($("#tileCanvas"), tileDraw); tileView.pan = false;
   tileView.fit = (w, h) => { const t = T.meta[tileIdx], padL = w > 1100 ? 340 : 20, padR = w > 1100 ? 330 : 20, s = Math.min((w - padL - padR) / t.cols, (h - 110) / t.rows); return { s, tx: padL + (w - padL - padR - t.cols * s) / 2, ty: 70 + (h - 110 - t.rows * s) / 2 }; };
   tileView.onHover = h => tileCard(h);
+  $("#attachT").addEventListener("change", e => tileView.setAttach(e.target.checked));
   const setWipe = x => { const t = T.meta[tileIdx]; wipe = clamp((x - tileView.tx) / (t.cols * tileView.s), 0, 1); tileView.request(); };
   let wiping = false; const cv = $("#tileCanvas");
-  cv.addEventListener("pointerdown", e => { wiping = true; setWipe(e.clientX - cv.getBoundingClientRect().left); });
+  cv.addEventListener("pointerdown", e => { if (tileView.attach) return; wiping = true; setWipe(e.clientX - cv.getBoundingClientRect().left); });
   cv.addEventListener("pointermove", e => { if (wiping && e.buttons) setWipe(e.clientX - cv.getBoundingClientRect().left); });
   addEventListener("pointerup", () => wiping = false);
   const gb = $("#gripBtn");
@@ -419,6 +440,7 @@ async function startTiles() {
   $("#tileNote").innerHTML = `Seed-0 test tiles with at least 10 000 ship cells. The 1×1 MLP was retrained with the S7 settings: ${fmt(CHECK.mlp_rmse_retrained_m)} m here against ${fmt(CHECK.mlp_rmse_saved_s7_m)} m for the saved run, on these tiles.`;
   buildTileList(); tileCard(null); setShow(tileShow);
   tileView.resize(); tileView.reset();
+  if (hash.pin && hash.mode === "tile") { tileView.pin = hash.pin.split(",").map(Number); tileView.attach = true; $("#attachT").checked = true; tileView.refresh(); }
   if (hash.probe && hash.mode === "tile") { const [x, y] = hash.probe.split(",").map(Number); tileView.hover = { x: tileView.tx + x * tileView.s, y: tileView.ty + y * tileView.s }; tileCard(tileView.hover); tileView.request(); }
 }
 
