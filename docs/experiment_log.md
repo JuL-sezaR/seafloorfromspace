@@ -819,6 +819,25 @@ Split built at `141894e`, protocol frozen at `c7344bc`, result `results/holdout.
 - **Reading:** below ~4 km nothing is seen (gravity resolution); only features wider than ~8 km are recovered
   in part, and even then less than half their height. Full table: §7.36.
 
+## E46. Leave one geological input out (17 Dec; plan `docs/report_notes.md` §7.38)
+- **Why:** the progress report promised to measure each geological input separately; §6.2 added them in a
+  fixed order on seeds 0–4 only.
+- **How:** `python -m experiments.geology_loo`; ridge and LightGBM, all 12 inputs vs without one of distance
+  to coast / sediment / age; seeds 0–9; all-input runs reproduce the saved numbers exactly.
+- **Result** (RMSE without − with, m): ridge: coast +5 (8/10, not confirmed), sediment +141 (10/10,
+  confirmed), age +105 (8/10, supported); LightGBM: coast +30 (10/10, confirmed), sediment +53 (9/10,
+  supported), age +32 (7/10, not confirmed).
+- **Reading:** sediment is the key geological input; distance to coast is redundant for ridge once sediment
+  and age are in. Expectation "distance to coast helps both" was wrong for ridge. Full table: §7.39.
+
+## E47. Which inputs the per-cell correction uses (17 Dec; plan §7.38)
+- **How:** `python -m experiments.correction_importance`; ridge + 1×1 MLP retrained per seed 0–9 (saved E25
+  test RMSE reproduced exactly); grouped permutation importance on 200,000 validation cells, ridge kept fixed.
+- **Result** (RMSE increase, m): sediment +157, age +119, distance to coast +73, gravity +59, VGG +34.
+- **Reading:** the correction refines the regional depth from the geological inputs rather than adding
+  gravity detail; consistent with E44 and E45. Seed spread is large (seed 8 near zero for all inputs).
+  Full table: §7.40.
+
 ## Cross-cutting lessons for the Discussion section
 1. **Evaluation design dominates the conclusions** (E4, E7):
    - split type: LightGBM's geographic RMSE was 6.5× its random-split RMSE;

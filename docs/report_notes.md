@@ -1433,6 +1433,91 @@ band ridge 419 / 338 / 522 m, Aegean transfer ridge and LightGBM from NW Africa 
 (a held-out latitude band or another sea) it does not beat ridge, and nothing we trained transfers well to
 the Aegean without Aegean soundings.
 
+### 7.38 E46–E47 Two promises from the progress report: PLAN (written 17 Dec, before either ran)
+The progress report's conclusion promised to "measure the effect of each geological input separately" and to
+"check whether the correction models depend on the same inputs". Block split seeds 0–9 (already examined:
+follow-ups, not fresh confirmations); holdout seeds 10–14 not opened.
+
+**E46 leave one geological input out** (`experiments/geology_loo.py`):
+- Ridge and LightGBM with all 12 inputs vs the same without distance to coast, without sediment, and without
+  age (one at a time). Same protocol as `src/tabular_models.py` (train/validation sampling, alpha 0.01,
+  LGB_PARAMS, early stopping). The all-input runs must reproduce the saved per-seed numbers.
+- Value of input X for model M = RMSE(without X) − RMSE(all), paired per seed.
+- **Rule (project rule):** "X helps M" is confirmed if the value is > 0 in 10/10 seeds, supported if in
+  ≥ 8/10 and mean > std, otherwise not confirmed. Six claims (3 inputs × 2 models).
+- Why leave-one-out: the earlier ablation (§6.2, seeds 0–4) added the groups in a fixed order, so each gain
+  depends on what was already in; here every input is removed from the full model.
+- **Expectation:** sediment helps both models (confirmed); distance to coast helps both, less than sediment;
+  age open (it is a location proxy for LightGBM, §7.2: removing it may even help LightGBM on held-out tiles).
+
+**E47 which inputs the per-cell correction uses** (`experiments/correction_importance.py`):
+- Ridge + 1×1 MLP retrained per seed with the E25 settings and training seed = split seed (must reproduce the
+  saved test RMSE of `context_vs_pointwise.json` within a few metres; cuDNN is not bit-exact).
+- Grouped permutation importance on 200,000 sampled validation cells (as E35): shuffle one input channel of
+  the MLP (with its missing-value mask, if any) across the sampled cells, keep the ridge prediction fixed, and
+  record the increase in RMSE of ridge + MLP. Groups: gravity, VGG, distance to coast, sediment, age.
+- Compared with E35 (ridge and LightGBM importance), reading only the ranking: ridge's permutation numbers
+  are inflated by collinearity (§7.28).
+- The U-Net is not included: shuffling single cells breaks the spatial patterns it reads, so cell
+  permutation does not measure the same thing for it.
+- **Expectation (open):** the correction relies mostly on sediment and distance to coast, i.e. it refines the
+  regional depth that ridge already takes from these inputs, more than on gravity.
+
+### 7.39 E46 RESULTS: leave one geological input out (`results/geology_loo.json`, seeds 0–9)
+`python -m experiments.geology_loo`. The all-input runs reproduce the saved per-seed numbers exactly
+(max difference < 0.001 m).
+
+| input removed | ridge RMSE | value for ridge | seeds | verdict | LightGBM RMSE | value for LightGBM | seeds | verdict |
+|---|---|---|---|---|---|---|---|---|
+| none (all 12 inputs) | 328.0 | | | | 369.8 | | | |
+| distance to coast | 333.5 | +5.4 ± 15.0 | 8/10 | not confirmed | 399.7 | +29.9 ± 21.9 | 10/10 | **confirmed** |
+| sediment | 469.2 | **+141.1 ± 50.6** | 10/10 | **confirmed** | 422.8 | +53.0 ± 52.7 | 9/10 | supported |
+| age | 432.7 | +104.7 ± 71.1 | 8/10 | supported | 401.4 | +31.6 ± 38.0 | 7/10 | not confirmed |
+
+(value = RMSE without the input − RMSE with all inputs; positive = the input helps.)
+
+**Reading:**
+- **Sediment thickness is the input that matters most** for ridge (+141 m, every seed) and helps LightGBM in
+  9/10 seeds. This answers the progress report's open point "we cannot yet say which of them is responsible
+  for the gain".
+- **Distance to coast is almost redundant for ridge once sediment and age are in** (+5 m), although adding
+  it first gave −150 m in §6.2: sediment and age carry most of the same regional information. LightGBM still
+  uses it (+30 m, confirmed).
+- **Age helps ridge** (+105 m, supported) but not reliably LightGBM (7/10), in line with §7.2: for the tree
+  model age is partly a location proxy that does not always transfer to new tiles.
+- The three values do not add up to the geology-only gap (E21) because the inputs overlap; they are not a
+  decomposition of the gain (§7.28 wording rule).
+- Expectations: sediment confirmed for ridge as expected but only supported for LightGBM; distance to coast
+  was expected to help both and does not for ridge.
+
+### 7.40 E47 RESULTS: which inputs the per-cell correction uses (`results/correction_importance.json`)
+`python -m experiments.correction_importance`; seeds 0–9. The retrained ridge + 1×1 MLP reproduces the saved
+E25 test RMSE exactly in every seed. Check of the per-cell evaluation: it agrees with the tiled prediction of
+training to within 1.5–3.6 m per cell (mixed-precision rounding in the tiled pass), far below the effects
+measured.
+
+Permutation importance: increase in RMSE (m) on 200,000 validation cells when one input is shuffled, mean ±
+std over seeds 0–9. For the MLP the ridge prediction is kept fixed, so this is what the **correction** uses.
+
+| input | ridge + MLP (correction) | rank | LightGBM (E35) | rank | ridge (E35, inflated by collinearity) |
+|---|---|---|---|---|---|
+| sediment | **+157 ± 157** | 1 | +231 | 3 | +545 |
+| age | +119 ± 76 | 2 | **+527** | 1 | +267 |
+| distance to coast | +73 ± 51 | 3 | +110 | 4 | +35 |
+| gravity | +59 ± 42 | 4 | +374 | 2 | +3260 |
+| VGG | +34 ± 28 | 5 | +21 | 5 | +2722 |
+
+**Reading:**
+- **The correction relies mostly on the geological inputs** (sediment, then age and distance to coast), and
+  less on gravity and VGG. It refines the regional depth that ridge takes from the same inputs, rather than
+  adding local detail from gravity. This fits E45 (seamounts below ~4 km stay invisible after the correction)
+  and E44 (the correction does not transfer: the geology–depth relation it learns is regional).
+- Expectation (sediment and distance to coast ahead of gravity) mostly held: sediment first, but age second
+  and distance to coast third.
+- The spread between seeds is large (sediment +157 ± 157; seed 8 shows almost no importance for any input,
+  and there the correction makes ridge slightly worse, 394 vs 382 m). The ranking is stable on average, not in every seed.
+- Different from LightGBM, which leans most on age (a location proxy, §7.2) and on gravity.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
@@ -1670,4 +1755,10 @@ evaluation 23/25, preliminary-results bonus 8/10). Highest in the class.
     (bands 438 vs ridge 427 m; Aegean transfer 1879 vs 1769 m); in the Aegean itself it helps (520 → 472 m).
   - **E45:** feature-scale resolution test. Seamounts narrower than ~4 km are invisible to every model
     (median height recovery 0.00–0.04); 4–8 km about 0.1; ≥ 8 km 0.21 (classical) to 0.50 (U-Net).
+- Promises from the progress report's conclusion, kept on 17 Dec (§7.38–7.40):
+  - **E46:** each geological input removed on its own (10 seeds). Sediment matters most (ridge +141 m,
+    confirmed); distance to coast is nearly redundant for ridge (+5 m) but helps LightGBM (+30 m, confirmed);
+    age helps ridge (+105 m, supported).
+  - **E47:** the per-cell MLP correction relies mostly on sediment, age and distance to coast, less on
+    gravity and VGG.
 - The final report has not been started (17 Dec); these notes are for when it is.
