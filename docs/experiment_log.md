@@ -782,6 +782,20 @@ Split built at `141894e`, protocol frozen at `c7344bc`, result `results/holdout.
 
 ---
 
+## E43. Error by water depth and terrain class, all five models (descriptive, 17 Dec)
+- **Why:** first priority in the progress-report feedback ("break down errors by depth and terrain").
+  §7.14 had all models on seed 0 only and ridge on seeds 0–9; Table 1 had terrain for ridge, MLP and U-Net only.
+- **How:** `python -m experiments.depth_terrain_breakdown`, from the saved test predictions of seeds 0–9
+  (`main_preds.npz`, `context_vs_pointwise_preds.npz`); nothing retrained. Overall means match the published
+  674 / 328 / 370 / 286 / 298 m.
+- **Result** (mean over seeds, m; full tables `docs/report_notes.md` §7.34):
+  - by depth, ridge: 693 (< 1 km), 558, 387, 251 (3–4 km), 297, 317 (> 5 km); ridge + MLP lowest in 5 of 6 bins;
+  - classical: 1841 at < 1 km and 820 at > 5 km;
+  - by terrain (seamount / slope / flat): classical 1148 / 863 / 477, ridge 539 / 394 / 245,
+    LightGBM 520 / 395 / 336, MLP 399 / 336 / 227, U-Net 399 / 341 / 243.
+- **Reading:** the shallow margin is hardest for every model; no model is best in every seed in any bin.
+- **Found on the way:** progress-report Table 1 shows seed means under a caption that says pooled cells.
+
 ## Cross-cutting lessons for the Discussion section
 1. **Evaluation design dominates the conclusions** (E4, E7):
    - split type: LightGBM's geographic RMSE was 6.5× its random-split RMSE;

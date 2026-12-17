@@ -1289,6 +1289,44 @@ Claims (d = RMSE of the second model − RMSE of the first; positive = the claim
   the training-seed spread (5–20 m, E30), and each network was trained once per seed.
 - U-Net < LightGBM, supported on seeds 5–9, is not confirmed; LightGBM's spread is large (271–580 m).
 
+### 7.34 E43 Error by water depth and terrain class, all five models (descriptive; 17 Dec)
+Asked for in the progress-report feedback (§17). `python -m experiments.depth_terrain_breakdown` →
+`results/depth_terrain_breakdown.json`; figure `figures/depth_terrain_column.png` (single column, report style).
+- **No retraining:** predictions from `results/main_preds.npz` (classical linear, ridge, LightGBM) and
+  `results/context_vs_pointwise_preds.npz` (ridge + 1×1 MLP, ridge + U-Net); the script checks that both files
+  hold the same test cells per seed. Overall means reproduce the published numbers: 674.2 / 328.0 / 369.8 /
+  286.3 / 297.8 m.
+- Depth bins use the true multibeam depth; terrain classes are those of `src/terrain.py` (§7.11). A bin is
+  scored in a seed only if it has ≥ 500 test cells.
+- Values: test RMSE in m, **mean over seeds 0–9** (pooled-cell RMSE in the JSON as well).
+
+| water depth | share of test cells | classical | ridge | LightGBM | ridge + MLP | ridge + U-Net |
+|---|---|---|---|---|---|---|
+| < 1 km | 2.7% | 1841 | 693 | 724 | **574** | 628 |
+| 1–2 km | 6.1% | 1198 | 558 | 474 | **407** | 434 |
+| 2–3 km | 12.6% | 725 | 387 | 391 | 377 | **357** |
+| 3–4 km | 39.9% | 405 | 251 | 360 | **243** | 244 |
+| 4–5 km | 27.7% | 510 | 297 | 288 | **234** | 252 |
+| > 5 km | 11.0% | 820 | 317 | 377 | **239** | 266 |
+
+| terrain class | share | classical | ridge | LightGBM | ridge + MLP | ridge + U-Net |
+|---|---|---|---|---|---|---|
+| seamount/ridge | 3.0% | 1148 | 539 | 520 | **399** | **399** |
+| slope/canyon | 17.7% | 863 | 394 | 395 | **336** | 341 |
+| abyssal plain (flat) | 32.8% | 477 | 245 | 336 | **227** | 243 |
+| other | 46.5% | 661 | 329 | 367 | **293** | 305 |
+
+**Reading:**
+- The shallow margin (< 2 km) is the hardest part for every model: 2–3 times the error of the deep basin.
+- The classical method fails at both ends (< 1 km and > 5 km), as in §7.14 for seed 0.
+- LightGBM is better than ridge on the 1–2 km slope (474 vs 558 m) but clearly worse on the flat deep floor
+  (336 vs 245 m).
+- Ridge + MLP has the lowest mean RMSE in almost every bin, but it is the best model in every seed in no bin
+  (at most 7/10), so by the project rule it is not "better" in any bin.
+- **Table 1 of the progress report:** its Seamounts / Flat columns (539 / 399 / 399 and 245 / 227 / 243) are
+  means over seeds, but the caption says "RMSE over all test cells of the ten seeds". Pooled values are
+  573 / 403 / 401 and 250 / 234 / 248. Fix the caption (or the numbers) in the final report.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
@@ -1497,3 +1535,29 @@ row above is what changes):
 gravity and geological inputs lowered the mean RMSE of a simplified classical method from 674 m to 328 m on
 geographic block tests. The additional gain from more complex models on the same inputs depended on the
 architecture and on the test region."
+
+## 17. Progress-report feedback (grades received 17 Dec) and what answers it
+**Grade P09:** 101/100 (Format 14/15, Problem 10/10, Related work 19/20, Method 27/30, Implementation +
+evaluation 23/25, preliminary-results bonus 8/10). Highest in the class.
+- **Comment:** one of the most convincing reports; meaningful physical baselines, careful spatial evaluation
+  and substantial error analysis. Remaining weakness: the limits of satellite-gravity resolution and transfer
+  to more distant regions are not yet tested as thoroughly as they could be.
+- **First priority for the final report:** break down errors by depth and terrain, and test a region that is
+  geographically farther from the training data.
+- **Possible format point (our guess, not stated):** the author line shows affiliation "1" without the
+  affiliation text, because `\printAffiliationsAndNotice` is commented out.
+
+**What already answers it (all on seeds 0–9 unless stated):**
+
+| feedback item | analysis | key number |
+|---|---|---|
+| errors by depth and terrain | E43, §7.34 (all five models) | < 1 km: ridge 693, MLP 574 m; 3–4 km: 251 / 243 m |
+| limits of satellite-gravity resolution | §7.15 resolution floor | ridge 328 m on cells, still 307 m on 15 km blocks |
+| | §7.14 gravity error | ridge 311 m (< 1 mGal) → 483 m (> 4 mGal) |
+| distance from training data | E34 `results/distance_error.json` | 16–30 km → ≥ 100 km: classical 429 → 845, ridge 338 → 328, LightGBM 320 → 394, MLP 261 → 315 m |
+| farther region inside NW Africa | §7.16 leave a latitude band out | ridge 427 m (1.29× the main split), LightGBM 501, classical 1278 m |
+| a different region | §7.18 / §7.22 Aegean transfer | transfer ridge 1913 m vs in-region ridge 520 m (bias −1.0 to −2.2 km); transfer LightGBM 731 m, mostly from the missing-age pattern |
+
+- Still open, if wanted: the latitude-band and Aegean runs do not include ridge + 1×1 MLP (the product model
+  in E42); both are single runs per band / fixed transfer models.
+- The final report has not been started (17 Dec); these notes are for when it is.
