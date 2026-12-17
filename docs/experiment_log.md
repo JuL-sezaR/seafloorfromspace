@@ -838,6 +838,29 @@ Split built at `141894e`, protocol frozen at `c7344bc`, result `results/holdout.
   gravity detail; consistent with E44 and E45. Seed spread is large (seed 8 near zero for all inputs).
   Full table: §7.40.
 
+## E48–E55. Follow-ups from an external review (17 Dec; plans `docs/report_notes.md` §7.41 and §7.46)
+Numbers follow the review's list; E50, E52 and E54 were not run (reasons in §7.41). All on examined seeds.
+- **E49 coordinates baseline** (`experiments/coords_baseline.py`, §7.44): LightGBM with only 18 coordinate
+  features reaches 61 m on the random split (all 12 physical inputs: 56 m) but 763 m on held-out tiles. With
+  gravity + VGG, geology beats coordinates in 10/10 seeds for ridge (+359 m) and LightGBM (+187 m): confirmed.
+  Coordinates on top of all inputs hurt badly on latitude bands.
+- **E53 scale of the MLP gain** (`experiments/gain_by_scale.py`, §7.42): the MLP's 37–43 m gain over ridge is
+  entirely in the between-block (15 and 30 km block mean) error; 0 m within blocks.
+- **E51 few-shot Aegean** (`experiments/aegean_fewshot.py`, §7.43): revised run with equal label budgets and
+  transfer from NW Africa seeds 0–4. A bias shift alone fails (1769 → ~1110 m); ridge from 100 local
+  soundings 562 m; transfer ridge + local residual ridge 542 m (4/5 better than scratch); all Aegean data 520 m.
+- **E48 controlled leakage** (`experiments/controlled_leakage.py`, §7.48): same 1,273 isolated test cells,
+  equal training size; LightGBM 80 → 353 m as training cells within 0–64 km are removed, ridge 386 → 399 m;
+  LightGBM stays better up to 64 km. First run with a distorted distance discarded.
+- **E55 VGG by seamount shape** (`experiments/vgg_by_shape.py`, §7.47): proposal hypothesis 2 tested directly;
+  VGG's effect on recovered heights is a few per cent for every E27 shape group and model; the narrow–steep
+  advantage holds in 5/10 seeds for LightGBM: not confirmed.
+- **E45 revised** (§7.36): width and height of seamounts go together; at matched height even wide features are
+  barely recovered. Safe wording: models recover almost none of the height of features lower than ~600 m or
+  narrower than ~4 km.
+- **Holdout tiles never tested before** (§7.45): on the 8 of 45 holdout test tiles never used as test tiles,
+  every learned model is much worse (ridge 468, MLP 438 m vs 342 / 291 m on the other 37); classical is not.
+
 ## Cross-cutting lessons for the Discussion section
 1. **Evaluation design dominates the conclusions** (E4, E7):
    - split type: LightGBM's geographic RMSE was 6.5× its random-split RMSE;

@@ -1,0 +1,198 @@
+{
+ "n_features": 365,
+ "n_pairs": 526,
+ "groups": {
+  "narrow-steep": {
+   "pairs": 201,
+   "features": 100,
+   "median_height_m": 366.1932333669356,
+   "LightGBM": {
+    "median_gain": 0.014915195706212272,
+    "mean_gain": 0.016493996681302813,
+    "share_helped": 0.5970149253731343,
+    "median_recovery_with": 0.027219076318503673
+   },
+   "Ridge": {
+    "median_gain": -0.01871148939513273,
+    "mean_gain": -0.017951562623451614,
+    "share_helped": 0.38308457711442784,
+    "median_recovery_with": 0.0002400321187255463
+   },
+   "Ridge + MLP": {
+    "median_gain": -0.008853764425189758,
+    "mean_gain": -0.024835820301316747,
+    "share_helped": 0.42786069651741293,
+    "median_recovery_with": 0.00433255686256606
+   }
+  },
+  "wide-steep": {
+   "pairs": 92,
+   "features": 45,
+   "median_height_m": 655.102977263622,
+   "LightGBM": {
+    "median_gain": 0.022031423624259357,
+    "mean_gain": 0.010604408443903791,
+    "share_helped": 0.5869565217391305,
+    "median_recovery_with": 0.2316897949930533
+   },
+   "Ridge": {
+    "median_gain": -0.03814990329736677,
+    "mean_gain": -0.016641511941160675,
+    "share_helped": 0.30434782608695654,
+    "median_recovery_with": 0.1759970691650849
+   },
+   "Ridge + MLP": {
+    "median_gain": 0.03499256704572186,
+    "mean_gain": 0.03362695258009914,
+    "share_helped": 0.5652173913043478,
+    "median_recovery_with": 0.33777822417706616
+   }
+  },
+  "narrow-less steep": {
+   "pairs": 106,
+   "features": 61,
+   "median_height_m": 217.89205616918116,
+   "LightGBM": {
+    "median_gain": -0.020754430469009325,
+    "mean_gain": -0.022855161163589006,
+    "share_helped": 0.44339622641509435,
+    "median_recovery_with": -0.0030799960321278713
+   },
+   "Ridge": {
+    "median_gain": -0.018942914483982397,
+    "mean_gain": -0.016523885723901045,
+    "share_helped": 0.44339622641509435,
+    "median_recovery_with": 0.03695802315067109
+   },
+   "Ridge + MLP": {
+    "median_gain": -0.03678103517559821,
+    "mean_gain": -0.04349091666195492,
+    "share_helped": 0.39622641509433965,
+    "median_recovery_with": 0.016234554020966994
+   }
+  },
+  "wide-less steep": {
+   "pairs": 127,
+   "features": 85,
+   "median_height_m": 357.214778019832,
+   "LightGBM": {
+    "median_gain": 0.011841006686905395,
+    "mean_gain": 0.012497115982972885,
+    "share_helped": 0.5590551181102362,
+    "median_recovery_with": 0.12791189768725933
+   },
+   "Ridge": {
+    "median_gain": -0.04083445408415787,
+    "mean_gain": -0.058527570588098946,
+    "share_helped": 0.23622047244094488,
+    "median_recovery_with": 0.08860058552485439
+   },
+   "Ridge + MLP": {
+    "median_gain": -0.009412216363253234,
+    "mean_gain": -0.04298825370168457,
+    "share_helped": 0.4645669291338583,
+    "median_recovery_with": 0.07579090680722969
+   }
+  }
+ },
+ "claims": {
+  "V1 LightGBM: VGG gain narrow-steep > wide-less steep (primary)": {
+   "seeds_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "diffs": [
+    0.008,
+    0.0162,
+    -0.0352,
+    -0.0087,
+    -0.0101,
+    -0.0354,
+    0.0934,
+    0.1555,
+    -0.1201,
+    0.0006
+   ],
+   "mean": 0.006429417296289383,
+   "verdict": "not confirmed"
+  },
+  "V1 Ridge: VGG gain narrow-steep > wide-less steep": {
+   "seeds_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "diffs": [
+    0.0252,
+    0.0664,
+    0.0347,
+    0.0551,
+    0.0214,
+    -0.0103,
+    0.1274,
+    0.0028,
+    -0.0004,
+    0.0415
+   ],
+   "mean": 0.036384475557271125,
+   "verdict": "not confirmed"
+  },
+  "V1 Ridge + MLP: VGG gain narrow-steep > wide-less steep": {
+   "seeds_used": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "diffs": [
+    0.0173,
+    0.1739,
+    -0.0761,
+    0.114,
+    -0.1431,
+    -0.0457,
+    0.1538,
+    -0.0712,
+    0.0136,
+    -0.0394
+   ],
+   "mean": 0.00970139305973599,
+   "verdict": "not confirmed"
+  }
+ },
+ "matched_height": {
+  "narrow (<= median width)": {
+   "pairs": 233,
+   "LightGBM": 0.005580762296794467,
+   "Ridge": -0.022738254450559818,
+   "Ridge + MLP": -0.02000687009262623
+  },
+  "wide (> median width)": {
+   "pairs": 98,
+   "LightGBM": 0.004011750121961397,
+   "Ridge": -0.041793669788822416,
+   "Ridge + MLP": -0.015807239416326765
+  }
+ }
+}

@@ -1377,15 +1377,32 @@ Height recovery (predicted / true height), **detrended**, median [interquartile 
 
 (Planned metric, for the record: medians −0.18 to +0.03 below 8 km and 0.09–0.30 at ≥ 8 km; same ordering.)
 
-**Reading:**
-- **Features narrower than about 4 km are invisible to every model** (median recovery 0.00–0.04). This is
-  the resolution limit of satellite gravity, about 15 km wavelength, seen directly at feature scale.
-- Between 4 and 8 km the models recover about a tenth of the height; only features wider than 8 km are
-  recovered in part (a fifth to a half). Even there the median is below half the true height, as in E23.
-- The learned models recover more than the classical method at ≥ 8 km (0.33–0.50 vs 0.21); the networks
-  most. The spread is wide and the groups are small (38 features ≥ 8 km), so this is an ordering, not a
-  tested difference.
-- Most measured features are narrow: 189 of 295 distinct features in test tiles are below 4 km.
+**Reading (revised 17 Dec after the checks below; the first reading overstated a width effect):**
+- **Width and height go together:** median true height 268 m below 2 km width, 564 m at ≥ 8 km. Feature–seed
+  pairs also count some features more often than others. An external review pointed this out; we added two
+  post-hoc checks (each feature counted once; matched heights), saved in the JSON.
+
+Each feature once (median over its seeds, then over features), detrended recovery:
+
+| group | features | classical | ridge | LightGBM | ridge + MLP | ridge + U-Net |
+|---|---|---|---|---|---|---|
+| width < 2 km | 95 | 0.00 | 0.00 | 0.03 | −0.01 | −0.02 |
+| width 2–4 km | 94 | 0.02 | 0.02 | 0.02 | 0.02 | 0.02 |
+| width 4–8 km | 68 | 0.04 | 0.10 | 0.09 | 0.09 | 0.15 |
+| width ≥ 8 km | 38 | 0.12 | 0.22 | 0.32 | 0.41 | 0.35 |
+| **height 150–450 m only:** width ≥ 8 km | 9 | 0.05 | 0.06 | 0.15 | 0.07 | 0.06 |
+| height < 300 m (median width 1.9 km) | 106 | 0.00 | 0.00 | 0.02 | −0.02 | −0.05 |
+| height 300–600 m (median width 3.8 km) | 137 | 0.02 | 0.02 | 0.04 | 0.01 | 0.02 |
+| height ≥ 600 m (median width 5.3 km) | 52 | 0.06 | 0.19 | 0.18 | 0.31 | 0.31 |
+
+- **At matched height (150–450 m) even the widest features are barely recovered** (0.05–0.15, only 9
+  features). The higher recovery of wide features comes largely from their being taller. With these features
+  the effects of width and height **cannot be separated**.
+- **Safe statement:** every model recovers almost none of the height of surveyed features lower than about
+  600 m or narrower than about 4 km (most of the 295 features); only the few tall and wide ones (≥ 600 m)
+  are recovered in part, at most about a third of their height.
+- Do **not** write "satellite gravity cannot see features narrower than 4 km": the result mixes the gravity
+  resolution with the gridding, the models, the feature selection and the height of the features.
 - Consistent with S3 (coherence near zero below about 12 km) and §7.15 (most RMSE sits at long wavelengths):
   small features are lost, but they carry little of the RMSE.
 
@@ -1517,6 +1534,296 @@ std over seeds 0–9. For the MLP the ridge prediction is kept fixed, so this is
 - The spread between seeds is large (sediment +157 ± 157; seed 8 shows almost no importance for any input,
   and there the correction makes ridge slightly worse, 394 vs 382 m). The ranking is stable on average, not in every seed.
 - Different from LightGBM, which leans most on age (a location proxy, §7.2) and on gravity.
+
+### 7.41 E48, E49, E51, E53 Suggestions from an external review (17 Dec): PLAN (written before any of them ran)
+An external review (ChatGPT, given `docs/project_overview_for_review.md`) proposed seven experiments, numbered
+E48–E54 there. We keep its numbers. E50 (shared regional trend for all models), E52 (unconstrained split) and
+E54 (spatially shifted sediment map) are **not run**: E50 needs cross-fitting and gives every model the weak
+extrapolated trend inside held-out tiles (the oracle diagnostic of §7.1 already isolates the trend); E52 would
+need ten new splits and is a defensible design choice; E54's question is answered more directly by E49.
+All four below use seeds already examined (follow-ups, not fresh confirmations); holdout seeds 10–14 are not
+opened. Project rule for claims: confirmed = every seed; supported = all but at most 2 of 10 (1 of 5) and
+mean gain > std; otherwise not confirmed.
+
+**E49 coordinates baseline: is geology just location?** (`experiments/coords_baseline.py`)
+- Coordinates = raw lat, lon + sin/cos of local km coordinates at 2000, 1000, 400 and 200 km (the coarse and
+  medium sets of E19; 18 columns (2 raw + 4 wavelengths × 2 axes × sin/cos; first written here as 10, corrected 17 Dec); the fine 50/20 km set is left out because it only memorises).
+- Input sets: coordinates only; gravity + VGG (9); gravity + VGG + coordinates; gravity + VGG + geology (= all
+  12); all 12 + coordinates; geology only. Ridge and LightGBM, protocol of `src/tabular_models.py`.
+- Splits: block seeds 0–9, random seeds 0–4, the three latitude bands of §7.16.
+- **C1 (block, seeds 0–9):** gravity + VGG + geology < gravity + VGG + coordinates, for ridge and for
+  LightGBM separately ("geology carries information that location alone does not").
+- **C2 (random, seeds 0–4):** coordinates-only LightGBM < coordinates-only LightGBM on the block split, by more
+  than 2× (descriptive check of leakage; not a paired claim since the test cells differ).
+- Expectation: C1 confirmed for ridge (coordinates cannot model a margin a linear model can use); for
+  LightGBM open. Coordinates only: good on the random split, poor on blocks.
+
+**E53 at which spatial scale does the MLP's gain over ridge sit?** (`experiments/gain_by_scale.py`)
+- Saved test predictions of seeds 0–9 (ridge, ridge + MLP, ridge + U-Net, classical, LightGBM); no retraining.
+- Block RMSE (truth and prediction both averaged over k × k cells, ≥ 25% covered, as §7.15) at about 0.5, 1,
+  2, 5, 10, 15, 30 and 60 km; and the error split into a between-block part (block means) and a within-block
+  part at 15 km. (Block means are not a sharp wavelength filter; first written as "long / short wavelengths".)
+- **Question:** is the MLP's 42 m gain still there when everything shorter than 15–30 km is averaged out?
+- Expectation (from E47): yes, most of the gain is in the block means (regional depth), not in the
+  within-block detail.
+
+**E51 few-shot adaptation in the Aegean** (`experiments/aegean_fewshot.py`)
+- Aegean seeds 0–4 (test cells fixed per seed). n local soundings drawn at random from that seed's Aegean
+  **training** cells: n = 10, 100, 1,000, 10,000, all; three draws per n (fewer if n = all).
+- Methods: transfer ridge and transfer LightGBM from NW Africa seed 0 unchanged; transfer + bias correction
+  (mean residual on the n cells); transfer + affine correction (least-squares a·pred + b on the n cells,
+  n ≥ 100); transfer ridge + local ridge on its residual (n ≥ 100); ridge from scratch on the n cells
+  (n ≥ 100); LightGBM from scratch (n ≥ 1,000, early stopping on Aegean validation cells).
+- **Caveat stated in advance:** random cells are an optimistic, scattered sample (S4 showed that scattered
+  soundings are worth far more than a track).
+- **A1 (n = 100):** transfer ridge + bias correction < transfer ridge (expected confirmed, 5/5).
+- **A2 (n = 100):** transfer ridge + bias correction < ridge from scratch on the same 100 cells (open).
+- Descriptive: the n at which each method reaches the in-region ridge (520 m).
+
+**E48 controlled spatial leakage** (`experiments/controlled_leakage.py`)
+- Fixed test cells: five draws of isolated single labelled cells, chosen greedily at random with at least
+  100 km between any two test cells (a few hundred cells per draw). For distance d in {0, 0.5, 1, 2, 4, 8, 16,
+  32, 64} km, training = every other labelled cell at least d km from every test cell; validation = a random
+  15% of those (for early stopping); training sampled to 600,000 cells as everywhere, so the training size is
+  the same at every d.
+- Models: classical (trend + k·g from the training cells), ridge, LightGBM (all 12 inputs). The MLP is left
+  out (its patch training needs the grid split machinery; cost).
+- Same test cells at every d, so the RMSE curves are paired. Reported: RMSE per d, mean ± std over draws.
+- **Question:** at what distance does LightGBM's advantage over ridge disappear?
+- Expectation: LightGBM best at d ≤ 1 km, crossing ridge somewhere between 2 and 16 km; the classical method
+  rises steadily with d; ridge nearly flat.
+
+### 7.42 E53 RESULTS: the MLP's gain is in the between-block (regional) error (`results/gain_by_scale.json`)
+`python -m experiments.gain_by_scale`; saved predictions, seeds 0–9.
+
+(a) Block RMSE (m; truth and prediction both averaged over the block; equal weight per block, so the 0.5 km
+row is close to but not the same as the cell RMSE):
+
+| block | classical | ridge | LightGBM | ridge + MLP | ridge + U-Net | ridge − MLP (seeds MLP better) |
+|---|---|---|---|---|---|---|
+| 1 km | 694 | 334 | 375 | 291 | 303 | +42.9 (8/10) |
+| 5 km | 687 | 327 | 368 | 285 | 297 | +42.3 (8/10) |
+| 15 km | 656 | 307 | 347 | 269 | 279 | +38.1 (8/10) |
+| 30 km | 618 | 291 | 338 | 253 | 264 | +37.9 (7/10) |
+| 60 km | 610 | 275 | 341 | 237 | 245 | +38.3 (7/10) |
+
+(b) Error split at 15 km into the between-block error (block means) and the within-block rest, over the 92% of
+test cells in covered blocks (total² = long² + short²):
+
+| model | total | between-block | within-block |
+|---|---|---|---|
+| classical | 641 | 631 | 111 |
+| ridge | 316 | 301 | 93 |
+| LightGBM | 360 | 345 | 100 |
+| ridge + MLP | 279 | 262 | 93 |
+| ridge + U-Net | 289 | 273 | 93 |
+
+At 30 km: ridge between 288 / within 115, MLP between 247 / within 114. Means over seeds of RMSE parts, so
+total² = between² + within² holds per seed, not exactly for the means.
+
+**Reading:**
+- **All of the MLP's gain over ridge is in the between-block error**: −39 m in the block means at 15 km and
+  −40 m at 30 km, **0 m** within blocks. The gain is the same size (38–43 m) whether we look at 1 km or 60 km
+  blocks. The expectation held.
+- Every model's error is dominated by the between-block part (ridge 301 of 316 m at 15 km). The within-block
+  part is about 93 m for every learned model and 111 m for the classical method: no model improves detail
+  inside 15 km blocks over another. (Block averaging is not a clean wavelength cut; read "regional" vs
+  "local", not exact wavelengths.) Consistent with §7.15, S3, E45 and E47: the correction refines the regional
+  depth, not seamounts.
+
+### 7.43 E51 RESULTS: few-shot adaptation in the Aegean (`results/aegean_fewshot.json`)
+`python -m experiments.aegean_fewshot`; Aegean seeds 0–4; n = local soundings drawn at random from the Aegean
+training cells (3 draws; 1 for "all"). **Revised run (17 Dec), after an external review:** (i) LightGBM from
+scratch now stops early on 20% of its own n cells, so every method uses exactly n Aegean labels (the first run
+used extra Aegean validation cells); (ii) transfer models come from NW Africa seeds 0–4 and are averaged (first
+run: seed 0 only, which turned out to be a favourable split for LightGBM + affine). First-run files are kept as
+`results/aegean_fewshot_firstrun.*`. Test RMSE (m), mean over Aegean seeds:
+
+| method | n = 0 | 10 | 100 | 1,000 | 10,000 | all |
+|---|---|---|---|---|---|---|
+| transfer ridge (5 NW splits; NW seed 0 alone: 1913) | 1769 | | | | | |
+| transfer LightGBM | 763 | | | | | |
+| transfer ridge + bias | | 1094 | 1129 | 1109 | 1104 | 1104 |
+| transfer LightGBM + bias | | 694 | 684 | 674 | 674 | 674 |
+| transfer ridge + affine | | | 563 | 546 | 545 | 545 |
+| transfer LightGBM + affine | | | 587 | 579 | 578 | 577 |
+| **transfer ridge + local residual ridge** | | | **542** | 508 | **495** | 498 |
+| ridge from scratch | | | 562 | 524 | 519 | 520 |
+| LightGBM from scratch | | | | 496 | 446 | **435** |
+
+| claim (n = 100) | result | verdict |
+|---|---|---|
+| A1 transfer ridge + bias < transfer ridge | −640 m, 5/5 | **confirmed** |
+| A2 transfer ridge + bias < ridge from scratch | +567 m **worse**, 0/5 | **not confirmed** |
+
+Descriptive (not claims): transfer ridge + local residual ridge vs ridge from scratch, better in 4/5 seeds at
+n = 100 (by 20 m on average), 3/5 at 1,000 and 10,000, 5/5 with all cells (mostly through one seed).
+Transfer LightGBM + affine vs ridge from scratch at n = 100: better in 3/5 (seed 0 only: 506 m in the first run,
+now 587 m over five NW splits), worse on average.
+
+**Reading:**
+- A constant shift removes only part of the transfer error (ridge 1769 → about 1110 m), and more soundings do
+  not help it: **the transferred relation is wrong in scale too, not just in level.** An affine correction
+  (scale + shift) brings ridge to about 550 m and LightGBM to about 580 m.
+- **The best use of the NW Africa model is as a starting point for a local correction:** transfer ridge + a ridge
+  fitted on its residual with 100 local soundings reaches 542 m, slightly better than ridge from scratch on
+  the same 100 cells (562 m, 4/5 seeds) and close to ridge with all Aegean data (520 m). The gain is small
+  (about 20 m), so the NW Africa model adds a little, not much.
+- **About 100 local soundings make ridge usable** (542–562 m vs 520 m with all data). LightGBM needs more
+  local data (496 m at 1,000, 435 m with all).
+- The first run's reading "the NW Africa model adds nothing" was too strong, and its "LightGBM + affine ~500 m"
+  depended on one NW split and on extra validation labels.
+- **Random scattered cells are optimistic** (S4: one ship track is worth far less than the same number of
+  scattered soundings).
+
+### 7.44 E49 RESULTS: geology is not just location (`results/coords_baseline.json`)
+`python -m experiments.coords_baseline`. Mean test RMSE (m), ridge / LightGBM; block = seeds 0–9, random =
+seeds 0–4, band = the three latitude bands of §7.16 (one run each). The all-12 rows reproduce the saved numbers.
+
+| inputs | block | random | band |
+|---|---|---|---|
+| coordinates only | 932 / 763 | 734 / **61** | 2511 / 1326 |
+| gravity + VGG | 1030 / 912 | 984 / 341 | 1264 / 1142 |
+| gravity + VGG + coordinates | 687 / 556 | 510 / 49 | 2115 / 1051 |
+| **gravity + VGG + geology (all 12)** | **328 / 370** | 340 / 56 | **427 / 501** |
+| all 12 + coordinates | 338 / 331 | 270 / 48 | 749 / 589 |
+| geology only | 635 / 613 | 621 / 265 | 710 / 761 |
+
+| claim | result | verdict |
+|---|---|---|
+| C1 ridge: geology beats coordinates (block) | +359 ± 143 m, 10/10 | **confirmed** |
+| C1 LightGBM: geology beats coordinates (block) | +187 ± 158 m, 10/10 | **confirmed** |
+| C2 coordinates-only LightGBM, block / random | 763 / 61 m = 12.6× | holds |
+
+**Reading:**
+- **Leakage made visible:** LightGBM with **nothing but coordinates** reaches 61 m on the random split, about
+  as good as with all 12 physical inputs (56 m). On held-out tiles the same model has 763 m. A random split
+  rewards knowing *where* a cell is, not *what* the seafloor is like.
+- **Geology is not just location:** with gravity + VGG, adding the three geological inputs beats adding eighteen
+  coordinate features in every seed, for both models (by 359 m for ridge and 187 m for LightGBM). On the bands
+  the gap is even larger (ridge 427 vs 2115 m).
+- **Coordinates on top of everything** help LightGBM on held-out tiles on average (370 → 331 m, but only 8/10
+  and std 79 m, as the unstable coarse result of E19) and **hurt badly under band extrapolation** (ridge
+  427 → 749 m, LightGBM 501 → 589 m; north band ridge 1315 m). Location features do not extrapolate.
+- Ridge with coordinates only explodes on the bands (2511 m): a linear trend in latitude is extrapolated into
+  an unseen band.
+
+### 7.45 Holdout tiles never tested before (descriptive, 17 Dec; found by an external review)
+Of the 45 holdout test tiles (seeds 10–14), 37 had been test tiles in seeds 0–9 and **8 had never been test
+tiles** (W24N8, W24N12, W20N10, W20N20, W20N26, W18N14, W18N26, W12N32; all had been training tiles before).
+Pooled RMSE over the holdout test cells (m), from `results/holdout_preds.npz`:
+
+| model | 37 previously tested tiles (1.63 M cells) | **8 never-tested tiles (0.60 M cells)** |
+|---|---|---|
+| classical linear | 758 | 728 |
+| ridge | 342 | **468** |
+| LightGBM | 391 | **460** |
+| ridge + MLP | 291 | **438** |
+| ridge + U-Net | 311 | **455** |
+
+- **Every learned model is clearly worse on the 8 never-tested tiles** (ridge +126 m, MLP +147 m); the
+  classical method is not.
+- The new tiles are not harder by depth: fewer shallow cells (6.1% vs 13.8% shallower than 2 km), same median
+  depth (3650 vs 3680 m); slightly thicker sediment (median 1994 vs 1652 m).
+- Possible reasons, not separated: (i) our design choices (features, models, settings) were tuned, implicitly,
+  on the tiles we kept looking at; (ii) these 8 tiles differ in ways the depth rule does not catch. With only 8
+  tiles this is a warning, not a result. The ordering of the learned models is the same (MLP best, then U-Net,
+  LightGBM, ridge — here ridge is last).
+- **For the report:** state that the holdout is not a new geographic test (37 of 45 tiles seen as test before),
+  and report the 8 never-tested tiles separately. Errors of about 440–470 m are a fairer expectation for truly
+  new tiles in this region than 286–328 m.
+
+### 7.46 E55 VGG gain by seamount shape (hypothesis 2 of the proposal): PLAN (written 17 Dec, before running)
+The proposal's second hypothesis: "adding the vertical gravity gradient will help most over small, steep
+features like seamounts and ridges". E14 and E23 tested VGG on all elevated cells; E27 measured shapes but the
+full follow-up was not run (§7.23, 22 Nov: groups too thin). An external review (17 Dec) asked for the direct
+test. It is run now as an **exploratory** follow-up on examined seeds 0–9; the thin-group problem remains.
+
+- **Features:** the E27 census (365 seamounts/ridges with both flanks surveyed, same rules), with E27's groups:
+  narrow / wide and steep / less steep split at E27's medians (3.35 km width, 9.03° steepness).
+- **Models, with and without VGG** (`vgg`, `vgg_s20` removed; for the MLP the VGG channel removed and the
+  ridge base without VGG): LightGBM (primary, as in H3), ridge, ridge + 1×1 MLP. With-VGG predictions are the
+  saved ones (`main_preds.npz`, `context_vs_pointwise_preds.npz`); without-VGG models are trained with the same
+  protocol and seeds.
+- **Metric:** the E45 detrended height recovery per feature–seed pair (peak and both bases must be test cells
+  with predictions). VGG gain of a pair = recovery with VGG − recovery without VGG.
+- **V1 (LightGBM, primary):** per seed, the mean VGG gain over narrow–steep features is larger than over
+  wide–less-steep features. Only seeds with ≥ 3 features in both groups count; confirmed if it holds in all of
+  them, supported if in all but at most 2 and the mean difference > its std; otherwise not confirmed.
+  The same comparison for ridge and the MLP is secondary.
+- **Descriptive:** median VGG gain per group and model; share of pairs where VGG helps; the same at matched
+  height (detrended true height 150–450 m), because width and height go together (§7.36).
+- **Expectation:** V1 not confirmed, and if anything the opposite: E45 showed that features lower than about
+  600 m or narrower than about 4 km are not recovered at all, and VGG comes from the same altimetry, so it
+  should not help them; any VGG gain should appear on the larger, taller features.
+
+### 7.47 E55 RESULTS: VGG does not help small, steep features (`results/vgg_by_shape.json`)
+`python -m experiments.vgg_by_shape`; census reproduces E27 exactly (365 features); 526 feature–seed pairs
+with predictions for all six models (seed 8 only 24 pairs). Median VGG gain in detrended height recovery
+(recovery with VGG − without; 0.01 = 1% of the feature's height), share of pairs where VGG helps:
+
+| group (E27) | pairs (features) | median height | LightGBM | ridge | ridge + MLP |
+|---|---|---|---|---|---|
+| narrow–steep | 201 (100) | 366 m | +0.015 (60%) | −0.019 (38%) | −0.009 (43%) |
+| wide–steep | 92 (45) | 655 m | +0.022 (59%) | −0.038 (30%) | +0.035 (57%) |
+| narrow–less steep | 106 (61) | 218 m | −0.021 (44%) | −0.019 (44%) | −0.037 (40%) |
+| wide–less steep | 127 (85) | 357 m | +0.012 (56%) | −0.041 (24%) | −0.009 (46%) |
+
+| claim | seeds used | mean difference | holds in | verdict |
+|---|---|---|---|---|
+| V1 LightGBM (primary): gain narrow–steep > wide–less steep | 10 | +0.006 | 5/10 | **not confirmed** |
+| V1 ridge | 10 | +0.036 | 8/10 | not confirmed (mean < std) |
+| V1 ridge + MLP | 10 | +0.010 | 5/10 | not confirmed |
+
+Matched height (150–450 m), median gain: narrow LightGBM +0.006 / ridge −0.023 / MLP −0.020; wide +0.004 /
+−0.042 / −0.016.
+
+**Reading:**
+- **Hypothesis 2 is not supported:** VGG does not help small, steep features more than others. For the primary
+  model the narrow–steep advantage holds in only 5 of 10 seeds.
+- **VGG's effect on feature heights is tiny everywhere** (a few per cent of the height, ±0.04 at most), small
+  next to how little height is recovered at all (E45). For LightGBM it helps slightly in three groups (56–60%
+  of pairs), as in E23; for ridge it slightly hurts in every group, as in E23 (ridge 187 → 198 m relief RMSE).
+- The expectation held: VGG, derived from the same altimetry as gravity, cannot restore features that the
+  models do not resolve, and no shape group stands out.
+- Exploratory, on examined seeds; groups are thin in some seeds (seed 8: 24 pairs).
+- **Report wording:** "We tested whether the vertical gravity gradient helps most over small, steep features.
+  It does not: its effect on the recovered height of seamounts is small for every shape and model, and it does
+  not depend on width or steepness."
+
+### 7.48 E48 RESULTS: controlled spatial leakage (`results/controlled_leakage.json`)
+`python -m experiments.controlled_leakage`. Deviations from the plan (§7.41), decided before any result: 8 draws
+(not 5) and a training sample equal to the smallest pool over d within each draw (382,631–508,074 cells, not
+600,000), so only the distance changes. 156–166 isolated test cells per draw (1,273 in total), at least 100 km
+apart. **Distances are great-circle (chord on a sphere).** A first run used lon·cos(lat) of each point as x,
+which adds a spurious east–west distance of up to ~15% between points at different latitudes (pointed out by an
+external review); it was discarded (kept as `results/controlled_leakage_firstrun_flatxy.*`; its numbers differ
+by at most 6 m). Test RMSE (m), mean ± std over the 8 draws; same test cells at every d:
+
+| training cells removed within d of each test cell | classical | ridge | LightGBM | LightGBM − ridge (draws) |
+|---|---|---|---|---|
+| 0 km | 1206 | 386 | **80** | −306 (8/8) |
+| 1 km | 1205 | 386 | 86 | −300 (8/8) |
+| 4 km | 1207 | 386 | 115 | −271 (8/8) |
+| 8 km | 1213 | 387 | 143 | −244 (8/8) |
+| 16 km | 1233 | 388 | 189 | −199 (8/8) |
+| 32 km | 1261 | 389 | 243 | −146 (8/8) |
+| 64 km | 1303 | 399 | 353 | −46 (8/8) |
+
+**Reading:**
+- **LightGBM's error grows steadily as nearby training data are removed** (80 → 353 m); ridge hardly changes
+  (386 → 399 m). This is the leakage mechanism measured directly, with the same test cells and the same
+  training size at every distance.
+- **The expectation was wrong:** LightGBM stays better than ridge up to 64 km (by 46 m there; the gap shrinks
+  faster at larger distances, 100 m between 32 and 64 km, and would likely close beyond 64 km). On the block split ridge is better
+  (328 vs 370 m). The difference: here every test cell is still **surrounded** by training data beyond d
+  (interpolation), while a held-out 220 km tile removes everything on one or more sides (extrapolation). So it
+  is not only the distance to the nearest training cell that matters, but also whether the test area is
+  enclosed by training data.
+- Absolute values are not comparable with the main tables: test cells are spread evenly over the surveyed
+  area, which over-represents shallow water (10% of cells shallower than 1 km vs 3% of all labelled cells);
+  the classical method's 1,200 m comes from these margin cells (its trend is smoothed at 160 km).
+- The MLP was not run (as planned).
 
 ## 8. Hypotheses: status for the report
 

@@ -86,6 +86,7 @@ def main():
     h, w = d.shape
     rec = {m: {b: [] for b in WIDTH_LABELS} for m, _, _ in MODELS}
     rec_det = {m: {b: [] for b in WIDTH_LABELS} for m, _, _ in MODELS}
+    records = []  # one per feature-seed pair: feature index, detrended recovery per model
     used = {b: set() for b in WIDTH_LABELS}
     pairs = {b: 0 for b in WIDTH_LABELS}
     for seed in list(SEEDS) + list(CONFIRM_SEEDS):
@@ -108,13 +109,53 @@ def main():
                 rec[m][b].append(ph / f["height_m"])
                 pd = g[pos[0]] - (f["wts"][0] * g[pos[1]] + f["wts"][1] * g[pos[2]])
                 rec_det[m][b].append(pd / f["det_height_m"])
+            records.append((i, {m: rec_det[m][b][-1] for m, _, _ in MODELS}))
 
     out = {"n_census_features": len(feats), "width_bins": WIDTH_LABELS}
     for metric, R, hkey in (("plan rule (shallower base)", rec, "height_m"),
                             ("detrended (line between bases)", rec_det, "det_height_m")):
         out[metric] = summarise(metric, R, hkey, feats, used, pairs)
+    out["checks (post hoc, after an external review)"] = checks(feats, records)
     (RESULTS / "seamount_width.json").write_text(json.dumps(out, indent=1))
     print("\nsaved results/seamount_width.json")
+
+
+def checks(feats, records):
+    """(a) each feature counted once (median over its seeds first); (b) width effect at matched height: only
+    features whose detrended true height is 150-450 m, the range shared by all width bins."""
+    per_feat = {}
+    for i, r in records:
+        per_feat.setdefault(i, []).append(r)
+    out = {}
+    for name, keep in (("each feature once", lambda f: True),
+                       ("each feature once, height 150-450 m", lambda f: 150 <= f["det_height_m"] <= 450)):
+        print(f"\ncheck: {name} (detrended recovery, median over features)")
+        out[name] = {}
+        for b in WIDTH_LABELS:
+            ids = [i for i in per_feat if keep(feats[i]) and WIDTH_LABELS[int(np.digitize(
+                feats[i]["width_km"], WIDTH_EDGES[1:-1]))] == b]
+            row = {"features": len(ids),
+                   "median_height_m": float(np.median([feats[i]["det_height_m"] for i in ids])) if ids else None}
+            for m, _, _ in MODELS:
+                v = [np.median([r[m] for r in per_feat[i]]) for i in ids]
+                row[m] = float(np.median(v)) if v else None
+            out[name][b] = row
+            print(f"  {b:8s} features {row['features']:3d}  median height {row['median_height_m'] or 0:5.0f} m  "
+                  + "  ".join(f"{m} {row[m]:.2f}" for m, _, _ in MODELS if row[m] is not None))
+    # (c) by detrended true height, all widths
+    print("\ncheck: by true height, each feature once (detrended recovery, median over features)")
+    out["by height, each feature once"] = {}
+    for lo, hi in ((0, 300), (300, 600), (600, np.inf)):
+        ids = [i for i in per_feat if lo <= feats[i]["det_height_m"] < hi]
+        row = {"features": len(ids),
+               "median_width_km": float(np.median([feats[i]["width_km"] for i in ids])) if ids else None}
+        for m, _, _ in MODELS:
+            v = [np.median([r[m] for r in per_feat[i]]) for i in ids]
+            row[m] = float(np.median(v)) if v else None
+        out["by height, each feature once"][f"{lo}-{hi} m"] = row
+        print(f"  {lo:>4}-{hi:<5} m features {row['features']:3d}  median width {row['median_width_km'] or 0:4.1f} km  "
+              + "  ".join(f"{m} {row[m]:.2f}" for m, _, _ in MODELS if row[m] is not None))
+    return out
 
 
 def summarise(metric, rec, hkey, feats, used, pairs):
