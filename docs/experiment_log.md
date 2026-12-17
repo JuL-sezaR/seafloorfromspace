@@ -796,6 +796,29 @@ Split built at `141894e`, protocol frozen at `c7344bc`, result `results/holdout.
 - **Reading:** the shallow margin is hardest for every model; no model is best in every seed in any bin.
 - **Found on the way:** progress-report Table 1 shows seed means under a caption that says pooled cells.
 
+## E44. Ridge + 1×1 MLP in the far-region tests (descriptive, 17 Dec; plan `docs/report_notes.md` §7.35)
+- **Why:** the product model was missing from the latitude-band and Aegean tests, and both were single runs.
+- **How:** `python -m experiments.far_region_mlp`. Bands as in E18 with the MLP trained three times per band;
+  Aegean transfer models trained on NW Africa seeds 0–4 instead of seed 0 only; in-region MLP on Aegean
+  seeds 0–4. Saved ridge, LightGBM and in-region ridge numbers reproduced exactly.
+- **Result:** bands, MLP 429 / 436 / 450 m vs ridge 419 / 338 / 522 m (mean 438 vs 427); Aegean transfer,
+  ridge 1769, MLP 1879, LightGBM 763 m (means over 5 × 5 seed pairs); in-region Aegean, ridge 520 →
+  MLP 472 m (4/5).
+- **Reading:** the correction helps where it was trained and not under extrapolation; transfer is poor for
+  every training split, so E20 was not a seed accident. Expectation "the MLP keeps its gain on the bands" was
+  wrong. Full tables: §7.37.
+
+## E45. How small a seamount can the models see (descriptive, 17 Dec; plan §7.35)
+- **How:** `python -m experiments.seamount_width`; the E27 census features in test tiles of seeds 0–9
+  (536 feature–seed pairs, 295 features); predicted / true height by half-height width; saved predictions.
+- **Metric change (post hoc):** the planned "height above the shallower base" is biased on the sloping
+  margin (negative values when a model only follows the regional slope); the reported metric is height
+  above the line between the two bases. Both are saved.
+- **Result** (median recovery): < 2 km 0.00–0.03, 2–4 km 0.02–0.04, 4–8 km 0.04–0.14, ≥ 8 km 0.21 (classical),
+  0.33 (ridge), 0.41 (LightGBM), 0.45 (MLP), 0.50 (U-Net).
+- **Reading:** below ~4 km nothing is seen (gravity resolution); only features wider than ~8 km are recovered
+  in part, and even then less than half their height. Full table: §7.36.
+
 ## Cross-cutting lessons for the Discussion section
 1. **Evaluation design dominates the conclusions** (E4, E7):
    - split type: LightGBM's geographic RMSE was 6.5× its random-split RMSE;

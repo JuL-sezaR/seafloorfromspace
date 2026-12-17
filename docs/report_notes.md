@@ -1327,6 +1327,112 @@ Asked for in the progress-report feedback (§17). `python -m experiments.depth_t
   means over seeds, but the caption says "RMSE over all test cells of the ten seeds". Pooled values are
   573 / 403 / 401 and 250 / 234 / 248. Fix the caption (or the numbers) in the final report.
 
+### 7.35 E44–E45 Remaining gaps from the feedback: PLAN (written 17 Dec, before any of them ran)
+Both are **descriptive**: no claim gets a verdict, nothing here chooses a model, and the holdout seeds 10–14
+are not opened. They close the two gaps left in §17.
+
+**E44 ridge + 1×1 MLP in the far-region tests** (`experiments/far_region_mlp.py`):
+- (a) **Latitude bands** (§7.16): same bands, roles and validation tiles as `experiments/leave_region_out.py`
+  (seed = band index). Ridge + 1×1 MLP with the settings of E25, trained three times per band (training seeds
+  k, k+100, k+200, as in E30), so the band numbers are no longer single runs. Ridge is recomputed and must
+  reproduce the saved 419 / 338 / 522 m.
+- (b) **Aegean transfer** (§7.18): transfer models trained on NW Africa seeds **0–4** (before: seed 0 only):
+  ridge (all), LightGBM (all) and ridge + 1×1 MLP (the U-Net channel stack of the transfer experiment, so the
+  network can be applied to the Aegean grid); in-region ridge + 1×1 MLP on Aegean seeds 0–4. Transfer from
+  NW Africa seed 0 must reproduce the saved transfer ridge and LightGBM numbers.
+- **Expectation:** the MLP keeps its gain over ridge on the bands (≈ 40 m); transfer stays poor for every
+  model (the depth-level bias of §7.18 is in the ridge base, and the MLP corrects a residual learned in
+  NW Africa); in-region MLP ≤ in-region ridge.
+
+**E45 how small a seamount can the models see** (`experiments/seamount_width.py`):
+- Features: the 365 seamounts/ridges of the shape census (E27, §7.23) with both flanks measured.
+- For every feature whose peak lies in a test tile of seeds 0–9: true height = peak − shallower of the two
+  flank bases (E27 rule); predicted height = prediction at the peak − the shallower prediction at the same two
+  base positions. Height recovery = predicted / true height. Saved predictions only (no retraining): classical,
+  ridge, LightGBM, ridge + MLP, ridge + U-Net. A feature–seed pair counts only if all three positions have a
+  prediction.
+- Width bins (half-height width): < 2, 2–4, 4–8, ≥ 8 km. Median recovery per bin and model, with the number of
+  feature–seed pairs and distinct features.
+- **Expectation:** recovery rises with width and stays low below ~5 km, since satellite gravity resolves about
+  15 km wavelengths (half a wavelength ≈ 7 km); E23 found a third to a half of the relief on average.
+
+### 7.36 E45 RESULTS: how small a seamount can the models see (`results/seamount_width.json`)
+`python -m experiments.seamount_width`; saved predictions, seeds 0–9; no retraining.
+- 369 census features (E27 had 365: the steepness rule, ≥ 3 slope values, is not needed here and is skipped).
+  536 feature–seed pairs have a prediction at the peak and at both bases for every model.
+- **Two metrics.** The planned one (height above the shallower base) turned out to be biased on a sloping
+  margin: the up-slope base is shallow even without a seamount, so a model that follows only the regional
+  slope gets a negative "recovery". After seeing this we added (post hoc) a detrended metric: height of the
+  peak above the straight line between the two bases, for truth and predictions alike. The detrended one is
+  the one to report; both are in the JSON.
+
+Height recovery (predicted / true height), **detrended**, median [interquartile range] over feature–seed pairs:
+
+| half-height width | pairs (features) | true height | classical | ridge | LightGBM | ridge + MLP | ridge + U-Net |
+|---|---|---|---|---|---|---|---|
+| < 2 km | 194 (95) | 268 m | 0.00 [−0.03, 0.04] | 0.00 [−0.05, 0.09] | 0.03 [−0.06, 0.10] | −0.01 [−0.08, 0.08] | −0.02 [−0.10, 0.07] |
+| 2–4 km | 159 (94) | 365 m | 0.02 [−0.01, 0.09] | 0.03 [−0.03, 0.13] | 0.02 [−0.03, 0.12] | 0.04 [−0.06, 0.18] | 0.02 [−0.07, 0.18] |
+| 4–8 km | 120 (68) | 389 m | 0.04 [−0.02, 0.11] | 0.09 [−0.01, 0.20] | 0.10 [0.00, 0.27] | 0.12 [−0.06, 0.35] | 0.14 [−0.04, 0.35] |
+| ≥ 8 km | 63 (38) | 564 m | 0.21 [0.04, 0.41] | 0.33 [0.11, 0.58] | 0.41 [0.15, 0.73] | 0.45 [0.10, 0.80] | 0.50 [0.16, 0.82] |
+
+(Planned metric, for the record: medians −0.18 to +0.03 below 8 km and 0.09–0.30 at ≥ 8 km; same ordering.)
+
+**Reading:**
+- **Features narrower than about 4 km are invisible to every model** (median recovery 0.00–0.04). This is
+  the resolution limit of satellite gravity, about 15 km wavelength, seen directly at feature scale.
+- Between 4 and 8 km the models recover about a tenth of the height; only features wider than 8 km are
+  recovered in part (a fifth to a half). Even there the median is below half the true height, as in E23.
+- The learned models recover more than the classical method at ≥ 8 km (0.33–0.50 vs 0.21); the networks
+  most. The spread is wide and the groups are small (38 features ≥ 8 km), so this is an ordering, not a
+  tested difference.
+- Most measured features are narrow: 189 of 295 distinct features in test tiles are below 4 km.
+- Consistent with S3 (coherence near zero below about 12 km) and §7.15 (most RMSE sits at long wavelengths):
+  small features are lost, but they carry little of the RMSE.
+
+### 7.37 E44 RESULTS: ridge + 1×1 MLP in the far-region tests (`results/far_region_mlp.json`)
+`python -m experiments.far_region_mlp` (run log `results/far_region_mlp.log`, not committed). Reproduction checks all passed:
+band ridge 419 / 338 / 522 m, Aegean transfer ridge and LightGBM from NW Africa seed 0, and in-region ridge.
+
+**(a) Latitude bands** (test RMSE, m; MLP = mean of three training seeds, range in brackets):
+
+| model | south 8–16N | middle 16–24N | north 24–34N | 3-band mean |
+|---|---|---|---|---|
+| ridge | 419 | **338** | 522 | **427** |
+| ridge + MLP (new) | 429 [418–435] | 436 [425–451] | 450 [429–479] | 438 |
+| ridge + U-Net (§7.16, one run) | 422 | 425 | **436** | 428 |
+| LightGBM (§7.16) | 500 | 485 | 518 | 501 |
+
+- **The MLP's gain over ridge (−42 m on the main split) does not survive band extrapolation**: worse than
+  ridge in the south (+10 m) and the middle (+98 m), better in the north (−72 m). The expectation (gain kept)
+  was wrong.
+- It behaves like the U-Net: both corrections help in the north and hurt in the middle band, where every
+  correction adds a deep bias (MLP bias about −300 m there).
+- Training-seed spread is 17–50 m per band, so the earlier single-run band numbers (§7.16) were not
+  precise to better than a few tens of metres.
+
+**(b) Aegean** (mean over the test cells of Aegean seeds 0–4; transfer models now from NW Africa seeds 0–4):
+
+| model | NW seed 0 | 1 | 2 | 3 | 4 | mean | bias |
+|---|---|---|---|---|---|---|---|
+| transfer ridge | 1913 | 1676 | 1926 | 1494 | 1838 | 1769 | −1477 |
+| transfer ridge + MLP | 2075 | 1780 | 1858 | 1595 | 2084 | 1879 | −1288 |
+| transfer LightGBM | 731 | 742 | 801 | 831 | 712 | 763 | −339 |
+| in-region ridge | | | | | | 520 | |
+| in-region ridge + MLP | | | | | | 472 | |
+
+- **Transfer stays poor for every model and every NW Africa seed**: the seed-0 numbers of §7.18 were not a
+  lucky or unlucky draw (ridge 1494–1926 m, LightGBM 712–831 m over five training splits).
+- The transferred MLP does not fix the depth-level bias of the ridge base; it is worse than transferred ridge
+  in 4 of 5 NW seeds. LightGBM's better transfer is mostly the missing-age pattern (§7.22).
+- **In the Aegean itself the MLP lowers ridge's error** (520 → 472 m, better in 4 of 5 Aegean seeds:
+  332→363, 519→476, 562→543, 716→554, 470→423). The correction helps where it is trained, not elsewhere.
+- Aegean seed 3: the age channel has no value on any training cell (as in the earlier in-region runs); ridge
+  drops it and the network sees a constant channel.
+
+**Message for the report:** the per-cell correction is a local improvement. Under true extrapolation
+(a held-out latitude band or another sea) it does not beat ridge, and nothing we trained transfers well to
+the Aegean without Aegean soundings.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
@@ -1558,6 +1664,10 @@ evaluation 23/25, preliminary-results bonus 8/10). Highest in the class.
 | farther region inside NW Africa | §7.16 leave a latitude band out | ridge 427 m (1.29× the main split), LightGBM 501, classical 1278 m |
 | a different region | §7.18 / §7.22 Aegean transfer | transfer ridge 1913 m vs in-region ridge 520 m (bias −1.0 to −2.2 km); transfer LightGBM 731 m, mostly from the missing-age pattern |
 
-- Still open, if wanted: the latitude-band and Aegean runs do not include ridge + 1×1 MLP (the product model
-  in E42); both are single runs per band / fixed transfer models.
+- Gaps closed on 17 Dec (§7.35–7.37):
+  - **E44:** ridge + 1×1 MLP added to the latitude bands (3 training seeds) and the Aegean (transfer from
+    NW Africa seeds 0–4, in-region on Aegean seeds 0–4). The MLP's gain does not survive extrapolation
+    (bands 438 vs ridge 427 m; Aegean transfer 1879 vs 1769 m); in the Aegean itself it helps (520 → 472 m).
+  - **E45:** feature-scale resolution test. Seamounts narrower than ~4 km are invisible to every model
+    (median height recovery 0.00–0.04); 4–8 km about 0.1; ≥ 8 km 0.21 (classical) to 0.50 (U-Net).
 - The final report has not been started (17 Dec); these notes are for when it is.
