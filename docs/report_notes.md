@@ -2286,3 +2286,15 @@ evaluation 23/25, preliminary-results bonus 8/10). Highest in the class.
   - **E47:** the per-cell MLP correction relies mostly on sediment, age and distance to coast, less on
     gravity and VGG.
 - The final report has not been started (17 Dec); these notes are for when it is.
+
+### 7.65 Reviewer checks, 19 Dec 2026 (no new training)
+
+- **Coherence on all ten seeds** (`experiments/s3_coherence_all.py`, `results/s3_coherence_all.json`): same method as
+  S3, but all five models on seeds 0-9 from the saved test predictions (`main_preds.npz`,
+  `context_vs_pointwise_preds.npz`). 128-cell windows: mean coherence below 12 km is at most 0.093 for every model
+  and seed (EW128 0.004-0.019 on average, NS128 0.005-0.009); 15-60 km averages 0.21-0.50. EW256: below 12 km at
+  most 0.13 per seed. Report text now says "all ten seeds", "at most 0.1", "0.2 to 0.5".
+- **Ridge penalty below 0.01** (scratch script, read-only): 1e-6, 1e-4, 1e-3 and 0.01 give identical seed-0
+  validation RMSE (390.188 m) and identical test RMSE on seeds 0-4 (max difference 0.0 m to 3 decimals).
+- **Sample SDs** (ddof=1) recomputed for Tables 1-2 and written with one decimal; holdout MLP SD is 52.047 -> 52.0.
+- ReduceLROnPlateau(patience=2) halves the LR on the third epoch without improvement; text corrected.

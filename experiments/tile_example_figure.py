@@ -14,8 +14,8 @@ import numpy as np
 from src.split import load_labels
 
 plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "STIXGeneral"],
-                     "mathtext.fontset": "stix", "font.size": 7, "axes.titlesize": 7, "axes.labelsize": 7,
-                     "xtick.labelsize": 6, "ytick.labelsize": 6, "legend.fontsize": 6})
+                     "mathtext.fontset": "stix", "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
+                     "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7})
 OUT = sys.argv[1] if len(sys.argv) > 1 else "figures/tile_example_column.png"
 MAP_TILE = (-20, 14)            # lon0, lat0 of the map tile
 PROF_TILE, PROW = (-28, 14), 4298

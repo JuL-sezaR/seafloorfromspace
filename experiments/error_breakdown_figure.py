@@ -12,8 +12,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "Times", "STIXGeneral"],
-                     "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8, "axes.titlesize": 8,
-                     "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7.5})
+                     "mathtext.fontset": "stix", "font.size": 8.5, "axes.labelsize": 8.5, "axes.titlesize": 8.5,
+                     "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 8})
 OUT = sys.argv[1] if len(sys.argv) > 1 else "figures/error_breakdown_full.png"
 dt = json.load(open("results/depth_terrain_breakdown.json"))["groups"]
 ex = json.load(open("results/error_breakdown_extended.json"))
