@@ -1825,6 +1825,62 @@ by at most 6 m). Test RMSE (m), mean ± std over the 8 draws; same test cells at
   the classical method's 1,200 m comes from these margin cells (its trend is smoothed at 160 km).
 - The MLP was not run (as planned).
 
+### 7.49 E56 LightGBM tuning on validation: PLAN (written 18 Dec, before running)
+**Why:** an external review of the final report: the networks (E33) and the ridge penalty were checked on
+validation data, LightGBM never was, so the ridge vs LightGBM comparison may be unfair to LightGBM.
+**Design** (`experiments/lgbm_tuning.py`): the E5 setup (600k training cells, early stopping on the same 200k
+validation sample, at most 3,000 trees; 6,000 for the lower learning rate). One factor at a time around the
+defaults: num_leaves 31 / 127; min_child_samples 50 / 1000; learning_rate 0.02 / 0.1; colsample_bytree
+0.5 / 1.0. Selection by mean RMSE on ALL validation cells of seeds 0-4 (no test cells). If any value beats the
+default, one extra run combines the best value of each improving factor.
+**Then:** the selected setting (if not the default) is run on the TEST cells of seeds 0-9 and compared with
+ridge per seed (rule of §3.2). The holdout seeds 10-14 are not used again (they were evaluated once).
+**Expectation:** validation changes of a few percent; LightGBM still not better than ridge on held-out tiles
+in every seed; the random-split result is not rerun (the 56 m already uses the defaults).
+
+### 7.50 E57 Aegean few-shot with clustered, track-like samples: PLAN (written 18 Dec, before running)
+**Why:** the same review: E51 draws the n local measurements at random over the whole sea, a survey would
+collect them along a few ship tracks.
+**Design** (`experiments/aegean_fewshot_tracks.py`): E51 unchanged except the sampling. The n cells come in
+segments of 50 neighbouring labelled training cells: a random training cell starts each segment and its 49
+nearest training cells (grid distance) join it, so n = 100 is two short surveys, 1,000 twenty, 10,000 two
+hundred. Aegean seeds 0-4, three draws per n, transfer models from NW Africa seeds 0-4 as in E51. Methods as
+in E51: transfer ridge + bias / + affine / + local residual ridge (alpha 1), ridge from scratch (alpha 0.01),
+LightGBM from scratch (n >= 1000).
+**Expectation:** clustered samples are worse than scattered ones at the same n, most for ridge from scratch
+(it can extrapolate badly from two patches); transfer + local correction degrades less, because the
+transferred model already covers the whole sea.
+
+### 7.51 E56 RESULTS: tuned LightGBM is still not better than ridge (`results/lgbm_tuning.json`)
+- Validation RMSE, mean of seeds 0-4: default 418.5 m; colsample 0.5 400.7; min_child 1000 414.4;
+  learning rate 0.02 415.3; num_leaves 31 417.6; learning rate 0.1 418.5; min_child 50 420.3; num_leaves 127
+  421.9; colsample 1.0 422.2. The four improving values combined: 396.4 m (selected; -5% vs default).
+- Test RMSE, seeds 0-9 (np.std, ddof 0): default 369.8 +/- 38.4, tuned 347.5 +/- 44.5, ridge 328.0 +/- 60.2 m.
+  Tuned beats default in 10/10 seeds; tuned beats ridge in 2/10 seeds (seeds 3 and 6), mean -19.5 m.
+- **Meaning:** tuning lowers the LightGBM error by about 22 m, but the ridge vs LightGBM conclusion is
+  unchanged (not better by the rule of §3.2). As expected in the plan. The holdout seeds were not used.
+
+### 7.52 E57 RESULTS: clustered local samples need about ten times more (`results/aegean_fewshot_tracks.json`)
+Test RMSE (m), mean of Aegean seeds 0-4 (three draws each); segments of 50 neighbouring cells; scattered E51 in
+brackets:
+
+| method | n = 100 (2 surveys) | 1,000 (20) | 10,000 (200) |
+|---|---|---|---|
+| transfer ridge + bias | 1296 (1129) | 1133 (1109) | 1122 (1104) |
+| transfer ridge + affine | 1217 (563) | 576 (546) | 552 (545) |
+| transfer ridge + local residual ridge | 2718 (542) | 752 (508) | 503 (495) |
+| ridge from scratch | 11756 (562) | 851 (524) | 527 (519) |
+| LightGBM from scratch | - | 571 (496) | 524 (446) |
+
+- n = 100 from two patches fails for every method (best 1,217 m). Ridge from scratch extrapolates wildly in
+  some seeds (39,862 m in seed 2); per-seed values are in the json.
+- n = 1,000 from 20 patches: transfer + affine 576 m and LightGBM 571 m, against 851 m for ridge from scratch
+  and 752 m for transfer + local residual. The transferred model helps most when local data are clustered.
+- n = 10,000: all methods close to their scattered values and to the 520 m of ridge on all Aegean data.
+- **Meaning:** the E51 statement "about 100 local measurements are enough" holds only for scattered samples.
+  Report: about ten times as many are needed from a few short surveys. Expectation of the plan (clustered is
+  worse, transfer degrades less) holds, but the size of the effect at n = 100 is larger than expected.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
