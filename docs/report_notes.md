@@ -2007,6 +2007,41 @@ GEBCO marks as not directly measured. Ridge on the same cells: 328.0 and 307.0 m
 - As expected: GEBCO is far better because it is built from these and nearby surveys (even its "unmeasured"
   cells lie next to our tracks). Not a fair comparison; reported for scale only, with that caveat.
 
+### 7.63 E62 Extended error analysis: PLAN (18 Dec, descriptive, no retraining)
+- **Why:** the user asked for a more detailed error analysis in the final report; a reviewer asked for MAE,
+  bias and errors beyond RMSE.
+- **Design** (`experiments/error_breakdown_extended.py`): saved test predictions of the five main models,
+  seeds 0-9 (the files behind Table 1). Per model, mean over seeds: RMSE, MAE, bias (prediction minus
+  measurement; negative = too deep), share within +/-100 m, 90th and 99th percentile of the absolute error.
+  Bias by water depth bin. RMSE by sediment thickness and by gravity error (all five models; so far ridge only).
+  Per tile (pooled over the seeds in which the tile is a test tile): spread of the tile RMSE and the share of
+  the squared error held by the worst 10% of tiles. Distance to training data: from E34 (no new computation).
+- **Expectation:** bias positive (too shallow) in deep water and negative (too deep) in shallow water for all
+  models, i.e. predictions pulled towards the mean depth; a few margin tiles hold a large share of the error.
+
+### 7.64 E62 RESULTS: extended error analysis (`results/error_breakdown_extended.json`)
+Overall, mean over seeds 0-9 (bias = prediction - measurement; negative = too deep):
+
+| model | RMSE | MAE | bias | within +/-100 m | P90 abs | P99 abs |
+|---|---|---|---|---|---|---|
+| classical | 674 | 482 | +8 | 20.9% | 1121 | 2073 |
+| ridge | 328 | 248 | -4 | 27.2% | 528 | 1018 |
+| LightGBM | 370 | 286 | -65 | 23.1% | 582 | 1056 |
+| ridge + MLP | 286 | 217 | -19 | 31.3% | 458 | 865 |
+| ridge + U-Net | 298 | 228 | -27 | 29.0% | 469 | 899 |
+
+Bias by water depth (m): ridge -450 (<1 km), -164, -98, -25, +98, +209 (>5 km); MLP -354 ... +165;
+LightGBM -574 ... +338; classical -1740 ... +703. Every model pulls depths towards the mean: shallow cells
+too deep, deep cells too shallow. The MLP reduces the bias at both ends.
+RMSE by sediment (<0.5, 0.5-1, 1-2, 2-4, >4 km; shares 4/24/31/17/24%): ridge 267/313/278/350/398,
+MLP 171/250/234/284/381. RMSE by gravity error (<1, 1-2, 2-4, >4 mGal; 88/10/1/1%): ridge 311/403/441/483,
+MLP 280/317/342/361.
+Per tile (59 tiles, pooled over their test seeds): ridge median 296 m, P10-P90 159-629 m, max 1,243 m; the worst
+10% of tiles hold 29% of its squared error (MLP: median 265, P10-P90 152-497, max 896, 20%).
+- **Expectation held:** regression towards the mean at both ends; the error is concentrated in a few tiles.
+- Report: replace Figure 5 by a six-panel figure (RMSE and bias by depth, terrain, sediment, gravity error,
+  distance to training data from E34) and add a table of overall error measures.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
