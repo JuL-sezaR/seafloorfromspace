@@ -1881,6 +1881,30 @@ brackets:
   Report: about ten times as many are needed from a few short surveys. Expectation of the plan (clustered is
   worse, transfer degrades less) holds, but the size of the effect at n = 100 is larger than expected.
 
+### 7.53 E58 Training size of ridge and LightGBM: PLAN (written 18 Dec, before running)
+- **Why:** a reviewer noted that ridge and LightGBM are trained on a 600,000-cell sample, while the MLP and
+  U-Net draw patches from all training cells. Part of the network gain could come from seeing more labels.
+- **Design** (`experiments/full_train_size.py`): seeds 0-9, test cells only (holdout seeds 10-14 not used).
+  Ridge (lambda 0.01) and LightGBM (default LGB_PARAMS, early stopping on the usual 200k validation sample)
+  trained once on the usual 600k sample (same draw as src.tabular_models) and once on ALL training cells.
+- **Reading:** per-seed difference (all minus 600k), mean +/- std, number of seeds with lower RMSE. If ridge on
+  all cells moves by less than about 10 m, the 600k cap does not explain the MLP gain over ridge (42 m). For
+  LightGBM, any change is reported as it is; no model choice in the report depends on it.
+- **Expectation:** ridge practically unchanged (13 coefficients, almost no penalty); LightGBM a few tens of
+  metres either way.
+
+### 7.54 E58 RESULTS: the 600k sample does not explain the network gain (`results/full_train_size.json`)
+Test RMSE (m), seeds 0-9, 1.88-1.96 M training cells per seed:
+
+| model | 600k sample | all training cells | all - 600k | lower with all |
+|---|---|---|---|---|
+| ridge | 328.0 +/- 60.2 | 328.0 +/- 60.2 | +0.0 +/- 0.4 | 6/10 |
+| LightGBM | 369.8 +/- 38.4 | 365.4 +/- 39.8 | -4.4 +/- 8.1 | 8/10 |
+
+- The 600k values reproduce the main table exactly. Ridge does not change; LightGBM gains 4 m on average
+  (not supported: mean < std). The MLP gain over ridge (42 m) is not explained by the training size.
+- Report: one sentence in 4.2 next to the correction models.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
