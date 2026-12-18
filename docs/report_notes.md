@@ -1905,6 +1905,108 @@ Test RMSE (m), seeds 0-9, 1.88-1.96 M training cells per seed:
   (not supported: mean < std). The MLP gain over ridge (42 m) is not explained by the training size.
 - Report: one sentence in 4.2 next to the correction models.
 
+### 7.55 E59 Is sediment a proxy for regional depth? PLAN (written 18 Dec, before running)
+- **Why:** a reviewer noted that the location control uses wavelengths >= 200 km, so it cannot tell whether
+  sediment carries physical information or only a smooth regional depth map. Suggested ablation: give the
+  regional depth map T of the classical method as an input.
+- **T as an input** (`experiments/regional_trend_input.py`): T is the sounding trend of src.linear_baseline,
+  built from training cells only. For validation and test cells it is exactly the T of the classical method.
+  For training cells it is cross-fitted: for each training tile, T is rebuilt without the training cells of that
+  tile and within 16 km of it, so training cells see an extrapolated T as test cells do (an in-sample T would
+  be far more accurate on training cells than on test cells).
+- **Input sets** (ridge lambda 0.01 and default LightGBM, 600k sample, seeds 0-9, test cells):
+  all 12 inputs; all without sediment; all + T; all without sediment + T; gravity and gradient (9) + T.
+  Also a constant baseline: the mean training depth.
+- **Reading:** if adding T removes most of the sediment gain (all - sed + T close to all + T), sediment acts
+  mainly as a regional depth proxy and the report should say "regional depth information" rather than
+  "geological information". If sediment still helps by much with T present, it carries more than T.
+  "gravity + T" against "all inputs" shows whether T can replace the three geological inputs.
+- **Expectation:** T helps a little (it extrapolates over 220 km, the classical method reaches only 674 m);
+  sediment still helps with T present.
+
+### 7.56 E59 RESULTS: sediment is not just a regional depth map (`results/regional_trend_input.json`)
+Test RMSE (m), seeds 0-9, mean +/- std:
+
+| inputs | ridge | LightGBM |
+|---|---|---|
+| all 12 | 328.0 +/- 60.2 | 369.8 +/- 38.4 |
+| all without sediment | 469.2 +/- 85.5 | 422.8 +/- 53.0 |
+| all + T | 320.2 +/- 53.4 | 342.6 +/- 33.7 |
+| all without sediment + T | 454.3 +/- 82.2 | 389.8 +/- 35.5 |
+| gravity and gradient + T | 649.7 +/- 131.5 | 642.9 +/- 84.3 |
+
+Constant mean training depth: 1096.6 +/- 94.8 m. T alone (classical trend without gravity): 708.7 m.
+- Sediment gain without T: ridge +141 m (10/10), LightGBM +53 m (9/10). With T: ridge +134 m (10/10),
+  LightGBM +47 m (9/10). T removes almost none of the sediment gain.
+- T adds little to all inputs: ridge 8 m (7/10, mean < std), LightGBM 27 m (8/10, mean < std).
+- Gravity + T (650 m) is far worse than all inputs (328 m) in 10/10 seeds: T cannot replace geology.
+- **Meaning:** as expected, sediment carries more than the regional depth map available in held-out tiles.
+  The claim "geological inputs carry information beyond location" stands and now also holds against T.
+- Report: one sentence in 4.2 after the sediment paragraph, plus the mean-depth baseline.
+
+### 7.57 E48b Classical method in the controlled distance test without subsampling: PLAN (18 Dec, before running)
+- **Why:** a reviewer noticed that the classical method in Figure 4 (1,206 m at d = 0) is worse than predicting
+  the mean depth. Diagnosis (18 Dec, draw 0, d = 0, 166 test cells): with all other labelled cells as training
+  data the classical method reaches 589 m (the random-split model on the same cells 606 m); with the E48
+  training sample of 382,631 cells (13% of the labelled cells) it reaches 1,351 m. The sounding trend needs a
+  smoothed count of at least 5 training cells (MIN_WEIGHT) before it uses the 30 km filter; along thin tracks
+  the 13% sample falls below it and the trend falls back to 60-240 km filters, which fail on the margin. Ridge and
+  LightGBM have no such threshold, so their E48 curves stand.
+- **Design** (`experiments/controlled_leakage_classical.py`): the same 8 draws, test cells, d values and
+  validation draws as E48; the classical method uses ALL training cells of the pool at each d (no subsample,
+  as in every other experiment of the classical method). The equal-size rule of E48 is dropped for this model
+  only; the pool shrinks with d by at most a few percent.
+- **Use:** replaces the classical curve of Figure 4; ridge and LightGBM curves unchanged.
+
+### 7.58 E60 Ridge + LightGBM on the ridge residual: PLAN (18 Dec, before running)
+- **Why:** a reviewer noted that the networks learn the ridge residual while LightGBM predicts depth directly.
+- **Design** (`experiments/ridge_lgbm_residual.py`): seeds 0-9, test cells, the usual 600k sample. Ridge
+  (lambda 0.01) as in the main table; LightGBM (default LGB_PARAMS) fitted to depth minus ridge prediction on the
+  training sample, early stopping on the residual of the 200k validation sample; prediction = ridge + LightGBM.
+- **Reading:** paired difference to ridge and to ridge + MLP (per-seed values from
+  results/context_vs_pointwise.json), with the usual rules. If ridge + LightGBM matches ridge + MLP, the gain
+  comes from the residual setup, not from the network.
+
+### 7.59 E48b RESULTS: the classical curve of Figure 4 was a sampling artefact (`results/controlled_leakage_classical.json`)
+Classical method with all training cells of the pool, mean +/- std over 8 draws (same test cells as E48):
+
+| d (km) | 0 | 0.5 | 1 | 2 | 4 | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|---|---|---|---|
+| RMSE (m) | 530 | 530 | 530 | 533 | 538 | 550 | 574 | 661 | 1303 |
+| training cells (M) | 2.53 | 2.53 | 2.53 | 2.53 | 2.51 | 2.45 | 2.29 | 1.82 | 0.43 |
+
+- E48 (13% sample) gave 1,206 m at d = 0; with all cells the classical method reaches 530 m, close to the
+  random-split model on such isolated cells (606 m in the draw-0 check). The remaining gap to Figure 3 (about
+  240 m) is the over-representation of shallow margin cells (11% shallower than 1 km vs 3%).
+- **Deviation from the plan:** the plan said the pool shrinks by "at most a few percent"; this is wrong at 64 km,
+  where only 0.43 M cells (17%) remain and the trend again falls back to wide filters (1,303 m). The 64 km point
+  is therefore not shown for the classical method; 0-32 km is shown, where at least 1.8 M cells remain.
+- The classical error grows with d (530 -> 661 m by 32 km): it also uses nearby measurements, as stated in 4.1.
+- Figure 4: classical curve replaced (0-32 km), ridge and LightGBM unchanged; caption states the difference.
+
+### 7.60 E60 RESULTS: ridge + LightGBM on the ridge residual (`results/ridge_lgbm_residual.json`)
+Test RMSE (m), seeds 0-9: ridge 328.0 +/- 60.2; ridge + LightGBM 312.0 +/- 62.7; ridge + MLP 286.3 +/- 47.5.
+- Ridge + LightGBM better than ridge in 9/10 seeds, mean 16 m (mean < std 24: not supported).
+- Ridge + MLP better than ridge + LightGBM in 7/10 seeds, mean 26 m (mean < std 37: not supported).
+- **Meaning:** the two-stage setup gives part of the gain (16 of 42 m); the MLP adds more on average, but not
+  reliably by our rules. Report: one sentence in 4.2.
+
+### 7.61 E61 Published map on our test cells: PLAN (18 Dec, before running)
+- **Why:** a reviewer asked for a comparison with a published depth map, noting that such maps include the
+  same ship data.
+- **Design** (`experiments/published_map.py`): GEBCO_2026 (already resampled to our grid, never an input) on
+  the test cells of seeds 0-9: RMSE on all test cells, and on the test cells that GEBCO's type grid marks as
+  not directly measured (measured fraction 0). On the same subset, ridge regression (600k sample, as in the
+  main table) for reference. Descriptive only; no model choice depends on it.
+- **Expectation:** GEBCO about 60 m on all test cells (it contains these surveys, section 3 of these notes) and
+  about 100 m on the unmeasured subset; ridge far above both.
+
+### 7.62 E61 RESULTS: GEBCO on our test cells (`results/published_map.json`)
+Seeds 0-9, mean +/- std: GEBCO 61.2 +/- 13.5 m on all test cells; 79.8 +/- 22.4 m on the 29% of test cells that
+GEBCO marks as not directly measured. Ridge on the same cells: 328.0 and 307.0 m.
+- As expected: GEBCO is far better because it is built from these and nearby surveys (even its "unmeasured"
+  cells lie next to our tracks). Not a fair comparison; reported for scale only, with that caveat.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |

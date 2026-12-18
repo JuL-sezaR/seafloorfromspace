@@ -68,7 +68,7 @@ plat = LAT[run[0]]
 ptruth = depth[R[run], C[run]].astype("float64")
 
 # ---- layout in inches
-W, H = 3.25, 2.95
+W, H = 3.25, 2.70
 fig = plt.figure(figsize=(W, H))
 
 
@@ -107,7 +107,7 @@ for cb in (cb1, cb2):
     cb.ax.tick_params(labelsize=5.5, length=2, pad=1)
 
 # ---- profile
-py, ph = 0.27, 0.80
+py, ph = 0.27, 0.58
 px = ax_in(left, py, 3 * mw + 2 * gap, ph)
 px.plot(plon, ptruth / 1000, color="k", lw=1.2, label="Measured")
 styles = {"Smith & Sandwell*": ("0.55", (0, (1.5, 1))), "Ridge": ("#2f6fd0", "-"), "LightGBM": ("#d62828", "-"),
