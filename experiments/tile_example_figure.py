@@ -98,13 +98,13 @@ for ax in axs[1:]:
 
 cy = my - 0.30
 cb1 = fig.colorbar(ims[0], cax=ax_in(left, cy, 2 * mw + gap, 0.06), orientation="horizontal")
-cb1.set_label("Depth (km)", labelpad=1, fontsize=6)
+cb1.set_label("Depth (km)", labelpad=1, fontsize=7)
 cb1.set_ticks(np.arange(lo, hi - 0.01, 0.5))
 cb2 = fig.colorbar(ims[2], cax=ax_in(left + 2 * (mw + gap), cy, mw, 0.06), orientation="horizontal")
-cb2.set_label("Error (km)", labelpad=1, fontsize=6)
+cb2.set_label("Error (km)", labelpad=1, fontsize=7)
 cb2.set_ticks([-0.4, 0, 0.4])
 for cb in (cb1, cb2):
-    cb.ax.tick_params(labelsize=5.5, length=2, pad=1)
+    cb.ax.tick_params(labelsize=6.5, length=2, pad=1)
 
 # ---- profile
 py, ph = 0.27, 0.58

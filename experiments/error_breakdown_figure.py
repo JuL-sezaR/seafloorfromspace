@@ -39,7 +39,7 @@ panels = [
      True, lambda m, k: de["rmse"][k]),
 ]
 
-fig, axs = plt.subplots(2, 3, figsize=(6.75, 3.1))
+fig, axs = plt.subplots(2, 3, figsize=(6.75, 2.8))
 for ax, (title, ticks, xlabel, logy, get) in zip(axs.ravel(), panels):
     x = np.arange(len(ticks))
     for name, key, label, col, mk in MODELS:
@@ -70,6 +70,6 @@ axs[0, 1].set_ylabel("Mean error (m)")
 h, l = axs[0, 0].get_legend_handles_labels()
 fig.legend(h, l, loc="upper center", ncol=5, frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=1.8,
            columnspacing=1.4, handletextpad=0.4)
-fig.subplots_adjust(left=0.07, right=0.99, bottom=0.125, top=0.865, wspace=0.28, hspace=0.78)
+fig.subplots_adjust(left=0.07, right=0.99, bottom=0.14, top=0.85, wspace=0.28, hspace=0.86)
 fig.savefig(OUT, dpi=300, facecolor="white")
 print("saved", OUT)

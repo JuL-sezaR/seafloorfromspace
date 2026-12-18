@@ -15,8 +15,8 @@ plt.rcParams.update({"font.family": "serif", "font.serif": ["Times New Roman", "
                      "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8, "axes.titlesize": 8,
                      "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 7})
 OUT = sys.argv[1] if len(sys.argv) > 1 else "figures/aegean_adaptation_column.png"
-W, H = 3.25, 2.45
-L, R, GAP, BOT, PH = 0.46, 0.06, 0.10, 0.36, 1.42
+W, H = 3.25, 2.12
+L, R, GAP, BOT, PH = 0.46, 0.06, 0.10, 0.32, 1.25
 pw = (W - L - R - GAP) / 2
 fig = plt.figure(figsize=(W, H))
 axes = [fig.add_axes([(L + i * (pw + GAP)) / W, BOT / H, pw / W, PH / H]) for i in range(2)]

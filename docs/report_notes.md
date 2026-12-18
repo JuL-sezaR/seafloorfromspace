@@ -2298,3 +2298,27 @@ evaluation 23/25, preliminary-results bonus 8/10). Highest in the class.
   validation RMSE (390.188 m) and identical test RMSE on seeds 0-4 (max difference 0.0 m to 3 decimals).
 - **Sample SDs** (ddof=1) recomputed for Tables 1-2 and written with one decimal; holdout MLP SD is 52.047 -> 52.0.
 - ReduceLROnPlateau(patience=2) halves the LR on the third epoch without improvement; text corrected.
+
+### 7.66 Third external review, 19 Dec 2026: E64-E67
+
+- **E64 classical with an out-of-tile T for fitting a, k** (`experiments/review3_classical_cv.py`): a and k
+  fitted on d - T_cv (T rebuilt per training tile without that tile and 16 km around it, as in E59); test cells
+  keep the usual T. k rises (11.5-12.8 -> 11.2-16.0) but RMSE 683.1 +/- 139.9 m against 674.2 +/- 140.3 m;
+  gain -9.0 +/- 20.0 m, positive in 3/10: not supported. The in-sample T does not make the baseline weaker.
+- **E65 post hoc on holdout seeds 10-14 and latitude bands** (`experiments/review3_two_stage_posthoc.py`):
+  ridge + LightGBM holdout 357.7 +/- 48.6 (gain over ridge 22.2 +/- 47.2, 4/5, not supported), bands 454.9
+  (ridge 426.7; south 410.7/419.2, middle 480.7/338.5, north 473.3/522.4). Tuned LightGBM holdout 379.9 +/- 120.2
+  (= ridge on average, 3/5), bands 481.9. Ridge reproduces results/holdout.json exactly. Run after the frozen
+  holdout, reported as post hoc (dagger in Table 1).
+- **E66 age value vs missing flag, seeds 0-9** (`experiments/review3_age_flag.py`): ridge no age 432.7, flag
+  only 395.7, age + flag 328.0 (values beyond the flag +67.7 m, 10/10; flag alone +37.0, 8/10). LightGBM 401.4 /
+  384.5 / 369.8 (flag +17.0, values +14.7, both noisy).
+- **E67 gap distances** (`experiments/review3_gap_distance.py`): unsurveyed ocean cells, distance to the nearest
+  labelled cell: median 59 km, 49% beyond 64 km, 30% beyond 200 km. Test cells to nearest training cell (seeds
+  0-9): median 68 km, 54% beyond 64 km, 2% beyond 200 km.
+- Already available and now in the report: ridge + LightGBM on seeds 0-9 gain 16.0 +/- 25.3 m (9/10, not
+  supported); physical regional map (GDH1 age-depth + sediment) 696.9 vs 653.4 m (seeds 0-4,
+  linear_baseline.json); local-slope / continued classical variants 676-685 m (s6_sandwell.json); ridge VGG gains
+  9.2% seamount vs -3.6% plain (h3.json).
+- New references verified on Crossref: Wadoux et al. 2021 (10.1016/j.ecolmodel.2021.109692), Mila et al. 2022
+  (10.1111/2041-210X.13851); Tang & Krastel DOI 10.1594/PANGAEA.994084 resolves.
