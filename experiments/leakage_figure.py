@@ -21,13 +21,14 @@ MODELS = [("classical", "Smith & Sandwell*", "#6e6e6e", "o"), ("ridge", "Ridge",
 
 fig, ax = plt.subplots(figsize=(3.25, 1.95))
 x = np.arange(len(d))
-for key, label, col, mk in MODELS:
+for j, (key, label, col, mk) in enumerate(MODELS):
     dd = [k for k in d if key != "classical" or k <= CLASSICAL_MAX_KM]
     src = cla["rmse"] if key == "classical" else res["rmse"][key]
     v = np.array([src[str(k)] for k in dd])  # (len(dd), draws)
     m, s = v.mean(1), v.std(1, ddof=1)
-    xx = x[:len(dd)]
-    ax.fill_between(xx, m - s, m + s, color=col, alpha=0.15, lw=0)
+    xx = x[:len(dd)] + (j - 1) * 0.08          # small offsets so the bars do not overlap
+    # bars: one sample standard deviation over the eight draws, drawn as in Figure 7
+    ax.errorbar(xx, m, yerr=s, color=col, lw=0, elinewidth=0.6, capsize=1.2, capthick=0.6)
     ax.plot(xx, m, color=col, marker=mk, ms=3, lw=1, label=label)
 ax.set_xticks(x, [f"{k:g}" for k in d])
 ax.set_xlim(-0.3, len(d) - 0.7)

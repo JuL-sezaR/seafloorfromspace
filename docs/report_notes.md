@@ -2322,3 +2322,16 @@ evaluation 23/25, preliminary-results bonus 8/10). Highest in the class.
   9.2% seamount vs -3.6% plain (h3.json).
 - New references verified on Crossref: Wadoux et al. 2021 (10.1016/j.ecolmodel.2021.109692), Mila et al. 2022
   (10.1111/2041-210X.13851); Tang & Krastel DOI 10.1594/PANGAEA.994084 resolves.
+
+### 7.67 Fourth external review, 19 Dec 2026: E68 surrogate geology
+
+- **E68** (`experiments/review4_surrogate_geology.py`, `results/review4_surrogate_geology.json`): each geological
+  grid replaced by an amplitude-adjusted phase-randomised surrogate (same power spectrum, rank-mapped to the
+  original values, NaN filled with the mean first), three realisations, nine gravity inputs + three surrogates,
+  seeds 0-9. Ridge 934.5 +/- 90.4 m, LightGBM 879.3 +/- 90.7 m, against gravity only 1030.5 / 911.6 m and the real
+  geology 328.0 / 369.8 m; real geology better in 10/10 for both. The surrogates recover about 96 m (ridge) and
+  32 m (LightGBM) of the 700 / 540 m gain of the real inputs. Surrogate-to-real correlations at labelled cells are
+  up to +/-0.6 for age (large-scale gradients), so some regional structure survives by chance.
+- Report text: Table 2 discussion (LightGBM lower in 6/8 incomplete input sets), abstract claim narrowed, Harper &
+  Sandwell comparison, location-input caveat, Aegean penalty note (11,756 m), Aegean follow-up in future work,
+  contributions list in the introduction, fewer "therefore".
