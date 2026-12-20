@@ -5,12 +5,14 @@ Slide figures for the 22 December presentation (16:9, large type, no sentences f
     figures/slide_holdout_stages.png     development, confirmation and holdout seeds, classical / ridge / LightGBM
     figures/slide_cross_sections.png     two measured seafloor lines against three predictions (seed 0 test cells)
     figures/slide_margin_3d.png          ridge prediction of the whole margin as a shaded 3D surface
+    figures/slide_inputs.png             ridge error by input group and with one geological input removed
+    figures/slide_aegean.png             transfer to the Aegean, without and with local soundings
 
 Everything is drawn from saved results; nothing is retrained and the holdout split file is never opened.
 The 3D figure needs results/prediction_map_grid.npz (written by experiments.prediction_map, not committed).
 
-    uv run python plot_slides.py            # all four
-    uv run python plot_slides.py margin     # one of: random holdout sections margin
+    uv run python plot_slides.py            # all
+    uv run python plot_slides.py margin     # one of: random holdout sections margin inputs aegean
 """
 import json
 import sys
@@ -291,6 +293,96 @@ def margin_3d():
     save(fig, "slide_margin_3d", facecolor=BG)
 
 
+# ------------------------------------------------------------------ 5. where the gain comes from
+def _bars(ax, names, vals, colours, fmt="{:.0f} m"):
+    """Horizontal bars, one value label each, no x axis."""
+    ax.barh(range(len(vals)), vals, color=colours, height=0.62)
+    for i, v in enumerate(vals):
+        ax.text(v + max(vals) * 0.015, i, fmt.format(v), va="center", fontsize=17, fontweight="bold")
+    ax.set_yticks(range(len(vals)), names, fontsize=16)
+    ax.invert_yaxis()
+    ax.set_xticks([])
+    ax.spines["bottom"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+
+
+def inputs():
+    abl, geo, loo = load("ablation")["runs"], load("geology_only")["runs"], load("geology_loo")["rmse"]["ridge"]
+    base = rmse(load("tabular_models")["runs"]["Baseline 1: classical linear"]).mean()
+    groups = [rmse(abl["A gravity | ridge"]).mean(), rmse(geo["ridge | geology only"][:5]).mean(),
+              rmse(abl["E + age (all) | ridge"]).mean()]
+    cost = [np.mean(loo[f"without {k}"]) - np.mean(loo["all"]) for k in ("sediment", "age", "distance to coast")]
+    fig = plt.figure(figsize=SIZE)
+    fig.text(0.04, 0.93, "The gain comes from combining gravity with geology", fontsize=24, fontweight="bold")
+    a = fig.add_axes([0.14, 0.16, 0.35, 0.56])
+    _bars(a, ["Gravity only", "Geology only", "Both"], groups, ["#b8c2cc", "#b8c2cc", BLUE])
+    a.axvline(base, color=GRAY, ls="--", lw=2)
+    a.text(base, -0.62, f"classical {base:.0f} m", color="0.35", fontsize=13, ha="center")
+    a.set_xlim(0, max(groups) * 1.2)
+    fig.text(0.04, 0.81, "Ridge error by input group", fontsize=18, fontweight="bold", color=INK)
+    fig.text(0.04, 0.07, "RMSE on held-out tiles, seeds 0–4. Lower is better.", fontsize=12, color="0.45")
+    b = fig.add_axes([0.71, 0.16, 0.22, 0.56])
+    _bars(b, ["Sediment\nthickness", "Crustal age", "Distance\nto coast"], cost, [BLUE, "#7fa6e0", "#b8c2cc"],
+          "+{:.0f} m")
+    b.set_xlim(0, max(cost) * 1.25)
+    fig.text(0.60, 0.81, "Extra error when one is removed", fontsize=18, fontweight="bold", color=INK)
+    fig.text(0.60, 0.07, "Ridge with all 12 inputs, seeds 0–9.", fontsize=12, color="0.45")
+    save(fig, "slide_inputs")
+
+
+# ------------------------------------------------------------------ 6. transfer to the Aegean
+def aegean():
+    far = load("far_region_mlp")["aegean"]
+    constant = np.mean([r["rmse"] for r in load("aegean_transfer")["runs"]["T constant (NW Africa mean)"]])
+
+    def mean(x):  # mean of every "rmse" below this node
+        found = []
+
+        def walk(v):
+            if isinstance(v, dict):
+                found.append(v["rmse"]) if "rmse" in v else [walk(c) for c in v.values()]
+            elif isinstance(v, list):
+                [walk(c) for c in v]
+            else:
+                found.append(v)
+
+        walk(x)
+        return float(np.mean(found))
+
+    local = mean(far["region"]["R ridge (all)"])
+    names = ["Guess the NW Africa\nmean depth", "Ridge + MLP", "Ridge", "LightGBM", "Ridge trained\nin the Aegean"]
+    vals = [constant, mean(far["transfer"]["T ridge + MLP"]), mean(far["transfer"]["T ridge (all)"]),
+            mean(far["transfer"]["T LightGBM (all)"]), local]
+    fig = plt.figure(figsize=SIZE)
+    fig.text(0.04, 0.93, "A new sea needs local soundings", fontsize=24, fontweight="bold")
+    a = fig.add_axes([0.20, 0.16, 0.27, 0.56])
+    _bars(a, names, vals, ["#b8c2cc", "#1b3f7a", BLUE, RED, "#007d6e"])
+    a.set_xlim(0, max(vals) * 1.25)
+    fig.text(0.04, 0.81, "Trained on NW Africa, no Aegean data", fontsize=18, fontweight="bold", color=INK)
+    fig.text(0.04, 0.07, "RMSE on Aegean test cells. Lower is better.", fontsize=12, color="0.45")
+
+    n = [100, 1000, 10000]
+    b = fig.add_axes([0.60, 0.16, 0.36, 0.56])
+    x = np.arange(len(n))
+    for off, file, label, colour in ((-0.2, "aegean_fewshot", "scattered soundings", BLUE),
+                                     (0.2, "aegean_fewshot_tracks", "a few short surveys", "#f28e2b")):
+        v = [np.mean(list(load(file)["rmse"]["transfer ridge + affine"][str(k)].values())
+                     if isinstance(load(file)["rmse"]["transfer ridge + affine"][str(k)], dict)
+                     else load(file)["rmse"]["transfer ridge + affine"][str(k)]) for k in n]
+        b.bar(x + off, v, width=0.38, color=colour, label=label)
+        for i, val in enumerate(v):
+            b.text(x[i] + off, val + 20, f"{val:.0f}", ha="center", fontsize=15, fontweight="bold")
+    b.axhline(local, color="#007d6e", ls="--", lw=2)
+    b.set_xticks(x, [f"{k:,}" for k in n], fontsize=15)
+    b.set_xlabel("local soundings used to rescale the transferred ridge", fontsize=13)
+    b.set_ylim(0, 1900)
+    b.set_yticks([])
+    b.spines["left"].set_visible(False)
+    b.legend(loc="upper right", frameon=False, fontsize=14, title=f"dashed line: {local:.0f} m, ridge trained there")
+    fig.text(0.54, 0.81, "With a few local soundings", fontsize=18, fontweight="bold", color=INK)
+    save(fig, "slide_aegean")
+
+
 def save(fig, name, **kw):
     path = FIGS / f"{name}.png"
     fig.savefig(path, dpi=DPI, **kw)
@@ -298,7 +390,8 @@ def save(fig, name, **kw):
     print("saved", path)
 
 
-STEPS = {"random": random_vs_tiles, "holdout": holdout_stages, "sections": cross_sections, "margin": margin_3d}
+STEPS = {"random": random_vs_tiles, "holdout": holdout_stages, "sections": cross_sections, "margin": margin_3d,
+         "inputs": inputs, "aegean": aegean}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or STEPS:
