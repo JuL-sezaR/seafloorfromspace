@@ -1,0 +1,108 @@
+{
+ "bands": {
+  "south 8-16N": {
+   "ridge": 419.2265832520699,
+   "ridge + lgbm": 410.6692542317391,
+   "lgbm tuned": 500.76698462743974
+  },
+  "middle 16-24N": {
+   "ridge": 338.4665566913428,
+   "ridge + lgbm": 480.698648838078,
+   "lgbm tuned": 474.954146404793
+  },
+  "north 24-34N": {
+   "ridge": 522.4303289088314,
+   "ridge + lgbm": 473.32622320426157,
+   "lgbm tuned": 470.0928594350249
+  }
+ },
+ "holdout": {
+  "10": {
+   "ridge": 374.75682331865727,
+   "ridge + lgbm": 338.615388323402,
+   "lgbm tuned": 304.1037110070906
+  },
+  "11": {
+   "ridge": 417.1463606343926,
+   "ridge + lgbm": 373.5239871576009,
+   "lgbm tuned": 288.6214713864634
+  },
+  "12": {
+   "ridge": 368.24957843299546,
+   "ridge + lgbm": 341.95419667081643,
+   "lgbm tuned": 288.2918750808634
+  },
+  "13": {
+   "ridge": 365.8854523103062,
+   "ridge + lgbm": 302.3339599922192,
+   "lgbm tuned": 540.4575567870464
+  },
+  "14": {
+   "ridge": 373.4955778499465,
+   "ridge + lgbm": 432.0128257675249,
+   "lgbm tuned": 477.7894226033247
+  }
+ },
+ "tuned_params": {
+  "objective": "regression",
+  "learning_rate": 0.02,
+  "num_leaves": 31,
+  "min_child_samples": 1000,
+  "subsample": 0.8,
+  "subsample_freq": 1,
+  "colsample_bytree": 0.5,
+  "n_estimators": 3000,
+  "n_jobs": -1,
+  "verbose": -1
+ },
+ "summary": {
+  "bands | ridge": {
+   "mean": 426.70782295074804,
+   "std": 92.20978300968837
+  },
+  "bands | ridge + lgbm": {
+   "mean": 454.8980420913595,
+   "std": 38.48022117374094
+  },
+  "bands | lgbm tuned": {
+   "mean": 481.93799682241917,
+   "std": 16.486543424011547
+  },
+  "bands | gain of ridge + lgbm over ridge": {
+   "mean": -28.190219140611532,
+   "std": 100.82247702734253,
+   "wins": 2,
+   "n": 3
+  },
+  "bands | gain of lgbm tuned over ridge": {
+   "mean": -55.230173871671184,
+   "std": 97.12310125680725,
+   "wins": 1,
+   "n": 3
+  },
+  "holdout | ridge": {
+   "mean": 379.9067585092596,
+   "std": 21.13586945932921
+  },
+  "holdout | ridge + lgbm": {
+   "mean": 357.68807158231266,
+   "std": 48.60644258520093
+  },
+  "holdout | lgbm tuned": {
+   "mean": 379.8528073729577,
+   "std": 120.23929549596784
+  },
+  "holdout | gain of ridge + lgbm over ridge": {
+   "mean": 22.21868692694693,
+   "std": 47.15737516337843,
+   "wins": 4,
+   "n": 5
+  },
+  "holdout | gain of lgbm tuned over ridge": {
+   "mean": 0.05395113630190736,
+   "std": 131.5830107974667,
+   "wins": 3,
+   "n": 5
+  }
+ }
+}

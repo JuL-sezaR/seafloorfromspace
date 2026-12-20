@@ -1881,6 +1881,167 @@ brackets:
   Report: about ten times as many are needed from a few short surveys. Expectation of the plan (clustered is
   worse, transfer degrades less) holds, but the size of the effect at n = 100 is larger than expected.
 
+### 7.53 E58 Training size of ridge and LightGBM: PLAN (written 18 Dec, before running)
+- **Why:** a reviewer noted that ridge and LightGBM are trained on a 600,000-cell sample, while the MLP and
+  U-Net draw patches from all training cells. Part of the network gain could come from seeing more labels.
+- **Design** (`experiments/full_train_size.py`): seeds 0-9, test cells only (holdout seeds 10-14 not used).
+  Ridge (lambda 0.01) and LightGBM (default LGB_PARAMS, early stopping on the usual 200k validation sample)
+  trained once on the usual 600k sample (same draw as src.tabular_models) and once on ALL training cells.
+- **Reading:** per-seed difference (all minus 600k), mean +/- std, number of seeds with lower RMSE. If ridge on
+  all cells moves by less than about 10 m, the 600k cap does not explain the MLP gain over ridge (42 m). For
+  LightGBM, any change is reported as it is; no model choice in the report depends on it.
+- **Expectation:** ridge practically unchanged (13 coefficients, almost no penalty); LightGBM a few tens of
+  metres either way.
+
+### 7.54 E58 RESULTS: the 600k sample does not explain the network gain (`results/full_train_size.json`)
+Test RMSE (m), seeds 0-9, 1.88-1.96 M training cells per seed:
+
+| model | 600k sample | all training cells | all - 600k | lower with all |
+|---|---|---|---|---|
+| ridge | 328.0 +/- 60.2 | 328.0 +/- 60.2 | +0.0 +/- 0.4 | 6/10 |
+| LightGBM | 369.8 +/- 38.4 | 365.4 +/- 39.8 | -4.4 +/- 8.1 | 8/10 |
+
+- The 600k values reproduce the main table exactly. Ridge does not change; LightGBM gains 4 m on average
+  (not supported: mean < std). The MLP gain over ridge (42 m) is not explained by the training size.
+- Report: one sentence in 4.2 next to the correction models.
+
+### 7.55 E59 Is sediment a proxy for regional depth? PLAN (written 18 Dec, before running)
+- **Why:** a reviewer noted that the location control uses wavelengths >= 200 km, so it cannot tell whether
+  sediment carries physical information or only a smooth regional depth map. Suggested ablation: give the
+  regional depth map T of the classical method as an input.
+- **T as an input** (`experiments/regional_trend_input.py`): T is the sounding trend of src.linear_baseline,
+  built from training cells only. For validation and test cells it is exactly the T of the classical method.
+  For training cells it is cross-fitted: for each training tile, T is rebuilt without the training cells of that
+  tile and within 16 km of it, so training cells see an extrapolated T as test cells do (an in-sample T would
+  be far more accurate on training cells than on test cells).
+- **Input sets** (ridge lambda 0.01 and default LightGBM, 600k sample, seeds 0-9, test cells):
+  all 12 inputs; all without sediment; all + T; all without sediment + T; gravity and gradient (9) + T.
+  Also a constant baseline: the mean training depth.
+- **Reading:** if adding T removes most of the sediment gain (all - sed + T close to all + T), sediment acts
+  mainly as a regional depth proxy and the report should say "regional depth information" rather than
+  "geological information". If sediment still helps by much with T present, it carries more than T.
+  "gravity + T" against "all inputs" shows whether T can replace the three geological inputs.
+- **Expectation:** T helps a little (it extrapolates over 220 km, the classical method reaches only 674 m);
+  sediment still helps with T present.
+
+### 7.56 E59 RESULTS: sediment is not just a regional depth map (`results/regional_trend_input.json`)
+Test RMSE (m), seeds 0-9, mean +/- std:
+
+| inputs | ridge | LightGBM |
+|---|---|---|
+| all 12 | 328.0 +/- 60.2 | 369.8 +/- 38.4 |
+| all without sediment | 469.2 +/- 85.5 | 422.8 +/- 53.0 |
+| all + T | 320.2 +/- 53.4 | 342.6 +/- 33.7 |
+| all without sediment + T | 454.3 +/- 82.2 | 389.8 +/- 35.5 |
+| gravity and gradient + T | 649.7 +/- 131.5 | 642.9 +/- 84.3 |
+
+Constant mean training depth: 1096.6 +/- 94.8 m. T alone (classical trend without gravity): 708.7 m.
+- Sediment gain without T: ridge +141 m (10/10), LightGBM +53 m (9/10). With T: ridge +134 m (10/10),
+  LightGBM +47 m (9/10). T removes almost none of the sediment gain.
+- T adds little to all inputs: ridge 8 m (7/10, mean < std), LightGBM 27 m (8/10, mean < std).
+- Gravity + T (650 m) is far worse than all inputs (328 m) in 10/10 seeds: T cannot replace geology.
+- **Meaning:** as expected, sediment carries more than the regional depth map available in held-out tiles.
+  The claim "geological inputs carry information beyond location" stands and now also holds against T.
+- Report: one sentence in 4.2 after the sediment paragraph, plus the mean-depth baseline.
+
+### 7.57 E48b Classical method in the controlled distance test without subsampling: PLAN (18 Dec, before running)
+- **Why:** a reviewer noticed that the classical method in Figure 4 (1,206 m at d = 0) is worse than predicting
+  the mean depth. Diagnosis (18 Dec, draw 0, d = 0, 166 test cells): with all other labelled cells as training
+  data the classical method reaches 589 m (the random-split model on the same cells 606 m); with the E48
+  training sample of 382,631 cells (13% of the labelled cells) it reaches 1,351 m. The sounding trend needs a
+  smoothed count of at least 5 training cells (MIN_WEIGHT) before it uses the 30 km filter; along thin tracks
+  the 13% sample falls below it and the trend falls back to 60-240 km filters, which fail on the margin. Ridge and
+  LightGBM have no such threshold, so their E48 curves stand.
+- **Design** (`experiments/controlled_leakage_classical.py`): the same 8 draws, test cells, d values and
+  validation draws as E48; the classical method uses ALL training cells of the pool at each d (no subsample,
+  as in every other experiment of the classical method). The equal-size rule of E48 is dropped for this model
+  only; the pool shrinks with d by at most a few percent.
+- **Use:** replaces the classical curve of Figure 4; ridge and LightGBM curves unchanged.
+
+### 7.58 E60 Ridge + LightGBM on the ridge residual: PLAN (18 Dec, before running)
+- **Why:** a reviewer noted that the networks learn the ridge residual while LightGBM predicts depth directly.
+- **Design** (`experiments/ridge_lgbm_residual.py`): seeds 0-9, test cells, the usual 600k sample. Ridge
+  (lambda 0.01) as in the main table; LightGBM (default LGB_PARAMS) fitted to depth minus ridge prediction on the
+  training sample, early stopping on the residual of the 200k validation sample; prediction = ridge + LightGBM.
+- **Reading:** paired difference to ridge and to ridge + MLP (per-seed values from
+  results/context_vs_pointwise.json), with the usual rules. If ridge + LightGBM matches ridge + MLP, the gain
+  comes from the residual setup, not from the network.
+
+### 7.59 E48b RESULTS: the classical curve of Figure 4 was a sampling artefact (`results/controlled_leakage_classical.json`)
+Classical method with all training cells of the pool, mean +/- std over 8 draws (same test cells as E48):
+
+| d (km) | 0 | 0.5 | 1 | 2 | 4 | 8 | 16 | 32 | 64 |
+|---|---|---|---|---|---|---|---|---|---|
+| RMSE (m) | 530 | 530 | 530 | 533 | 538 | 550 | 574 | 661 | 1303 |
+| training cells (M) | 2.53 | 2.53 | 2.53 | 2.53 | 2.51 | 2.45 | 2.29 | 1.82 | 0.43 |
+
+- E48 (13% sample) gave 1,206 m at d = 0; with all cells the classical method reaches 530 m, close to the
+  random-split model on such isolated cells (606 m in the draw-0 check). The remaining gap to Figure 3 (about
+  240 m) is the over-representation of shallow margin cells (11% shallower than 1 km vs 3%).
+- **Deviation from the plan:** the plan said the pool shrinks by "at most a few percent"; this is wrong at 64 km,
+  where only 0.43 M cells (17%) remain and the trend again falls back to wide filters (1,303 m). The 64 km point
+  is therefore not shown for the classical method; 0-32 km is shown, where at least 1.8 M cells remain.
+- The classical error grows with d (530 -> 661 m by 32 km): it also uses nearby measurements, as stated in 4.1.
+- Figure 4: classical curve replaced (0-32 km), ridge and LightGBM unchanged; caption states the difference.
+
+### 7.60 E60 RESULTS: ridge + LightGBM on the ridge residual (`results/ridge_lgbm_residual.json`)
+Test RMSE (m), seeds 0-9: ridge 328.0 +/- 60.2; ridge + LightGBM 312.0 +/- 62.7; ridge + MLP 286.3 +/- 47.5.
+- Ridge + LightGBM better than ridge in 9/10 seeds, mean 16 m (mean < std 24: not supported).
+- Ridge + MLP better than ridge + LightGBM in 7/10 seeds, mean 26 m (mean < std 37: not supported).
+- **Meaning:** the two-stage setup gives part of the gain (16 of 42 m); the MLP adds more on average, but not
+  reliably by our rules. Report: one sentence in 4.2.
+
+### 7.61 E61 Published map on our test cells: PLAN (18 Dec, before running)
+- **Why:** a reviewer asked for a comparison with a published depth map, noting that such maps include the
+  same ship data.
+- **Design** (`experiments/published_map.py`): GEBCO_2026 (already resampled to our grid, never an input) on
+  the test cells of seeds 0-9: RMSE on all test cells, and on the test cells that GEBCO's type grid marks as
+  not directly measured (measured fraction 0). On the same subset, ridge regression (600k sample, as in the
+  main table) for reference. Descriptive only; no model choice depends on it.
+- **Expectation:** GEBCO about 60 m on all test cells (it contains these surveys, section 3 of these notes) and
+  about 100 m on the unmeasured subset; ridge far above both.
+
+### 7.62 E61 RESULTS: GEBCO on our test cells (`results/published_map.json`)
+Seeds 0-9, mean +/- std: GEBCO 61.2 +/- 13.5 m on all test cells; 79.8 +/- 22.4 m on the 29% of test cells that
+GEBCO marks as not directly measured. Ridge on the same cells: 328.0 and 307.0 m.
+- As expected: GEBCO is far better because it is built from these and nearby surveys (even its "unmeasured"
+  cells lie next to our tracks). Not a fair comparison; reported for scale only, with that caveat.
+
+### 7.63 E62 Extended error analysis: PLAN (18 Dec, descriptive, no retraining)
+- **Why:** the user asked for a more detailed error analysis in the final report; a reviewer asked for MAE,
+  bias and errors beyond RMSE.
+- **Design** (`experiments/error_breakdown_extended.py`): saved test predictions of the five main models,
+  seeds 0-9 (the files behind Table 1). Per model, mean over seeds: RMSE, MAE, bias (prediction minus
+  measurement; negative = too deep), share within +/-100 m, 90th and 99th percentile of the absolute error.
+  Bias by water depth bin. RMSE by sediment thickness and by gravity error (all five models; so far ridge only).
+  Per tile (pooled over the seeds in which the tile is a test tile): spread of the tile RMSE and the share of
+  the squared error held by the worst 10% of tiles. Distance to training data: from E34 (no new computation).
+- **Expectation:** bias positive (too shallow) in deep water and negative (too deep) in shallow water for all
+  models, i.e. predictions pulled towards the mean depth; a few margin tiles hold a large share of the error.
+
+### 7.64 E62 RESULTS: extended error analysis (`results/error_breakdown_extended.json`)
+Overall, mean over seeds 0-9 (bias = prediction - measurement; negative = too deep):
+
+| model | RMSE | MAE | bias | within +/-100 m | P90 abs | P99 abs |
+|---|---|---|---|---|---|---|
+| classical | 674 | 482 | +8 | 20.9% | 1121 | 2073 |
+| ridge | 328 | 248 | -4 | 27.2% | 528 | 1018 |
+| LightGBM | 370 | 286 | -65 | 23.1% | 582 | 1056 |
+| ridge + MLP | 286 | 217 | -19 | 31.3% | 458 | 865 |
+| ridge + U-Net | 298 | 228 | -27 | 29.0% | 469 | 899 |
+
+Bias by water depth (m): ridge -450 (<1 km), -164, -98, -25, +98, +209 (>5 km); MLP -354 ... +165;
+LightGBM -574 ... +338; classical -1740 ... +703. Every model pulls depths towards the mean: shallow cells
+too deep, deep cells too shallow. The MLP reduces the bias at both ends.
+RMSE by sediment (<0.5, 0.5-1, 1-2, 2-4, >4 km; shares 4/24/31/17/24%): ridge 267/313/278/350/398,
+MLP 171/250/234/284/381. RMSE by gravity error (<1, 1-2, 2-4, >4 mGal; 88/10/1/1%): ridge 311/403/441/483,
+MLP 280/317/342/361.
+Per tile (59 tiles, pooled over their test seeds): ridge median 296 m, P10-P90 159-629 m, max 1,243 m; the worst
+10% of tiles hold 29% of its squared error (MLP: median 265, P10-P90 152-497, max 896, 20%).
+- **Expectation held:** regression towards the mean at both ends; the error is concentrated in a few tiles.
+- Report: replace Figure 5 by a six-panel figure (RMSE and bias by depth, terrain, sediment, gravity error,
+  distance to training data from E34) and add a table of overall error measures.
+
 ## 8. Hypotheses: status for the report
 
 | # | hypothesis | status | evidence |
@@ -2125,3 +2286,52 @@ evaluation 23/25, preliminary-results bonus 8/10). Highest in the class.
   - **E47:** the per-cell MLP correction relies mostly on sediment, age and distance to coast, less on
     gravity and VGG.
 - The final report has not been started (17 Dec); these notes are for when it is.
+
+### 7.65 Reviewer checks, 19 Dec 2026 (no new training)
+
+- **Coherence on all ten seeds** (`experiments/s3_coherence_all.py`, `results/s3_coherence_all.json`): same method as
+  S3, but all five models on seeds 0-9 from the saved test predictions (`main_preds.npz`,
+  `context_vs_pointwise_preds.npz`). 128-cell windows: mean coherence below 12 km is at most 0.093 for every model
+  and seed (EW128 0.004-0.019 on average, NS128 0.005-0.009); 15-60 km averages 0.21-0.50. EW256: below 12 km at
+  most 0.13 per seed. Report text now says "all ten seeds", "at most 0.1", "0.2 to 0.5".
+- **Ridge penalty below 0.01** (scratch script, read-only): 1e-6, 1e-4, 1e-3 and 0.01 give identical seed-0
+  validation RMSE (390.188 m) and identical test RMSE on seeds 0-4 (max difference 0.0 m to 3 decimals).
+- **Sample SDs** (ddof=1) recomputed for Tables 1-2 and written with one decimal; holdout MLP SD is 52.047 -> 52.0.
+- ReduceLROnPlateau(patience=2) halves the LR on the third epoch without improvement; text corrected.
+
+### 7.66 Third external review, 19 Dec 2026: E64-E67
+
+- **E64 classical with an out-of-tile T for fitting a, k** (`experiments/review3_classical_cv.py`): a and k
+  fitted on d - T_cv (T rebuilt per training tile without that tile and 16 km around it, as in E59); test cells
+  keep the usual T. k rises (11.5-12.8 -> 11.2-16.0) but RMSE 683.1 +/- 139.9 m against 674.2 +/- 140.3 m;
+  gain -9.0 +/- 20.0 m, positive in 3/10: not supported. The in-sample T does not make the baseline weaker.
+- **E65 post hoc on holdout seeds 10-14 and latitude bands** (`experiments/review3_two_stage_posthoc.py`):
+  ridge + LightGBM holdout 357.7 +/- 48.6 (gain over ridge 22.2 +/- 47.2, 4/5, not supported), bands 454.9
+  (ridge 426.7; south 410.7/419.2, middle 480.7/338.5, north 473.3/522.4). Tuned LightGBM holdout 379.9 +/- 120.2
+  (= ridge on average, 3/5), bands 481.9. Ridge reproduces results/holdout.json exactly. Run after the frozen
+  holdout, reported as post hoc (dagger in Table 1).
+- **E66 age value vs missing flag, seeds 0-9** (`experiments/review3_age_flag.py`): ridge no age 432.7, flag
+  only 395.7, age + flag 328.0 (values beyond the flag +67.7 m, 10/10; flag alone +37.0, 8/10). LightGBM 401.4 /
+  384.5 / 369.8 (flag +17.0, values +14.7, both noisy).
+- **E67 gap distances** (`experiments/review3_gap_distance.py`): unsurveyed ocean cells, distance to the nearest
+  labelled cell: median 59 km, 49% beyond 64 km, 30% beyond 200 km. Test cells to nearest training cell (seeds
+  0-9): median 68 km, 54% beyond 64 km, 2% beyond 200 km.
+- Already available and now in the report: ridge + LightGBM on seeds 0-9 gain 16.0 +/- 25.3 m (9/10, not
+  supported); physical regional map (GDH1 age-depth + sediment) 696.9 vs 653.4 m (seeds 0-4,
+  linear_baseline.json); local-slope / continued classical variants 676-685 m (s6_sandwell.json); ridge VGG gains
+  9.2% seamount vs -3.6% plain (h3.json).
+- New references verified on Crossref: Wadoux et al. 2021 (10.1016/j.ecolmodel.2021.109692), Mila et al. 2022
+  (10.1111/2041-210X.13851); Tang & Krastel DOI 10.1594/PANGAEA.994084 resolves.
+
+### 7.67 Fourth external review, 19 Dec 2026: E68 surrogate geology
+
+- **E68** (`experiments/review4_surrogate_geology.py`, `results/review4_surrogate_geology.json`): each geological
+  grid replaced by an amplitude-adjusted phase-randomised surrogate (same power spectrum, rank-mapped to the
+  original values, NaN filled with the mean first), three realisations, nine gravity inputs + three surrogates,
+  seeds 0-9. Ridge 934.5 +/- 90.4 m, LightGBM 879.3 +/- 90.7 m, against gravity only 1030.5 / 911.6 m and the real
+  geology 328.0 / 369.8 m; real geology better in 10/10 for both. The surrogates recover about 96 m (ridge) and
+  32 m (LightGBM) of the 700 / 540 m gain of the real inputs. Surrogate-to-real correlations at labelled cells are
+  up to +/-0.6 for age (large-scale gradients), so some regional structure survives by chance.
+- Report text: Table 2 discussion (LightGBM lower in 6/8 incomplete input sets), abstract claim narrowed, Harper &
+  Sandwell comparison, location-input caveat, Aegean penalty note (11,756 m), Aegean follow-up in future work,
+  contributions list in the introduction, fewer "therefore".
