@@ -312,7 +312,7 @@ def build_gif():
             ch.plot([xpos(min(v, size)) for v in REVEAL_KS[:n]], curve[pattern][:n], color=colour, lw=2.6)
             ch.scatter([xpos(min(k, size))], [curve[pattern][fi]], s=60, color=colour, zorder=4, edgecolors="white")
         ch.axhline(curve["scatter"][0], color=C_BASE, lw=1.2, ls="--")
-        ch.text(0.62, curve["scatter"][0] + 12, "ridge alone", fontsize=10.5, color=C_BASE, va="bottom")
+        ch.text(3000, curve["scatter"][0] + 12, "ridge alone", fontsize=10.5, color=C_BASE, va="bottom", ha="right")
         ch.set_xscale("log")
         ch.set_xlim(0.5, 3500)
         ch.set_ylim(0, 100 * np.ceil(max(max(v) for v in curve.values()) / 100 + 0.2))
@@ -325,8 +325,16 @@ def build_gif():
         ch.spines[["top", "right"]].set_visible(False)
         ch.text(0.0, 1.02, "Solid: this tile\nDotted: mean of all tiles and seeds (S4)", transform=ch.transAxes,
                 fontsize=10.5, color="0.35", va="bottom", linespacing=1.4)
+        ys = {p: curve[p][fi] for p in order}
+        gap = 70                                            # data units; keeps the two end labels apart
+        hi = max(ys, key=ys.get)
         for pattern in order:
-            ch.text(xpos(min(REVEAL_KS[fi], order[pattern].size)) * 1.18, curve[pattern][fi], pattern, fontsize=11, va="center",
+            if fi == 0:
+                continue                                    # both curves start on the same point: no labels yet
+            y = ys[pattern]
+            if abs(ys["scatter"] - ys["track"]) < gap:
+                y += gap / 2 if pattern == hi else -gap / 2
+            ch.text(xpos(min(REVEAL_KS[fi], order[pattern].size)) * 1.18, y, pattern, fontsize=11, va="center",
                     color="0.15")
         fig.text(0.835, 0.185, f"K = {k}", fontsize=34, fontweight="bold", ha="center", va="center")
         capped = k > order["track"].size
