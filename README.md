@@ -82,7 +82,7 @@ cell is. A low error under a random split thus does not mean that a model can pr
 
 Far from ships, most of the improvement is due to geological inputs and not to more complex models. With gravity alone,
 ridge regression is only slightly better than predicting the mean training depth (1,097 m). Geology alone is not
-sufficient either, while both together reduce the error to about a third of that with gravity alone.
+sufficient either, while both together reduce the error of ridge regression to about a third of that with gravity alone.
 
 <div align="center">
 
@@ -193,8 +193,8 @@ uv run python -m src.tabular_models --seed0
 ```
 
 This takes about a minute, compares the errors with the stored results (913, 342 and 365 m) and changes no file. The
-following commands produce the main results. Every script prints its tables and writes them to `results/<name>.json`, where the results of
-all our runs are already stored. `git restore results` brings back the stored files.
+following commands produce the main results. Every script prints its tables and writes them to `results/<name>.json`,
+where the results of all our runs are already stored. `git restore results` brings back the stored files.
 
 ```bash
 uv run python -m src.tabular_models                 # S&S*, ridge regression and LightGBM, seeds 0-4
@@ -310,7 +310,9 @@ the input grids (about 2.5 GB) and `TMP26` for cell values and partial results. 
 Figure 3, `review11_block_bootstrap` and `review21_tile_weighted` need `results/main_preds.npz` and
 `results/context_vs_pointwise_preds.npz` (see
 [docs/reproduce.md](docs/reproduce.md#saved-predictions)), and `review30_geology_intervals` needs the first of them. These three
-`review` scripts also need `results/holdout_preds.npz`, which was written by the single holdout run.
+`review` scripts also need `results/holdout_preds.npz`, which was written by the single holdout run. To
+repeat this run in a copy of the repository, remove `results/holdout.json` and commit this change. After that,
+`uv run python -m experiments.holdout` runs again (GPU).
 
 </details>
 
@@ -334,7 +336,9 @@ Download the file and open it in a browser; nothing has to be installed.
 ├── tests/                 tests of the splits, the leakage rules and the models
 ├── data/                  labels and gravity grids; the scripts build the other grids here
 ├── download_external.py   downloads the other data sources
-└── prepare_grids.py       makes the label and gravity grids from the original files
+├── prepare_grids.py       makes the label and gravity grids from the original files
+├── plot_*.py              figures of the data, the results and the slides
+└── demo_build.py          makes the interactive map and material for the slides
 ```
 
 ## Citation

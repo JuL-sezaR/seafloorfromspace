@@ -858,8 +858,8 @@ Numbers follow the review's list; E50, E52 and E54 were not run (reasons in §7.
 - **E45 revised** (§7.36): width and height of seamounts go together; at matched height even wide features are
   barely recovered. Safe wording: models recover almost none of the height of features lower than ~600 m or
   narrower than ~4 km.
-- **Holdout tiles never tested before** (§7.45): on the 8 of 45 holdout test tiles never used as test tiles,
-  every learned model is much worse (ridge 468, MLP 438 m vs 342 / 291 m on the other 37); classical is not.
+- **Holdout tiles never tested before** (§7.45): on the few holdout test tiles never used as test tiles before,
+  every learned model is much worse (ridge 468, MLP 438 m vs 342 / 291 m on the others); classical is not.
 
 ## Cross-cutting lessons for the Discussion section
 1. **Evaluation design dominates the conclusions** (E4, E7):
