@@ -1,0 +1,62 @@
+{
+ "figure 4d": {
+  "cells": 462,
+  "latitude": 15.391955266955254,
+  "models": {
+   "Classical": {
+    "mean error": 1012.9637688971185,
+    "sd of error": 288.42539342505455,
+    "share too shallow": 0.9913419913419913
+   },
+   "Ridge": {
+    "mean error": 536.9670346743101,
+    "sd of error": 99.45709476720558,
+    "share too shallow": 1.0
+   },
+   "LightGBM": {
+    "mean error": 605.6796505089962,
+    "sd of error": 141.28707793209202,
+    "share too shallow": 1.0
+   },
+   "Ridge + MLP": {
+    "mean error": 225.30003720238096,
+    "sd of error": 68.27704745483459,
+    "share too shallow": 0.9956709956709957
+   }
+  }
+ },
+ "holdout tiles": {
+  "Classical": {
+   "tested before": 757.520031112514,
+   "never tested before": 727.6381900805583
+  },
+  "Ridge": {
+   "tested before": 342.2065971839646,
+   "never tested before": 467.80745783555165
+  },
+  "LightGBM": {
+   "tested before": 390.58596115586613,
+   "never tested before": 459.6682567746092
+  },
+  "Ridge + MLP": {
+   "tested before": 291.09900311581697,
+   "never tested before": 438.122993222533
+  },
+  "Ridge + U-Net": {
+   "tested before": 311.4727168893076,
+   "never tested before": 454.57205924399835
+  }
+ },
+ "labels": {
+  "cells": 2981947,
+  "median difference of neighbours (m)": 3.819580078125,
+  "share shallower than 200 m": {
+   "labelled": 0.006446459309974322,
+   "other sea cells (GEBCO)": 0.06640590751277875
+  },
+  "share deeper than 5 km": {
+   "labelled": 0.09717040577850646,
+   "other sea cells (GEBCO)": 0.317092550326163
+  }
+ }
+}

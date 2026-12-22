@@ -1,0 +1,222 @@
+{
+ "youngest labelled cell (Ma)": 90.5031509399414,
+ "1st percentile (Ma)": 99.0489273071289,
+ "groups": {
+  "labelled (in sample)": {
+   "n": 186230,
+   "share of unlabelled": 0.16615558115196324,
+   "mean GEBCO depth": -3658.886481217084,
+   "SD of GEBCO depth": 1135.8842940886727
+  },
+  "unlabelled": {
+   "n": 1120817,
+   "share of unlabelled": 1.0,
+   "mean GEBCO depth": -4045.255358157216,
+   "SD of GEBCO depth": 1533.9810993346084
+  },
+  "predicted in GEBCO": {
+   "n": 651799,
+   "share of unlabelled": 0.5815391807940101,
+   "mean GEBCO depth": -4395.05793990831,
+   "SD of GEBCO depth": 1251.3398663389798
+  },
+  "measured in GEBCO": {
+   "n": 442173,
+   "share of unlabelled": 0.3945095408081783,
+   "mean GEBCO depth": -3588.689352407377,
+   "SD of GEBCO depth": 1728.4250707760286
+  },
+  "measured, 16 km away": {
+   "n": 299286,
+   "share of unlabelled": 0.267024857760009,
+   "mean GEBCO depth": -3891.4179376336533,
+   "SD of GEBCO depth": 1708.04986211326
+  },
+  "measured, 16 km away, young crust": {
+   "n": 63617,
+   "share of unlabelled": 0.05675948883716075,
+   "mean GEBCO depth": -4186.697895186466,
+   "SD of GEBCO depth": 1124.6312721380505
+  },
+  "measured, 16 km away, other": {
+   "n": 235669,
+   "share of unlabelled": 0.21026536892284825,
+   "mean GEBCO depth": -3811.709426715216,
+   "SD of GEBCO depth": 1825.83171816093
+  },
+  "measured, 16 km away, other, below 1 km": {
+   "n": 197166,
+   "share of unlabelled": 0.17591274936051113,
+   "mean GEBCO depth": -4538.874877003786,
+   "SD of GEBCO depth": 861.3354399396409
+  },
+  "predicted, young crust": {
+   "n": 34781,
+   "share of unlabelled": 0.03103182767570442,
+   "mean GEBCO depth": -4867.010516122185,
+   "SD of GEBCO depth": 938.8789405342337
+  },
+  "predicted, other": {
+   "n": 617018,
+   "share of unlabelled": 0.5505073531183057,
+   "mean GEBCO depth": -4368.4542062193495,
+   "SD of GEBCO depth": 1261.4138547077143
+  }
+ },
+ "rms": {
+  "all inputs": {
+   "labelled (in sample)": 337.74916389860675,
+   "unlabelled": 581.4555534683119,
+   "predicted in GEBCO": 421.74161531654534,
+   "measured in GEBCO": 751.5153273631714,
+   "measured, 16 km away": 868.6970891222339,
+   "measured, 16 km away, young crust": 1572.2951483519885,
+   "measured, 16 km away, other": 539.458121937681,
+   "measured, 16 km away, other, below 1 km": 334.0723530381173,
+   "predicted, young crust": 1090.3308231532521,
+   "predicted, other": 347.676484997994
+  },
+  "gravity and gradient": {
+   "labelled (in sample)": 985.7035092335138,
+   "unlabelled": 1331.4159692784121,
+   "predicted in GEBCO": 1226.3110758814298,
+   "measured in GEBCO": 1453.7504655546577,
+   "measured, 16 km away": 1438.3929183127666,
+   "measured, 16 km away, young crust": 1076.8375596228054,
+   "measured, 16 km away, other": 1521.3343675305675,
+   "measured, 16 km away, other, below 1 km": 1026.4814916554583,
+   "predicted, young crust": 1196.990465191964,
+   "predicted, other": 1227.9430195974974
+  },
+  "geology only": {
+   "labelled (in sample)": 620.6678562852966,
+   "unlabelled": 1056.6739184542535,
+   "predicted in GEBCO": 796.9183952301256,
+   "measured in GEBCO": 1347.2282201409737,
+   "measured, 16 km away": 1541.3116216456335,
+   "measured, 16 km away, young crust": 2977.5887417870836,
+   "measured, 16 km away, other": 789.6902716595948,
+   "measured, 16 km away, other, below 1 km": 613.5243294294733,
+   "predicted, young crust": 2112.1256455374896,
+   "predicted, other": 647.6182778140015
+  },
+  "all without age": {
+   "labelled (in sample)": 410.8914278789725,
+   "unlabelled": 670.9723903747908,
+   "predicted in GEBCO": 527.3132896570345,
+   "measured in GEBCO": 822.392979042574,
+   "measured, 16 km away": 915.6426265599183,
+   "measured, 16 km away, young crust": 1206.7317847804936,
+   "measured, 16 km away, other": 819.5310253081233,
+   "measured, 16 km away, other, below 1 km": 381.43146666053775,
+   "predicted, young crust": 779.584379923731,
+   "predicted, other": 509.38659387060795
+  },
+  "all without sediment": {
+   "labelled (in sample)": 474.47911348729485,
+   "unlabelled": 878.86576720928,
+   "predicted in GEBCO": 650.0170334767976,
+   "measured in GEBCO": 1135.4546664306472,
+   "measured, 16 km away": 1327.1632714750342,
+   "measured, 16 km away, young crust": 2629.4428102589,
+   "measured, 16 km away, other": 608.6513150619819,
+   "measured, 16 km away, other, below 1 km": 570.9277736559121,
+   "predicted, young crust": 1960.5973986095084,
+   "predicted, other": 479.22686370464186
+  },
+  "all without distance": {
+   "labelled (in sample)": 344.7555065660252,
+   "unlabelled": 510.7687391222672,
+   "predicted in GEBCO": 391.79168613837084,
+   "measured in GEBCO": 639.0562595115812,
+   "measured, 16 km away": 719.8328122507263,
+   "measured, 16 km away, young crust": 1180.4406991834626,
+   "measured, 16 km away, other": 530.9275268520979,
+   "measured, 16 km away, other, below 1 km": 307.9250477239568,
+   "predicted, young crust": 822.612568999623,
+   "predicted, other": 352.1487230522376
+  }
+ },
+ "mean difference": {
+  "all inputs": {
+   "labelled (in sample)": -5.601360197645416,
+   "unlabelled": -131.54079336911045,
+   "predicted in GEBCO": -29.332846591448064,
+   "measured in GEBCO": -276.55270644689597,
+   "measured, 16 km away": -395.46571539341227,
+   "measured, 16 km away, young crust": -1367.140940637731,
+   "measured, 16 km away, other": -133.1696017578988,
+   "measured, 16 km away, other, below 1 km": -12.451451613739243,
+   "predicted, young crust": -881.843806523019,
+   "predicted, other": 18.722775282435624
+  },
+  "gravity and gradient": {
+   "labelled (in sample)": -5.963336974645169,
+   "unlabelled": 381.33473389759087,
+   "predicted in GEBCO": 630.8445054663503,
+   "measured in GEBCO": 62.1802133427861,
+   "measured, 16 km away": 322.1934349925793,
+   "measured, 16 km away, young crust": 809.2557939260513,
+   "measured, 16 km away, other": 190.71476750440442,
+   "measured, 16 km away, other, below 1 km": 798.7516323797839,
+   "predicted, young crust": 1073.2164314261026,
+   "predicted, other": 605.908218426416
+  },
+  "geology only": {
+   "labelled (in sample)": -4.807969023928775,
+   "unlabelled": -372.3761120642417,
+   "predicted in GEBCO": -225.6254525759401,
+   "measured in GEBCO": -580.8127260952434,
+   "measured, 16 km away": -749.2837566810421,
+   "measured, 16 km away, young crust": -2557.347123489753,
+   "measured, 16 km away, other": -261.2112176272431,
+   "measured, 16 km away, other, below 1 km": -82.54720053228714,
+   "predicted, young crust": -1584.8562457795174,
+   "predicted, other": -149.0062838994775
+  },
+  "all without age": {
+   "labelled (in sample)": -5.879610624678478,
+   "unlabelled": -61.113633726906336,
+   "predicted in GEBCO": 58.94324695942607,
+   "measured in GEBCO": -223.3742429407649,
+   "measured, 16 km away": -283.1914104627163,
+   "measured, 16 km away, young crust": -936.5446825348121,
+   "measured, 16 km away, other": -106.8238139209118,
+   "measured, 16 km away, other, below 1 km": 144.6980795914609,
+   "predicted, young crust": -462.4858481472232,
+   "predicted, other": 88.33594758875029
+  },
+  "all without sediment": {
+   "labelled (in sample)": -5.368037350922991,
+   "unlabelled": -337.16345006155416,
+   "predicted in GEBCO": -229.0056714963953,
+   "measured in GEBCO": -496.53174013658725,
+   "measured, 16 km away": -714.9293250306869,
+   "measured, 16 km away, young crust": -2419.502550241901,
+   "measured, 16 km away, other": -254.79313881925557,
+   "measured, 16 km away, other, below 1 km": -186.4050832000259,
+   "predicted, young crust": -1754.364138159921,
+   "predicted, other": -143.02196789451648
+  },
+  "all without distance": {
+   "labelled (in sample)": -5.7178547278885965,
+   "unlabelled": -60.08686076425962,
+   "predicted in GEBCO": 49.23294958491613,
+   "measured in GEBCO": -213.87600338966982,
+   "measured, 16 km away": -294.73392100181303,
+   "measured, 16 km away, young crust": -978.9937439789942,
+   "measured, 16 km away, other": -110.02334320694251,
+   "measured, 16 km away, other, below 1 km": 18.259896355936373,
+   "predicted, young crust": -612.9052036083923,
+   "predicted, other": 86.5573503418089
+  }
+ },
+ "share of squared difference on measured cells": {
+  "young crust": 0.6298063424120215,
+  "shallower than 1 km": 0.2567001212849844
+ },
+ "share of measured cells": {
+  "young crust": 0.14405673797359858,
+  "shallower than 1 km": 0.1491294131482474
+ }
+}

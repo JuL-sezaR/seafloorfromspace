@@ -1,0 +1,216 @@
+{
+ "development 0-9": {
+  "2deg": {
+   "n_blocks": 59,
+   "pairs": {
+    "ridge - linear": {
+     "diff": -351.4878768282314,
+     "lo": -435.7771919263638,
+     "hi": -274.22032374241024,
+     "excludes_zero": true
+    },
+    "pointwise - ridge": {
+     "diff": -42.08548108657703,
+     "lo": -79.82516251458861,
+     "hi": -9.015514473473276,
+     "excludes_zero": true
+    },
+    "unet - ridge": {
+     "diff": -33.42417860513973,
+     "lo": -69.94686808945757,
+     "hi": -1.6323216151823372,
+     "excludes_zero": true
+    },
+    "unet - pointwise": {
+     "diff": 8.661302481437303,
+     "lo": -9.976214065544562,
+     "hi": 28.58469214835763,
+     "excludes_zero": false
+    },
+    "lgbm - ridge": {
+     "diff": 39.158776951686434,
+     "lo": -21.811582729592757,
+     "hi": 96.41819589550013,
+     "excludes_zero": false
+    }
+   }
+  },
+  "4deg": {
+   "n_blocks": 22,
+   "pairs": {
+    "ridge - linear": {
+     "diff": -351.48787682823126,
+     "lo": -445.82942630742923,
+     "hi": -271.935395851761,
+     "excludes_zero": true
+    },
+    "pointwise - ridge": {
+     "diff": -42.08548108657703,
+     "lo": -81.4044878148278,
+     "hi": -6.44769214766515,
+     "excludes_zero": true
+    },
+    "unet - ridge": {
+     "diff": -33.42417860513973,
+     "lo": -67.6724793377929,
+     "hi": 0.9801397822484285,
+     "excludes_zero": false
+    },
+    "unet - pointwise": {
+     "diff": 8.661302481437303,
+     "lo": -9.890676899309286,
+     "hi": 27.76082797602227,
+     "excludes_zero": false
+    },
+    "lgbm - ridge": {
+     "diff": 39.15877695168638,
+     "lo": -29.11142716719116,
+     "hi": 108.59965794475085,
+     "excludes_zero": false
+    }
+   }
+  },
+  "6deg": {
+   "n_blocks": 15,
+   "pairs": {
+    "ridge - linear": {
+     "diff": -351.48787682823126,
+     "lo": -487.20318414094055,
+     "hi": -251.1957573998981,
+     "excludes_zero": true
+    },
+    "pointwise - ridge": {
+     "diff": -42.08548108657703,
+     "lo": -86.49026739536892,
+     "hi": 0.8191396671920914,
+     "excludes_zero": false
+    },
+    "unet - ridge": {
+     "diff": -33.42417860513973,
+     "lo": -62.123878604191816,
+     "hi": -4.392071985380057,
+     "excludes_zero": true
+    },
+    "unet - pointwise": {
+     "diff": 8.661302481437303,
+     "lo": -14.287263455845938,
+     "hi": 31.631048858236984,
+     "excludes_zero": false
+    },
+    "lgbm - ridge": {
+     "diff": 39.158776951686434,
+     "lo": -45.87963668825705,
+     "hi": 101.81592859629622,
+     "excludes_zero": false
+    }
+   }
+  }
+ },
+ "holdout 10-14": {
+  "2deg": {
+   "n_blocks": 45,
+   "pairs": {
+    "ridge - linear": {
+     "diff": -369.51584836614614,
+     "lo": -503.5989177776587,
+     "hi": -250.47715816555083,
+     "excludes_zero": true
+    },
+    "pointwise - ridge": {
+     "diff": -43.08326286767527,
+     "lo": -88.23939889344491,
+     "hi": -0.8452854295309563,
+     "excludes_zero": true
+    },
+    "unet - ridge": {
+     "diff": -24.424808785465018,
+     "lo": -65.11859463613574,
+     "hi": 18.60130804748729,
+     "excludes_zero": false
+    },
+    "unet - pointwise": {
+     "diff": 18.658454082210255,
+     "lo": 1.6211753695508093,
+     "hi": 37.60384123620452,
+     "excludes_zero": true
+    },
+    "lgbm - ridge": {
+     "diff": 30.22313994239005,
+     "lo": -47.4623742156343,
+     "hi": 101.98027123883855,
+     "excludes_zero": false
+    }
+   }
+  },
+  "4deg": {
+   "n_blocks": 20,
+   "pairs": {
+    "ridge - linear": {
+     "diff": -369.51584836614626,
+     "lo": -525.2153078997193,
+     "hi": -252.17216403978387,
+     "excludes_zero": true
+    },
+    "pointwise - ridge": {
+     "diff": -43.08326286767527,
+     "lo": -87.82273664352614,
+     "hi": 4.074464223327423,
+     "excludes_zero": false
+    },
+    "unet - ridge": {
+     "diff": -24.424808785465075,
+     "lo": -63.87058330923323,
+     "hi": 22.102636984077694,
+     "excludes_zero": false
+    },
+    "unet - pointwise": {
+     "diff": 18.6584540822102,
+     "lo": -0.7732846778764653,
+     "hi": 36.02528393259133,
+     "excludes_zero": false
+    },
+    "lgbm - ridge": {
+     "diff": 30.22313994238999,
+     "lo": -47.12085599992541,
+     "hi": 104.98330797487574,
+     "excludes_zero": false
+    }
+   }
+  },
+  "6deg": {
+   "n_blocks": 15,
+   "pairs": {
+    "ridge - linear": {
+     "diff": -369.5158483661464,
+     "lo": -561.3419885743037,
+     "hi": -217.35880154094437,
+     "excludes_zero": true
+    },
+    "pointwise - ridge": {
+     "diff": -43.08326286767527,
+     "lo": -81.63903076326284,
+     "hi": 5.047856345536479,
+     "excludes_zero": false
+    },
+    "unet - ridge": {
+     "diff": -24.424808785465075,
+     "lo": -56.58553208919104,
+     "hi": 19.285536271156555,
+     "excludes_zero": false
+    },
+    "unet - pointwise": {
+     "diff": 18.6584540822102,
+     "lo": -0.2935184918480388,
+     "hi": 36.50765869086645,
+     "excludes_zero": false
+    },
+    "lgbm - ridge": {
+     "diff": 30.22313994238999,
+     "lo": -45.36788768946744,
+     "hi": 124.17741611676071,
+     "excludes_zero": false
+    }
+   }
+  }
+ }
+}

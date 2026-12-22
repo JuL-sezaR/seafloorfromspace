@@ -1,0 +1,19 @@
+{
+ "tiles": 9,
+ "depth minus geology (m)": [
+  24.047234323823858,
+  248.85593120785492,
+  -179.99944898786717,
+  463.59577293851606,
+  382.62040528075323,
+  443.7092929372601,
+  233.6708880716888,
+  321.39786129335056,
+  713.5421266148493
+ ],
+ "mean depth minus geology (m)": 294.6044515200255,
+ "mean long gravity (mGal)": 16.487634199095517,
+ "mean long gravity, other tiles (mGal)": -1.3286082546522273,
+ "correlation of gravity with depth left by geology, all tiles": 0.5611465611145686,
+ "the same without 12-20N, 28-18W": 0.5710006421981659
+}

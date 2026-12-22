@@ -1,0 +1,781 @@
+{
+ "per_seed": {
+  "0": {
+   "tiles": 13,
+   "tiles_min_cells": 13,
+   "largest_tile_share": 0.1948893142792161,
+   "linear": {
+    "cell": 912.6824690841796,
+    "tile": 1164.6071175060436,
+    "tile_min": 1164.6071175060436
+   },
+   "ridge": {
+    "cell": 342.1361266390235,
+    "tile": 356.8457208910987,
+    "tile_min": 356.8457208910987
+   },
+   "lgbm": {
+    "cell": 364.8365895436004,
+    "tile": 348.8416644994436,
+    "tile_min": 348.8416644994436
+   },
+   "pointwise": {
+    "cell": 237.66387462178187,
+    "tile": 247.3053342408886,
+    "tile_min": 247.3053342408886
+   },
+   "unet": {
+    "cell": 273.8258233721594,
+    "tile": 281.74397462098096,
+    "tile_min": 281.74397462098096
+   },
+   "ridge_gravity": {
+    "cell": 1055.656443183475,
+    "tile": 1208.6218897578772,
+    "tile_min": 1208.6218897578772
+   }
+  },
+  "1": {
+   "tiles": 12,
+   "tiles_min_cells": 11,
+   "largest_tile_share": 0.22353058400221423,
+   "linear": {
+    "cell": 657.3284475846419,
+    "tile": 662.6945969582492,
+    "tile_min": 691.802243764498
+   },
+   "ridge": {
+    "cell": 269.197512943496,
+    "tile": 268.4048151147089,
+    "tile_min": 270.5877244305222
+   },
+   "lgbm": {
+    "cell": 306.570567777534,
+    "tile": 300.3122879024034,
+    "tile_min": 313.4386699889844
+   },
+   "pointwise": {
+    "cell": 249.99189077566558,
+    "tile": 252.66907800451176,
+    "tile_min": 243.3454632604121
+   },
+   "unet": {
+    "cell": 277.0926191662712,
+    "tile": 275.49787210360694,
+    "tile_min": 252.61955063286425
+   },
+   "ridge_gravity": {
+    "cell": 915.4127625244738,
+    "tile": 928.8227332881726,
+    "tile_min": 952.1255989257749
+   }
+  },
+  "2": {
+   "tiles": 9,
+   "tiles_min_cells": 9,
+   "largest_tile_share": 0.27217612932357216,
+   "linear": {
+    "cell": 435.2901369534829,
+    "tile": 488.9795118658393,
+    "tile_min": 488.9795118658393
+   },
+   "ridge": {
+    "cell": 294.50606315196546,
+    "tile": 347.01684059354614,
+    "tile_min": 347.01684059354614
+   },
+   "lgbm": {
+    "cell": 393.6840802714033,
+    "tile": 384.0554643325953,
+    "tile_min": 384.0554643325953
+   },
+   "pointwise": {
+    "cell": 267.78741807144957,
+    "tile": 276.6240061097366,
+    "tile_min": 276.6240061097366
+   },
+   "unet": {
+    "cell": 300.21126948052495,
+    "tile": 289.4480166483607,
+    "tile_min": 289.4480166483607
+   },
+   "ridge_gravity": {
+    "cell": 953.5947932048196,
+    "tile": 1039.6716268829969,
+    "tile_min": 1039.6716268829969
+   }
+  },
+  "3": {
+   "tiles": 12,
+   "tiles_min_cells": 11,
+   "largest_tile_share": 0.17754846131722749,
+   "linear": {
+    "cell": 600.9302281215392,
+    "tile": 1195.8889445865095,
+    "tile_min": 686.6226505342573
+   },
+   "ridge": {
+    "cell": 458.59826182937115,
+    "tile": 489.22052161604313,
+    "tile_min": 474.5762137224717
+   },
+   "lgbm": {
+    "cell": 371.79914879368994,
+    "tile": 500.15275536567424,
+    "tile_min": 435.2555804989501
+   },
+   "pointwise": {
+    "cell": 324.79931364333316,
+    "tile": 336.7689934500618,
+    "tile_min": 350.6428271277494
+   },
+   "unet": {
+    "cell": 319.5153234314209,
+    "tile": 349.19525774944594,
+    "tile_min": 358.3447655366301
+   },
+   "ridge_gravity": {
+    "cell": 945.2222450895457,
+    "tile": 1630.7684918425678,
+    "tile_min": 1406.3656838758482
+   }
+  },
+  "4": {
+   "tiles": 11,
+   "tiles_min_cells": 11,
+   "largest_tile_share": 0.19403062524176581,
+   "linear": {
+    "cell": 660.741658266557,
+    "tile": 750.219232372165,
+    "tile_min": 750.219232372165
+   },
+   "ridge": {
+    "cell": 292.3727410592508,
+    "tile": 364.8305439189183,
+    "tile_min": 364.8305439189183
+   },
+   "lgbm": {
+    "cell": 378.5826852416536,
+    "tile": 337.27475992536,
+    "tile_min": 337.27475992536
+   },
+   "pointwise": {
+    "cell": 251.3768359160818,
+    "tile": 281.60646469059986,
+    "tile_min": 281.60646469059986
+   },
+   "unet": {
+    "cell": 254.4744397986516,
+    "tile": 330.87906779421405,
+    "tile_min": 330.87906779421405
+   },
+   "ridge_gravity": {
+    "cell": 1218.9111635331453,
+    "tile": 1310.974792445823,
+    "tile_min": 1310.974792445823
+   }
+  },
+  "5": {
+   "tiles": 11,
+   "tiles_min_cells": 10,
+   "largest_tile_share": 0.19008951968092727,
+   "linear": {
+    "cell": 773.8949782415331,
+    "tile": 809.849744958168,
+    "tile_min": 770.8056388934565
+   },
+   "ridge": {
+    "cell": 233.61100741881373,
+    "tile": 241.64079866739704,
+    "tile_min": 238.10633075120288
+   },
+   "lgbm": {
+    "cell": 349.22015382726505,
+    "tile": 299.6902952673079,
+    "tile_min": 313.75944721269957
+   },
+   "pointwise": {
+    "cell": 233.99974851290688,
+    "tile": 261.49979854681504,
+    "tile_min": 258.97640943040915
+   },
+   "unet": {
+    "cell": 274.3070226107094,
+    "tile": 267.44742137507063,
+    "tile_min": 261.54361403473735
+   },
+   "ridge_gravity": {
+    "cell": 1149.8322789607566,
+    "tile": 1041.9238796950644,
+    "tile_min": 1084.2038832665917
+   }
+  },
+  "6": {
+   "tiles": 13,
+   "tiles_min_cells": 11,
+   "largest_tile_share": 0.21079587974267844,
+   "linear": {
+    "cell": 614.4352585086701,
+    "tile": 745.5579395119959,
+    "tile_min": 687.7964310226238
+   },
+   "ridge": {
+    "cell": 357.6248543768344,
+    "tile": 520.8000250642137,
+    "tile_min": 416.1041912296654
+   },
+   "lgbm": {
+    "cell": 314.22711853745705,
+    "tile": 494.3223641978374,
+    "tile_min": 331.57100939583313
+   },
+   "pointwise": {
+    "cell": 312.87054143136123,
+    "tile": 417.8994235388733,
+    "tile_min": 351.6664939502238
+   },
+   "unet": {
+    "cell": 318.508235670287,
+    "tile": 520.8422539545862,
+    "tile_min": 417.6272320153093
+   },
+   "ridge_gravity": {
+    "cell": 1024.0553809643677,
+    "tile": 1497.725853152996,
+    "tile_min": 1465.8353945180004
+   }
+  },
+  "7": {
+   "tiles": 11,
+   "tiles_min_cells": 9,
+   "largest_tile_share": 0.2782655496896516,
+   "linear": {
+    "cell": 815.3660665425026,
+    "tile": 1188.3068321972066,
+    "tile_min": 1074.4696853179294
+   },
+   "ridge": {
+    "cell": 338.9011998619021,
+    "tile": 548.3571741536103,
+    "tile_min": 406.3343205834807
+   },
+   "lgbm": {
+    "cell": 394.2967551329865,
+    "tile": 724.89494888769,
+    "tile_min": 418.9661807869653
+   },
+   "pointwise": {
+    "cell": 276.50230964540856,
+    "tile": 466.6768702761905,
+    "tile_min": 360.4233671431681
+   },
+   "unet": {
+    "cell": 280.1830735855517,
+    "tile": 460.1752592727988,
+    "tile_min": 329.6579618207186
+   },
+   "ridge_gravity": {
+    "cell": 1005.3845338101881,
+    "tile": 1750.9305560129785,
+    "tile_min": 1332.1120456883282
+   }
+  },
+  "8": {
+   "tiles": 9,
+   "tiles_min_cells": 9,
+   "largest_tile_share": 0.19537638995897247,
+   "linear": {
+    "cell": 533.4173994525445,
+    "tile": 645.9342938780316,
+    "tile_min": 645.9342938780316
+   },
+   "ridge": {
+    "cell": 382.1516788475711,
+    "tile": 440.4554263302951,
+    "tile_min": 440.4554263302951
+   },
+   "lgbm": {
+    "cell": 446.47898405559994,
+    "tile": 466.82859885730267,
+    "tile_min": 466.82859885730267
+   },
+   "pointwise": {
+    "cell": 393.8772601567002,
+    "tile": 412.8928438400755,
+    "tile_min": 412.8928438400755
+   },
+   "unet": {
+    "cell": 343.58754208019747,
+    "tile": 383.8422353286401,
+    "tile_min": 383.8422353286401
+   },
+   "ridge_gravity": {
+    "cell": 956.7367206250157,
+    "tile": 1258.5522261129215,
+    "tile_min": 1258.5522261129215
+   }
+  },
+  "9": {
+   "tiles": 14,
+   "tiles_min_cells": 13,
+   "largest_tile_share": 0.16596312770124327,
+   "linear": {
+    "cell": 737.5303046073415,
+    "tile": 1217.272694395057,
+    "tile_min": 1143.4501438746165
+   },
+   "ridge": {
+    "cell": 311.2595699059534,
+    "tile": 343.22655624045336,
+    "tile_min": 337.0546922129193
+   },
+   "lgbm": {
+    "cell": 378.2260097735346,
+    "tile": 443.25857669871533,
+    "tile_min": 384.9390243231473
+   },
+   "pointwise": {
+    "cell": 313.8584646961607,
+    "tile": 395.8985872770722,
+    "tile_min": 361.8582072362441
+   },
+   "unet": {
+    "cell": 336.3836951243268,
+    "tile": 393.9717566942702,
+    "tile_min": 367.21497351793306
+   },
+   "ridge_gravity": {
+    "cell": 1079.8698585751733,
+    "tile": 1476.5448880174874,
+    "tile_min": 1200.5297598581792
+   }
+  },
+  "10": {
+   "tiles": 12,
+   "tiles_min_cells": 12,
+   "largest_tile_share": 0.19374030912573406,
+   "linear": {
+    "cell": 760.7689204883333,
+    "tile": 1086.2215564226617,
+    "tile_min": 1086.2215564226617
+   },
+   "ridge": {
+    "cell": 374.75682331865727,
+    "tile": 400.4841834472154,
+    "tile_min": 400.4841834472154
+   },
+   "lgbm": {
+    "cell": 298.3143705564479,
+    "tile": 348.71208885055506,
+    "tile_min": 348.71208885055506
+   },
+   "pointwise": {
+    "cell": 290.2705124100545,
+    "tile": 348.4839223103767,
+    "tile_min": 348.4839223103767
+   },
+   "unet": {
+    "cell": 319.93692655324116,
+    "tile": 363.68362789893223,
+    "tile_min": 363.68362789893223
+   },
+   "ridge_gravity": {
+    "cell": 947.9413324876185,
+    "tile": 1230.5759527226176,
+    "tile_min": 1230.5759527226176
+   }
+  },
+  "11": {
+   "tiles": 13,
+   "tiles_min_cells": 12,
+   "largest_tile_share": 0.1780667813954563,
+   "linear": {
+    "cell": 691.7313512005032,
+    "tile": 1457.0023954122435,
+    "tile_min": 1097.4243419715615
+   },
+   "ridge": {
+    "cell": 417.1463606343926,
+    "tile": 523.2894938289428,
+    "tile_min": 426.7911567452711
+   },
+   "lgbm": {
+    "cell": 323.90960010018546,
+    "tile": 396.81918436215113,
+    "tile_min": 327.8975630831185
+   },
+   "pointwise": {
+    "cell": 319.0835773728515,
+    "tile": 330.2158776651007,
+    "tile_min": 307.456417749406
+   },
+   "unet": {
+    "cell": 324.18934694543316,
+    "tile": 360.247281691113,
+    "tile_min": 330.2453797054259
+   },
+   "ridge_gravity": {
+    "cell": 1086.8205463738009,
+    "tile": 1494.3121172407218,
+    "tile_min": 1354.9178973416824
+   }
+  },
+  "12": {
+   "tiles": 14,
+   "tiles_min_cells": 14,
+   "largest_tile_share": 0.2630822471850021,
+   "linear": {
+    "cell": 750.2772989129288,
+    "tile": 919.2524576152779,
+    "tile_min": 919.2524576152779
+   },
+   "ridge": {
+    "cell": 368.24957843299546,
+    "tile": 377.2231733981372,
+    "tile_min": 377.2231733981372
+   },
+   "lgbm": {
+    "cell": 271.0209389798318,
+    "tile": 295.39269569861546,
+    "tile_min": 295.39269569861546
+   },
+   "pointwise": {
+    "cell": 336.68621238598314,
+    "tile": 359.5172163759896,
+    "tile_min": 359.5172163759896
+   },
+   "unet": {
+    "cell": 337.2779232989154,
+    "tile": 354.9715193687677,
+    "tile_min": 354.9715193687677
+   },
+   "ridge_gravity": {
+    "cell": 1114.8234505764244,
+    "tile": 1334.7390551986862,
+    "tile_min": 1334.7390551986862
+   }
+  },
+  "13": {
+   "tiles": 17,
+   "tiles_min_cells": 14,
+   "largest_tile_share": 0.2806200797825396,
+   "linear": {
+    "cell": 815.0206350569573,
+    "tile": 1456.3035392394684,
+    "tile_min": 1010.2694397073295
+   },
+   "ridge": {
+    "cell": 365.8854523103062,
+    "tile": 491.7167687445821,
+    "tile_min": 358.78719570901563
+   },
+   "lgbm": {
+    "cell": 579.7029850011385,
+    "tile": 992.205027084931,
+    "tile_min": 561.2535574109078
+   },
+   "pointwise": {
+    "cell": 297.73567730687097,
+    "tile": 440.26470719319286,
+    "tile_min": 309.1911229896527
+   },
+   "unet": {
+    "cell": 341.1265251418522,
+    "tile": 438.51683147930316,
+    "tile_min": 347.0980700976444
+   },
+   "ridge_gravity": {
+    "cell": 1283.8144176435544,
+    "tile": 1769.1198875516136,
+    "tile_min": 1352.1418501274663
+   }
+  },
+  "14": {
+   "tiles": 7,
+   "tiles_min_cells": 7,
+   "largest_tile_share": 0.2752008516586355,
+   "linear": {
+    "cell": 723.2304933130782,
+    "tile": 740.6102075796156,
+    "tile_min": 740.6102075796156
+   },
+   "ridge": {
+    "cell": 373.4955778499465,
+    "tile": 361.7233319422103,
+    "tile_min": 361.7233319422103
+   },
+   "lgbm": {
+    "cell": 478.41969227909124,
+    "tile": 474.03584128049357,
+    "tile_min": 474.03584128049357
+   },
+   "pointwise": {
+    "cell": 419.9440388423919,
+    "tile": 405.494719315446,
+    "tile_min": 405.494719315446
+   },
+   "unet": {
+    "cell": 437.225574259884,
+    "tile": 431.2404611368003,
+    "tile_min": 431.2404611368003
+   },
+   "ridge_gravity": {
+    "cell": 1083.697740729528,
+    "tile": 1182.0831388041972,
+    "tile_min": 1182.0831388041972
+   }
+  }
+ },
+ "development cell linear": {
+  "mean": 674.1616947362992,
+  "sd": 140.25978722691315,
+  "lower than ridge in": 0,
+  "gain over ridge": -346.1257931328811,
+  "sd of gain": 164.44434630523736
+ },
+ "development cell ridge_gravity": {
+  "mean": 1030.467618047096,
+  "sd": 97.38485971447507,
+  "lower than ridge in": 0,
+  "gain over ridge": -702.4317164436778,
+  "sd of gain": 137.83136937203918
+ },
+ "development cell ridge": {
+  "mean": 328.03590160341815,
+  "sd": 63.44113408569396,
+  "lower than ridge in": 0,
+  "gain over ridge": 0.0,
+  "sd of gain": 0.0
+ },
+ "development cell lgbm": {
+  "mean": 369.79220929547245,
+  "sd": 40.465084885393466,
+  "lower than ridge in": 2,
+  "gain over ridge": -41.75630769205428,
+  "sd of gain": 63.43736676558716
+ },
+ "development cell pointwise": {
+  "mean": 286.272765747085,
+  "sd": 50.10868730801649,
+  "lower than ridge in": 7,
+  "gain over ridge": 41.763135856333214,
+  "sd of gain": 47.351388136728
+ },
+ "development cell unet": {
+  "mean": 297.8089044320101,
+  "sd": 30.247749739555978,
+  "lower than ridge in": 6,
+  "gain over ridge": 30.22699717140813,
+  "sd of gain": 52.870196606946244
+ },
+ "development tile linear": {
+  "mean": 886.9310908229265,
+  "sd": 275.6521153519524,
+  "lower than ridge in": 0,
+  "gain over ridge": -494.85124856389814,
+  "sd of gain": 261.6857176365672
+ },
+ "development tile ridge_gravity": {
+  "mean": 1314.4536937208884,
+  "sd": 271.4683757960884,
+  "lower than ridge in": 0,
+  "gain over ridge": -922.3738514618601,
+  "sd of gain": 190.53819893654128
+ },
+ "development tile ridge": {
+  "mean": 392.0798422590285,
+  "sd": 103.86781239424539,
+  "lower than ridge in": 0,
+  "gain over ridge": 0.0,
+  "sd of gain": 0.0
+ },
+ "development tile lgbm": {
+  "mean": 429.9631715934329,
+  "sd": 128.51675041274478,
+  "lower than ridge in": 3,
+  "gain over ridge": -37.88332933440451,
+  "sd of gain": 62.289401428767974
+ },
+ "development tile pointwise": {
+  "mean": 334.9841399974825,
+  "sd": 81.73114017821398,
+  "lower than ridge in": 8,
+  "gain over ridge": 57.09570226154595,
+  "sd of gain": 63.2095360524951
+ },
+ "development tile unet": {
+  "mean": 355.30431155419745,
+  "sd": 85.10144221644688,
+  "lower than ridge in": 6,
+  "gain over ridge": 36.77553070483102,
+  "sd of gain": 58.17817110855574
+ },
+ "development tile_min linear": {
+  "mean": 810.4686949029461,
+  "sd": 232.39938420219076,
+  "lower than ridge in": 0,
+  "gain over ridge": -445.2774944365341,
+  "sd of gain": 248.8432099773567
+ },
+ "development tile_min ridge_gravity": {
+  "mean": 1225.8992901332342,
+  "sd": 163.42689318212402,
+  "lower than ridge in": 0,
+  "gain over ridge": -860.7080896668222,
+  "sd of gain": 112.9287872020247
+ },
+ "development tile_min ridge": {
+  "mean": 365.19120046641206,
+  "sd": 73.18682571635418,
+  "lower than ridge in": 0,
+  "gain over ridge": 0.0,
+  "sd of gain": 0.0
+ },
+ "development tile_min lgbm": {
+  "mean": 373.49303998212815,
+  "sd": 53.424983849982866,
+  "lower than ridge in": 4,
+  "gain over ridge": -8.301839515716093,
+  "sd of gain": 48.19592696239437
+ },
+ "development tile_min pointwise": {
+  "mean": 314.5341417029507,
+  "sd": 59.53344869649515,
+  "lower than ridge in": 8,
+  "gain over ridge": 50.65705876346132,
+  "sd of gain": 49.87901681957591
+ },
+ "development tile_min unet": {
+  "mean": 327.2921391950389,
+  "sd": 55.11662462940236,
+  "lower than ridge in": 7,
+  "gain over ridge": 37.8990612713732,
+  "sd of gain": 47.28394928119278
+ },
+ "holdout cell linear": {
+  "mean": 748.2057397943602,
+  "sd": 45.93330654093419,
+  "lower than ridge in": 0,
+  "gain over ridge": -368.2989812851005,
+  "sd of gain": 63.568193338480675
+ },
+ "holdout cell ridge_gravity": {
+  "mean": 1103.4194975621854,
+  "sd": 119.90653654366552,
+  "lower than ridge in": 0,
+  "gain over ridge": -723.5127390529258,
+  "sd of gain": 126.49488414705193
+ },
+ "holdout cell ridge": {
+  "mean": 379.9067585092596,
+  "sd": 21.13586945932921,
+  "lower than ridge in": 0,
+  "gain over ridge": 0.0,
+  "sd of gain": 0.0
+ },
+ "holdout cell lgbm": {
+  "mean": 390.2735173833389,
+  "sd": 132.98035852043628,
+  "lower than ridge in": 3,
+  "gain over ridge": -10.366758874079357,
+  "sd of gain": 141.58002070922458
+ },
+ "holdout cell pointwise": {
+  "mean": 332.7440036636304,
+  "sd": 52.047033452451934,
+  "lower than ridge in": 4,
+  "gain over ridge": 47.162754845629216,
+  "sd of gain": 57.945483876234306
+ },
+ "holdout cell unet": {
+  "mean": 351.9512592398652,
+  "sd": 48.47636467825233,
+  "lower than ridge in": 4,
+  "gain over ridge": 27.95549926939442,
+  "sd of gain": 57.81962927290037
+ },
+ "holdout tile linear": {
+  "mean": 1131.8780312538534,
+  "sd": 320.679910698753,
+  "lower than ridge in": 0,
+  "gain over ridge": -700.9906409816359,
+  "sd of gain": 251.4432246313889
+ },
+ "holdout tile ridge_gravity": {
+  "mean": 1402.1660303035674,
+  "sd": 237.47213810982294,
+  "lower than ridge in": 0,
+  "gain over ridge": -971.2786400313496,
+  "sd of gain": 184.8052368328414
+ },
+ "holdout tile ridge": {
+  "mean": 430.88739027221754,
+  "sd": 72.15648298952559,
+  "lower than ridge in": 0,
+  "gain over ridge": 0.0,
+  "sd of gain": 0.0
+ },
+ "holdout tile lgbm": {
+  "mean": 501.4329674553493,
+  "sd": 282.10287174902277,
+  "lower than ridge in": 3,
+  "gain over ridge": -70.54557718313168,
+  "sd of gain": 256.70533702379237
+ },
+ "holdout tile pointwise": {
+  "mean": 376.79528857202115,
+  "sd": 45.060323966750865,
+  "lower than ridge in": 4,
+  "gain over ridge": 54.09210170019637,
+  "sd of gain": 86.93161247454238
+ },
+ "holdout tile unet": {
+  "mean": 389.7319443149833,
+  "sd": 41.409749591666646,
+  "lower than ridge in": 4,
+  "gain over ridge": 41.15544595723427,
+  "sd of gain": 83.10564188323032
+ },
+ "holdout tile_min linear": {
+  "mean": 970.7556006592891,
+  "sd": 147.10385459047995,
+  "lower than ridge in": 0,
+  "gain over ridge": -585.7537924109193,
+  "sd of gain": 128.6732401545224
+ },
+ "holdout tile_min ridge_gravity": {
+  "mean": 1290.89157883893,
+  "sd": 79.45252946516146,
+  "lower than ridge in": 0,
+  "gain over ridge": -905.8897705905599,
+  "sd of gain": 77.25049481316834
+ },
+ "holdout tile_min ridge": {
+  "mean": 385.0018082483699,
+  "sd": 28.616665247069953,
+  "lower than ridge in": 0,
+  "gain over ridge": 0.0,
+  "sd of gain": 0.0
+ },
+ "holdout tile_min lgbm": {
+  "mean": 401.4583492647381,
+  "sd": 112.07729588494078,
+  "lower than ridge in": 3,
+  "gain over ridge": -16.456541016368146,
+  "sd of gain": 133.6124604878029
+ },
+ "holdout tile_min pointwise": {
+  "mean": 346.0286797481742,
+  "sd": 40.52469519272913,
+  "lower than ridge in": 4,
+  "gain over ridge": 38.97312850019572,
+  "sd of gain": 59.24417494547282
+ },
+ "holdout tile_min unet": {
+  "mean": 365.44781164151414,
+  "sd": 38.78615088086508,
+  "lower than ridge in": 4,
+  "gain over ridge": 19.553996606855822,
+  "sd of gain": 59.640542109465336
+ }
+}

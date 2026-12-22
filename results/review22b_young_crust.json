@@ -1,0 +1,118 @@
+{
+ "ranges of the labelled cells": {
+  "sed": [
+   71.44353485107422,
+   14330.4033203125
+  ],
+  "age": [
+   90.5031509399414,
+   193.99169921875
+  ],
+  "dist_coast": [
+   0.0,
+   668.88427734375
+  ]
+ },
+ "groups": {
+  "young crust": {
+   "n": 63617,
+   "mean parts (m)": {
+    "gravity and gradient": 338,
+    "sed": -628,
+    "age": -1086,
+    "dist_coast": -513
+   },
+   "sum": -1889,
+   "mean training depth": -3665,
+   "mean GEBCO": -4187,
+   "mean difference": -1367,
+   "share too deep": 1.0,
+   "lon": [
+    -30.0,
+    -29.7,
+    -27.9,
+    -24.6,
+    -23.2
+   ],
+   "lat": [
+    9.0,
+    10.2,
+    32.1,
+    33.8,
+    34.0
+   ],
+   "age": [
+    46.5,
+    53.7,
+    79.2,
+    89.5,
+    90.5
+   ],
+   "sed": [
+    12.5,
+    98.9,
+    148.3,
+    541.1,
+    1013.9
+   ],
+   "dist_coast": [
+    536.2,
+    621.7,
+    958.7,
+    1157.6,
+    1200.7
+   ],
+   "beyond the largest labelled distance": 0.899
+  },
+  "other": {
+   "n": 235669,
+   "mean parts (m)": {
+    "gravity and gradient": 178,
+    "sed": -215,
+    "age": -179,
+    "dist_coast": -64
+   },
+   "sum": -280,
+   "mean training depth": -3665,
+   "mean GEBCO": -3812,
+   "mean difference": -133,
+   "share too deep": 0.511,
+   "lon": [
+    -30.0,
+    -28.6,
+    -21.3,
+    -13.9,
+    -9.0
+   ],
+   "lat": [
+    9.0,
+    10.5,
+    26.7,
+    33.5,
+    34.0
+   ],
+   "age": [
+    NaN,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   "sed": [
+    NaN,
+    NaN,
+    NaN,
+    NaN,
+    NaN
+   ],
+   "dist_coast": [
+    0.2,
+    12.1,
+    274.4,
+    865.6,
+    1117.1
+   ],
+   "beyond the largest labelled distance": 0.116
+  }
+ }
+}

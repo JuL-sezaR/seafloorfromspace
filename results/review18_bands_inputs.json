@@ -1,0 +1,72 @@
+{
+ "folds": [
+  "south 8-16N",
+  "middle 16-24N",
+  "north 24-34N"
+ ],
+ "per_fold": [
+  {
+   "mean training depth": {
+    "rmse": 1440.2066238894913
+   },
+   "all": {
+    "ridge": 419.2265832520699,
+    "lgbm": 500.2011969955032
+   },
+   "without sediment": {
+    "ridge": 650.3710179953877,
+    "lgbm": 557.2257123739681
+   },
+   "without age": {
+    "ridge": 431.78788842416185,
+    "lgbm": 522.9223279237596
+   },
+   "without distance to coast": {
+    "ridge": 414.28719744792465,
+    "lgbm": 511.89210838336345
+   }
+  },
+  {
+   "mean training depth": {
+    "rmse": 1052.6166279456127
+   },
+   "all": {
+    "ridge": 338.4665566913428,
+    "lgbm": 484.86285926785257
+   },
+   "without sediment": {
+    "ridge": 467.3777243357153,
+    "lgbm": 551.3860155258412
+   },
+   "without age": {
+    "ridge": 434.9286121140253,
+    "lgbm": 513.1329386803851
+   },
+   "without distance to coast": {
+    "ridge": 341.5890481823608,
+    "lgbm": 450.39949082104505
+   }
+  },
+  {
+   "mean training depth": {
+    "rmse": 1365.5334554048893
+   },
+   "all": {
+    "ridge": 522.4303289088314,
+    "lgbm": 517.7588778191982
+   },
+   "without sediment": {
+    "ridge": 534.9687469124862,
+    "lgbm": 575.2050036745173
+   },
+   "without age": {
+    "ridge": 589.091913426717,
+    "lgbm": 596.4059613806821
+   },
+   "without distance to coast": {
+    "ridge": 537.7495890431854,
+    "lgbm": 610.1494907473613
+   }
+  }
+ ]
+}
