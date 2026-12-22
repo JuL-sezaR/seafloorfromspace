@@ -1,196 +1,212 @@
-# Seeing the Seafloor from Space
+<h1 align="center">Seeing the Seafloor from Space: Prediction of<br>Bathymetry from Satellite Gravity off Northwest Africa</h1>
 
-AID202 (Fall 2026) course project, Project 09 · Sezer Aptourachman · Yusuf Mert Yıldız
+<p align="center">
+  <a href="https://github.com/ysfmerttyldz">Yusuf Mert Yıldız</a> &nbsp;&nbsp;&nbsp; <a href="https://github.com/JuL-sezaR">Sezer Aptourachman</a><br>
+  AID202, Fall 2026, final report
+</p>
 
-We predict **seafloor depth from satellite gravity** off Northwest Africa (9–34°N, 30–9°W) and evaluate it
-**on regions that no ship has surveyed in the training data**. Labels are ship multibeam depths (480 m
-cells). Inputs are satellite gravity (anomaly + vertical gravity gradient) plus geological covariates.
-Global bathymetry products such as GEBCO probably include our surveys, so GEBCO depths are used as a reference
-only, never as an input (only GEBCO's land mask is used, for distance to coast).
+<p align="center">
+  <a href="report/seafloorfromspace_final.pdf"><b>Report</b></a> &nbsp;|&nbsp;
+  <a href="report/latex"><b>LaTeX source</b></a> &nbsp;|&nbsp;
+  <a href="#interactive-map"><b>Interactive map</b></a> &nbsp;|&nbsp;
+  <a href="docs/experiment_log.md"><b>Experiment log</b></a>
+</p>
 
-- Proposal: [`docs/proposal.md`](docs/proposal.md)
-- Results so far, ordered by report section: [`docs/report_notes.md`](docs/report_notes.md)
-- Task list and decisions: [`TODO.md`](TODO.md)
-- Progress report section drafts (due 8 Dec): [`docs/progress_report/`](docs/progress_report/)
+<p align="center">
+  <img src="figures/slide_margin_3d.png" width="90%" alt="Predicted seafloor off Northwest Africa, seen from the southwest">
+</p>
+<p align="center">
+  <em>The seafloor off Northwest Africa, predicted by ridge regression from satellite gravity and geological maps.<br>
+  Land is from GEBCO_2026. Heights are exaggerated 40 times.</em>
+</p>
 
-## Main results so far
-Test RMSE (m) on held-out 2°×2° tiles, mean ± std over tile assignments (details: `docs/report_notes.md`). Seeds
-10–14 were run once under a frozen protocol (§7.33):
+This is the official repository of our final report for the AID202 course. It contains the code, the data splits and the
+results of all experiments, and it names the script behind every figure and table.
 
-| model | seeds 0–9 | holdout, seeds 10–14 |
-|---|---|---|
-| classical linear method (sounding trend + k · band-pass gravity) | 674 ± 140 | 748 ± 46 |
-| LightGBM, all features | 370 ± 41 | 390 ± 133 |
-| ridge, all features | 328 ± 63 | 380 ± 21 |
-| ridge + residual U-Net with geology channels | 298 ± 30 | 352 ± 49 |
-| ridge + residual 1×1 MLP | 286 | 333 ± 52 |
+## Abstract
 
-On the holdout, ridge beats the classical method in 5/5 assignments; neither network's gain over ridge is confirmed.
+Accurate maps of seafloor depth (bathymetry) are essential for ocean modelling and navigation, but ships have measured
+only a small part of the ocean floor. The rest is predicted from satellite gravity. However, prediction models are
+often tested close to their training data, where they appear more accurate than they are far from ships. To address
+this issue, we evaluate a classical method, ridge regression, LightGBM and two neural networks on large regions held
+out from training off Northwest Africa. Our results show that LightGBM clearly outperforms ridge regression under a
+random split, but not on held-out regions, where the inputs matter more than the model. Adding sediment thickness,
+seafloor age and distance to the coast to gravity reduces the error of ridge regression from 1,030 to 328 m, and by
+about as much on splits kept for the end. Neither gravity nor geology is sufficient alone. A small neural network that
+corrects ridge regression reduces the mean error further, but not consistently. The models have large errors in
+shallow water, on crust younger than the training data and in another sea. These results show that depth maps should
+be evaluated at the distances where they will be used, and that far from ships, better inputs improve the predictions
+more than a more complex model.
 
-With a random cell split, LightGBM scores 56 m; with the geographic split, 363 m (6.5×). The model ranking
-flips.
+## Approach
 
-## Setup
-Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.14 (uv can install it).
+We treat depth prediction as a regression problem. For each cell of a grid of about 480 m, a model takes nine maps of
+satellite gravity and three geological maps (sediment thickness, seafloor age and distance to the coast) and predicts
+the depth. The depth labels are from multibeam surveys of 99 cruises and cover 2.98 million cells. GEBCO depths are
+never an input, since they may include our ship surveys.
 
+<p align="center">
+  <img src="report/latex/fig1_v17.png" width="100%" alt="Measured depth, satellite gravity, sediment thickness and the tile split of seed 0">
+</p>
+<p align="center">
+  <em>Study area and evaluation setup. (a) Measured depth, available only along ship tracks. (b) Gravity from satellites,
+  available in every cell. (c) Sediment thickness. (d) Tile split of seed 0.</em>
+</p>
+
+We compare five models: a simplified version of the classical method of Smith and Sandwell (S&S\*), ridge regression,
+LightGBM, and two networks, an MLP and a U-Net, that learn the error of ridge regression. We test them on tiles of
+2°×2° that are held out with a buffer of 16 km, on whole latitude bands and in the Aegean Sea. Seeds 0–9 were used
+during development. The main models were evaluated on seeds 10–14 once at the end, with the models and the decision rule
+fixed beforehand. These holdout seeds are not fully independent, since their test tiles partly overlap with those of the
+development seeds. We call an improvement consistent if it appears in at least eight of ten seeds, or four of five, and
+if its mean is larger than its standard deviation over the seeds.
+
+## Results
+
+### Random versus spatial evaluation
+
+<p align="center">
+  <img src="report/latex/fig2_v17.png" width="100%" alt="Test RMSE under a random split and on held-out tiles, and test RMSE against the distance to the training data">
+</p>
+<p align="center">
+  <em>(a) Test RMSE on held-out tiles and under a random split, seeds 0–4. (b) Test RMSE when all training cells within a
+  given distance of each test cell are removed.</em>
+</p>
+
+Under a random split, LightGBM clearly outperforms ridge regression, with an error of 56 m compared to 340 m. On
+held-out tiles, the error of LightGBM is 6.5 times higher, while that of ridge regression is almost the same. This is
+because a random split leaves training cells right next to the test cells, so it is almost sufficient to know where a
+cell is. A low error under a random split thus does not mean that a model can predict depth far from ships.
+
+### Role of the inputs
+
+Far from ships, most of the improvement is due to geological inputs and not to more complex models. With gravity alone,
+ridge regression is only slightly better than predicting the mean training depth (1,097 m). Geology alone is not
+sufficient either, while both together reduce the error to about a third of that with gravity alone.
+
+| Inputs | Ridge ↓ | LightGBM ↓ |
+|:--|:-:|:-:|
+| Gravity | 1,030 ± 97.4 | 912 ± 89.9 |
+| Geology | 635 ± 115.6 | 613 ± 66.4 |
+| All inputs | 328 ± 63.4 | 370 ± 40.5 |
+
+*Test RMSE (m) of ridge regression and LightGBM on held-out tiles, mean ± standard deviation over seeds 0–9.*
+
+### Model comparison
+
+The model matters much less than the inputs. LightGBM does not consistently outperform ridge regression. The two
+correction networks achieve a lower mean error on the tiles, but this improvement is not consistent.
+
+| Model | Development (seeds 0–9) ↓ | Holdout (seeds 10–14) ↓ | Latitude bands ↓ |
+|:--|:-:|:-:|:-:|
+| S&S\* | 674 ± 140.3 | 748 ± 45.9 | 1,278 |
+| Ridge | 328 ± 63.4 | 380 ± 21.1 | **427** |
+| LightGBM | 370 ± 40.5 | 390 ± 133.0 | 501 |
+| Ridge + MLP | **286 ± 50.1** | **333 ± 52.0** | 438 |
+| Ridge + U-Net | 298 ± 30.2 | 352 ± 48.5 | 428 |
+
+*Test RMSE (m) on held-out tiles (mean ± standard deviation over the seeds) and on latitude bands (mean of three). Bold:
+best of these five models. Table 2 of the report also contains kriging and further variants, which were added after the holdout run.*
+
+### Example predictions and full map
+
+<p align="center">
+  <img src="report/latex/fig4_v17.png" width="100%" alt="Measured and predicted depth on a test tile, the predicted map of the whole area, its difference to GEBCO and a depth profile">
+</p>
+<p align="center">
+  <em>(a) Measured depth, (b) prediction of ridge regression with the MLP and (c) its error on a typical test tile.
+  (d) Ridge regression over the whole area and (e) its difference to GEBCO_2026. (f) Depth along a ship track in another
+  test tile.</em>
+</p>
+
+The remaining error is mostly a wrong depth over wide areas and not missing detail. All models have large errors in
+shallow water, and they fail where the inputs are outside the range of the training data, as on crust younger than the
+training data and in the Aegean Sea. With errors of several hundred metres, such maps can help to plan surveys but
+cannot replace them.
+
+## Installation
+
+The code requires [uv](https://docs.astral.sh/uv/) and Python 3.14 or later, which uv can install.
+
+```bash
+git clone https://github.com/JuL-sezaR/seafloorfromspace.git
+cd seafloorfromspace
+uv sync          # creates .venv with the package versions of uv.lock
+uv run pytest    # 116 tests; those that need the data are skipped until it is built
 ```
-uv sync            # creates .venv from uv.lock (PyTorch with CUDA 12.8 on Windows/Linux)
-uv run pytest      # 116 tests; data-dependent tests are skipped until the data below exist
-```
+
+On Windows and Linux, PyTorch is installed with CUDA 12.8. Only the networks benefit from a GPU. On one RTX 3060, a
+network trains in a few minutes.
 
 ## Data
-Only four grids are in git (`data/depth_480m.tif`, `data/validfrac_480m.tif`, `data/grav_480m.tif`,
-`data/vgg_480m.tif`). They come with `git clone`; a zip of the working folder may not contain them. Everything
-else is built once:
 
-1. **Labels and gravity/VGG grids** (`data/depth_480m.tif`, `data/validfrac_480m.tif`, `data/grav_480m.tif`,
-   `data/vgg_480m.tif`): **already in git**. They were made by `prepare_grids.py` from the PANGAEA
-   multibeam compilation (doi:10.1594/PANGAEA.994084) and Sandwell & Smith V34. To rebuild them:
-   ```
-   uv run python prepare_grids.py --multibeam <multibeam .tif> --grav <grav_*.nc> --vgg <curv_*.nc>
-   ```
-   It writes the four files into `data/`, where every other script reads them.
-2. **GEBCO_2026 + TID subset** (manual, the GEBCO bulk server may be unreachable):
-   - go to <https://download.gebco.net>;
-   - enter North 36, South 7, West −32, East −7;
-   - choose the layers *Bathymetry* + *Type identifier grid (TID)*, format *GeoTIFF*;
-   - submit the basket and unzip the two `.tif` files into `data/raw/gebco/`.
-3. **Everything else**, downloaded into `data/raw/`, cropped and put on the 480 m grid of `data/depth_480m.tif`
-   (~1.7 GB download, about 30 min; `--regrid` skips the download if `data/raw/` is already filled):
-   ```
-   uv run python download_external.py   # gravity error, crustal age, GlobSed, GEBCO, land mask,
-                                        # TID share, distance to coast -> data/*_480m.tif
-   uv run python -m src.features        # band-pass gravity  -> data/grav_bp_480m.tif
-   uv run python -m src.dataset         # per-cell feature table -> data/cells_480m.npz
-   uv run python -m src.terrain         # terrain classes (H3 analyses only) -> data/terrain_480m.npz
+All data are from public sources. Please cite the original sources when you use them.
+
+| Data | Used for | Source |
+|:--|:--|:--|
+| Multibeam surveys of 99 cruises | depth labels off Northwest Africa | [Tang and Krastel, 2026](https://doi.org/10.1594/PANGAEA.994084) |
+| Marine gravity grids, version 34 | gravity inputs | [Sandwell et al., 2021](https://topex.ucsd.edu/pub/global_grav_1min/) |
+| GlobSed | sediment thickness | [Straume et al., 2019](https://doi.org/10.1029/2018GC008115) |
+| Age of the oceanic crust | seafloor age | [Seton et al., 2020](https://doi.org/10.1029/2020GC009214) |
+| GEBCO_2026 | land mask and external comparison | [GEBCO](https://www.gebco.net) |
+| EMODnet bathymetry, 2024 | depth labels in the Aegean Sea | [EMODnet](https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1) |
+
+The labels and the gravity grids are already in this repository, in `data/`. The other grids are built once, in two
+steps:
+
+1. Download a subset of GEBCO_2026 from <https://download.gebco.net> with north 36, south 7, west −32 and east −7.
+   Choose the layers *Bathymetry* and *Type identifier grid (TID)* and the format *GeoTIFF*, and unzip the two `.tif`
+   files into `data/raw/gebco/`.
+2. Download the other sources and build the input maps (about 1.7 GB, about 30 minutes):
+
+   ```bash
+   uv run python download_external.py   # downloads the sources and puts them on our grid
+   uv run python -m src.features        # gravity at wavelengths of 15 to 160 km
+   uv run python -m src.dataset         # table with one row per labelled cell
+   uv run python -m src.terrain         # terrain classes, only for the error analysis
    ```
 
-**Quick check after the data steps** (seed 0 only, a few minutes, writes nothing):
-```
+The data of the Aegean Sea are prepared by `experiments.aegean_prepare`, which describes the files that it needs. The
+format of all files is explained in [docs/reproduce.md](docs/reproduce.md).
+
+## Reproducing the results
+
+To check the installation and the data, train the classical method, ridge regression and LightGBM on the first split:
+
+```bash
 uv run python -m src.tabular_models --seed0
 ```
-It prints the seed-0 test RMSE of the classical method, ridge and LightGBM and compares each with
-`results/tabular_models.json` (expected: 913, 342 and 365 m, all "MATCH").
 
-## Data contract
-`uv run python -m src.dataset` writes `data/cells_480m.npz` (about 0.3 GB, not committed): one row per
-labelled cell, about 2.98 million cells. Every array has the same length. Read it with
-`src.dataset.load_cells()`.
+This takes about a minute, compares the errors with the stored results (913, 342 and 365 m) and changes no file. The
+following commands produce the main results. Every script prints its tables and writes them to `results/<name>.json`, where the results of
+all our runs are already stored. `git restore results` brings back the stored files.
 
-| array | meaning | model input? |
-|---|---|---|
-| `depth` | target, mean multibeam depth (m, negative) | no, the target |
-| `validfrac` | share of the cell covered by multibeam pixels (≥ 0.5 by construction) | no |
-| `row`, `col` | position on the 4851 × 5775 grid of 480 m cells | no |
-| `lon`, `lat` | cell centre, for maps and the split only | **never** |
-| `tid_measured` | share of the cell GEBCO marks as directly measured | **never** (analysis only) |
-| `grav`, `grav_bp`, `grav_s5`, `grav_s20`, `grav_s50` | gravity anomaly: raw, band-passed 15–160 km, smoothed σ 5/20/50 km | yes |
-| `grav_dx`, `grav_dy` | east-west and north-south gravity gradient (mGal/km) | yes |
-| `vgg`, `vgg_s20` | vertical gravity gradient (Eötvös), raw and smoothed σ 20 km | yes |
-| `sed` | sediment thickness, GlobSed (m) | yes (see the GlobSed caveat in `docs/report_notes.md`) |
-| `age` | crustal age (Ma); NaN on the continental margin (5.4% of cells) | yes |
-| `dist_coast` | distance to coast (km) | yes |
+```bash
+uv run python -m src.tabular_models                 # S&S*, ridge regression and LightGBM, seeds 0-4
+uv run python -m src.confirm                        # the same models and ridge + U-Net, seeds 5-9
+uv run python -m src.split_comparison               # random split compared to held-out tiles
+uv run python -m experiments.coords_baseline        # gravity, geology or both as inputs
+uv run python -m experiments.context_vs_pointwise   # ridge + MLP and ridge + U-Net, seeds 0-9 (GPU)
+uv run python -m experiments.leave_region_out       # latitude bands
+uv run python -m experiments.aegean_fewshot         # the Aegean Sea (after experiments.aegean_prepare)
+```
 
-- Missing values: `age` is NaN on 5.4% of cells and `sed` on 0.2%. The ridge model imputes the median and
-  adds a missing flag; LightGBM handles NaN natively.
-- Train, validation and test roles are not stored in this file. Use `src.split.load_roles(seed)`, an `int8`
-  grid on the same 4851 × 5775 layout (`-1` unlabelled, `0` train, `1` validation, `2` test, `3` train cell
-  dropped by the buffer), and index it with `row`, `col`.
-- The feature list with units is `FEATURES` / `FEATURE_INFO` in `src/dataset.py`. The label grids
-  (`data/depth_480m.tif`, `data/validfrac_480m.tif`) are made by `prepare_grids.py`.
+Seeds 10–14 were evaluated by `experiments.holdout`, which refuses to run a second time. All seeds are fixed. On our
+machine (16 threads, RTX 3060), repeated runs give exactly the stored numbers, while the results of the networks may
+differ slightly on other hardware. The commands of all other experiments are in
+[docs/reproduce.md](docs/reproduce.md), and the [experiment log](docs/experiment_log.md) describes what we expected from
+each experiment and what we found.
 
-## The split (frozen)
-- `splits/tiles.csv` holds the train/validation/test assignment of the 70 labelled 2° tiles for seeds 0–4.
-  It was frozen at commit `2617c05`. `splits/tiles_confirm.csv` holds the confirmation seeds 5–9.
-- `src/split.py` turns the tables into per-cell roles, including a 16 km buffer around validation and test
-  tiles.
-- **Never rewrite these files after seeing results** (`build_tiles` refuses to overwrite them).
+### Tables and figures of the final report
 
-## Reproduce the results
-Every script prints its tables and writes `results/<name>.json`. `docs/experiment_log.md` (E1–E42, the holdout,
-S1–S7) says which experiment each one is; `docs/report_notes.md` has the full tables.
-
-**Main results** (run in this order):
-
-| command | produces | log |
-|---|---|---|
-| `uv run python -m src.evaluate` | GEBCO vs our labels, by TID (`gebco_reference.json`) | E1 |
-| `uv run python -m src.linear_baseline` | classical method, sounding vs physical trend (`linear_baseline.json`) | E2–E3 |
-| `uv run python -m src.tabular_models` | classical vs ridge vs LightGBM, seeds 0–4 (`tabular_models.json`) | E5 |
-| `uv run python -m src.ablation` | input ablation (`ablation.json`) | E6 |
-| `uv run python -m src.split_comparison` | random vs block split (`split_comparison.json`) | E7 |
-| `uv run python -m src.cnn` | U-Net direct + residual (`cnn.json`; GPU) | E9 |
-| `uv run python -m src.cnn --geology` | residual U-Net + geology channels (`cnn_geology.json`) | E10 |
-| `uv run python -m src.cnn --geology --no-sediment` | same without sediment (`cnn_geology_nosed.json`) | E12 |
-| `uv run python -m src.confirm` | all main models on seeds 5–9 (`confirm.json`) | E13 |
-| `uv run python -m src.h3` | VGG gain by terrain class (`h3.json`; needs `src.terrain`) | E14 |
-| `uv run python -m src.cnn --geology --patch 128` | patch 128 vs 64 (`cnn_geology_patch128.json`) | E15 |
-| `uv run python -m src.error_analysis` | error by depth, sediment, gravity error (`error_analysis.json`) | E16 |
-| `uv run python -m src.resolution` | resolution floor (`resolution.json`) | E17 |
-
-**Follow-up experiments** (`experiments/`):
-
-| command | produces | log |
-|---|---|---|
-| `uv run python -m experiments.baseline_diagnostics` | classical method: error vs distance, oracle trend (`baseline_diagnostics.json`) | E2 |
-| `uv run python -m experiments.tile_size` | tile-size sensitivity (`tile_size.json`) | E4 |
-| `uv run python -m experiments.leave_region_out` | leave a latitude band out (`leave_region_out.json`) | E18 |
-| `uv run python -m experiments.location_features` | location features (`location_features.json`) | E19 |
-| `uv run python -m experiments.aegean_prepare` then `experiments.aegean_transfer` | Aegean transfer (`aegean_transfer.json`; needs EMODnet + GEBCO subsets, see the script) | E20 |
-| `uv run python -m experiments.geology_only` | geology only vs all inputs (`geology_only.json`) | E21 |
-| `uv run python -m experiments.buffer_sensitivity` | 16 vs 32 km buffer (`buffer_sensitivity.json`) | E22 |
-| `uv run python -m experiments.vgg_relief` | VGG and seamount relief (`vgg_relief.json`) | E23 |
-| `uv run python -m experiments.spline_baseline` | spline vs linear classical method (`spline_baseline.json`) | E24 |
-| `uv run python -m experiments.context_vs_pointwise` | ridge + 1×1 MLP vs ridge + U-Net (`context_vs_pointwise.json`; GPU) | E25 |
-| `uv run python -m experiments.aegean_age` | Aegean: age information (`aegean_age.json`) | E26 |
-| `uv run python -m experiments.feature_census` | seamount shape census (`feature_census.json`) | E27 |
-| `uv run python -m experiments.seed8_vgg` | seed-8 VGG inspection (`seed8_vgg.json`) | E28 |
-| `uv run python -m experiments.tile_level` | tile-level comparison (`tile_level.json`; after E25) | E29 |
-| `uv run python -m experiments.init_seeds` | training-seed noise (`init_seeds.json`; GPU) | E30 |
-| `uv run python -m experiments.main_preds` | saves test predictions (`main_preds.npz`, not committed) | E31 |
-| `uv run python -m experiments.bootstrap_tiles` | tile bootstrap (`bootstrap_tiles.json`; needs both prediction files) | E31 |
-| `uv run python -m experiments.label_noise` | label coverage and weighting (`label_noise.json`; needs both) | E32 |
-| `uv run python -m experiments.tuning` | network settings, validation only (`tuning.json`; GPU) | E33 |
-| `uv run python -m experiments.distance_error` | error vs distance (`distance_error.json`; needs both) | E34 |
-| `uv run python -m experiments.importance` | input importance (`importance.json`) | E35 |
-| `uv run python -m experiments.prediction_map` | predicted map (`prediction_map.json`) | E36 |
-| `uv run python -m experiments.test_error_map` | seed-0 test-error map (`test_error_map_seed0.json`; needs both) | E36b |
-| `uv run python -m experiments.receptive_field` | window-size sweep (`receptive_field.json`; GPU) | E37 |
-| `uv run python -m experiments.local_base` | per-cell ridge base (`local_base.json`; GPU) | E38 |
-| `uv run python -m experiments.bayes_rope` | Bayesian comparison (`bayes_rope.json`; needs both) | E39 |
-| `uv run python -m experiments.aoa` | area of applicability (`aoa.json`; needs both) | E40 |
-| `uv run python -m experiments.conformal` | conformal intervals (`conformal.json`) | E41 |
-| `uv run python -m experiments.independent_soundings` | external reference (`independent_soundings.json`; GPU) | E42 |
-| `uv run python -m experiments.holdout --dev` | checks the holdout code on seeds 0–4, writes nothing (GPU) | holdout |
-| `uv run python -m experiments.s1_gravity_error` | gravity error as input or weight (`s1_gravity_error.json`) | S1 |
-| `uv run python -m experiments.s1_gravity_error --control` | shuffled-column control (`s1_control.json`) | S1 |
-| `uv run python -m experiments.s2_label_efficiency --unet` | label efficiency (`s2_label_efficiency.json`; GPU) | S2 |
-| `uv run python -m experiments.s3_coherence` | coherence by wavelength (`s3_coherence.json`) | S3 |
-| `uv run python -m experiments.s4_sparse_soundings` | soundings inside a test tile (`s4_sparse_soundings.json`) | S4 |
-| `uv run python -m experiments.s7_ensemble` | ensemble (`s7_ensemble.json`, `s7_preds.npz`; GPU) | S7 |
-| `uv run python -m experiments.s6_sandwell` | closer Smith & Sandwell baseline (`s6_sandwell.json`) | S6 |
-| `uv run python -m experiments.s5_survey` | survey planning (`s5_survey.json`; after S7) | S5 |
-
-"Both prediction files" are `results/main_preds.npz` and `results/context_vs_pointwise_preds.npz`. They are not
-committed: run `experiments.main_preds` and `experiments.context_vs_pointwise` first. The second retrains networks on
-the GPU and overwrites `results/context_vs_pointwise.json`, which later scripts read as their reference (E33, E37,
-E38, the holdout check, S6, S7), so keep the committed copy (`git restore results/context_vs_pointwise.json`)
-unless you mean to replace it.
-
-Figures: `uv run python plot_explainers.py` (split figures) and `uv run python plot_results.py`
-(`figures/results_*.png`); the follow-up scripts draw their own figures.
-
-Split tables: `splits/tiles.csv` (seeds 0–4), `splits/tiles_confirm.csv` (5–9) and `splits/tiles_holdout.csv`
-(10–14, used once by `experiments.holdout`, which now refuses to run again; see `docs/holdout_protocol.md`) are in git. `uv run python -m src.split --confirm` /
-`--holdout` rebuild them only if missing.
-
-All seeds are fixed. Re-runs on our machine (16-thread CPU + RTX 3060) reproduce the saved numbers exactly;
-on other hardware, GPU results may differ slightly.
-
-## Tables and figures of the final report
-This list shows which script makes each figure and table, in the order of the report. Run a script with
+The lists below name the script behind every figure and table row, in the order of the report. Run a script with
 `uv run python -m experiments.<name>`; names with `src.` are written in full. Names that start with `review` are
-analyses that we added in December, after the holdout run.
+analyses that we added in December, after the holdout run. Figures 2, 3 and 6 need only the stored results, so they can
+be redrawn right after the installation.
+
+<details>
+<summary><b>Figures 1–7</b></summary>
+<br>
 
 | figure | command | uses the results of |
 |---|---|---|
@@ -201,6 +217,12 @@ analyses that we added in December, after the holdout run.
 | **Figure 5**, the Aegean Sea | `uv run python -m experiments.aegean_figure_v17 fig5.png` | `aegean_prepare`, `aegean_fewshot`, `aegean_fewshot_tracks` |
 | **Figure 6**, larger distances to the training data | `uv run python -m experiments.report_figures_v17 6 fig6.png` | `review9_gap_size` |
 | **Figure 7**, two layouts of 1,000 local cells | `uv run python -m experiments.report_figures_v17 7 fig7.png` | `aegean_prepare` |
+
+</details>
+
+<details>
+<summary><b>Tables 1–6</b></summary>
+<br>
 
 The notes in brackets say which columns of the table a script makes. A script without a note makes all of them.
 
@@ -237,7 +259,13 @@ The notes in brackets say which columns of the table a script makes. A script wi
 
 The second model in each row of Table 4 is from Table 1 or 2, or from the same script where the table says *same*.
 
-**Scripts with several steps.** Two environment variables name existing folders for large temporary files: `GRIDS` for
+</details>
+
+<details>
+<summary><b>Scripts with several steps and saved predictions</b></summary>
+<br>
+
+Two environment variables name existing folders for large temporary files: `GRIDS` for
 the input grids (about 2.5 GB) and `TMP26` for cell values and partial results. Set them first, for example with
 `$env:GRIDS = "D:/grids"` in PowerShell or `export GRIDS=/data/grids` in bash.
 
@@ -250,30 +278,49 @@ the input grids (about 2.5 GB) and `TMP26` for cell values and partial results. 
 
 **Saved predictions.** Some scripts read saved test predictions, which are not in git. Figure 4, the three scripts of
 Figure 3, `review11_block_bootstrap` and `review21_tile_weighted` need `results/main_preds.npz` and
-`results/context_vs_pointwise_preds.npz` (see above), and `review30_geology_intervals` needs the first of them. These three
+`results/context_vs_pointwise_preds.npz` (see
+[docs/reproduce.md](docs/reproduce.md#saved-predictions)), and `review30_geology_intervals` needs the first of them. These three
 `review` scripts also need `results/holdout_preds.npz`, which was written by the single holdout run.
 
-## Repository layout
-| path | content |
-|---|---|
-| `src/split.py` | frozen geographic split, buffer, random split |
-| `src/evaluate.py` | shared metrics (RMSE, MAE, bias, % within ±100 m), used by every model |
-| `src/features.py`, `src/dataset.py` | band-pass/smoothed gravity, gradients, per-cell table |
-| `src/linear_baseline.py` | Baseline 1 (Smith & Sandwell style) |
-| `src/tabular_models.py`, `src/ablation.py` | ridge, LightGBM, input ablation |
-| `src/cnn.py` | U-Net (direct / residual / geology channels) |
-| `src/split_comparison.py`, `src/confirm.py` | random vs block split, confirmation on seeds 5–9 |
-| `download_external.py`, `prepare_grids.py` | data download / label gridding (both write to `data/`) |
-| `experiments/` | follow-up experiments E2, E4, E18–E42, the holdout run, S1–S7 |
-| `docs/experiment_log.md`, `docs/experiments_s.md`, `docs/holdout_protocol.md` | expectation vs result per experiment; holdout plan |
-| `results/` | per-seed metrics (`*.json`), seed-0 test predictions, checkpoint notes |
-| `figures/` | report figures |
-| `tests/` | split rules, leakage tests, U-Net plumbing |
+</details>
 
-## Rules we follow
-- Model choices use **validation** tiles only. Test tiles are for final numbers.
-- Never used as inputs: latitude/longitude, GEBCO, or any surface derived from labels.
-- Models are compared per seed (paired). Verdicts are the project's own rules, fixed before each test:
-  **confirmed** = better in every seed; **supported** = better in all but one of 5 seeds (≥ 8 of 10) and the
-  mean paired gain larger than the standard deviation of the paired differences; otherwise **not
-  confirmed**.
+## Interactive map
+
+The file [demo/index.html](demo/index.html) is an interactive map of the study area. It shows the predicted depth, its
+uncertainty and its difference to GEBCO, and it compares the predictions with the ship measurements on held-out tiles.
+Download the file and open it in a browser; nothing has to be installed.
+
+## Repository layout
+
+```
+├── report/                final report (PDF); report/latex can be uploaded to Overleaf as it is
+├── src/                   data pipeline, splits, models and metrics
+├── experiments/           scripts of the single experiments and of the figures
+├── splits/                training, validation and test tiles of every seed
+├── results/               results of every experiment (JSON)
+├── figures/               figures of the experiments and slides
+├── docs/                  all commands, experiment log, holdout protocol, proposal and progress report
+├── demo/                  interactive map
+├── tests/                 tests of the splits, the leakage rules and the models
+├── data/                  labels and gravity grids; the scripts build the other grids here
+├── download_external.py   downloads the other data sources
+└── prepare_grids.py       makes the label and gravity grids from the original files
+```
+
+## Citation
+
+```bibtex
+@misc{yildiz2026seafloor,
+  title  = {Seeing the Seafloor from Space: Prediction of Bathymetry
+            from Satellite Gravity off Northwest Africa},
+  author = {Y{\i}ld{\i}z, Yusuf Mert and Aptourachman, Sezer},
+  year   = {2026},
+  note   = {AID202 Fall 2026, final report}
+}
+```
+
+## Acknowledgements
+
+This work was carried out as a project of the AID202 course in Fall 2026. It builds on open data from PANGAEA, the
+satellite gravity grids of Sandwell and colleagues, GlobSed, the seafloor age grid of Seton and colleagues, GEBCO and
+EMODnet. We thank the teams behind them.

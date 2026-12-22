@@ -21,7 +21,7 @@ To claim a task, put the letter in front of it: `- [ ] S: build tile split`. Tic
 ---
 
 ## Week 1 (9–15 Nov): data foundation
-- [x] S: Agree the data contract: one file (`.npz` / `.parquet`) with feature columns, `depth`, `validfrac`, `land_mask`, `tile_id`, `lat`, `lon`. Write it in the README (README section "Data contract").
+- [x] S: Agree the data contract: one file (`.npz` / `.parquet`) with feature columns, `depth`, `validfrac`, `land_mask`, `tile_id`, `lat`, `lon`. Write it in the README (now `docs/reproduce.md`, section "Data contract").
   - M: draft = `src/dataset.py` → `data/cells_480m.npz` (12 features, depth, validfrac, tid_measured, row/col, lat/lon; split roles via `src/split.load_roles`). S: reviewed and written up in the README.
 - [x] M: Land mask: GEBCO elevation > 0 on the 480 m grid (`download_external.py` → `data/land_mask_480m.tif`)
 - [x] M: Download GEBCO_2026 + TID grid (subset W −32, E −7, S 7, N 36), resample to the 480 m grid
@@ -137,7 +137,7 @@ Section drafts (Markdown, to paste into the LaTeX template) are in `docs/progres
 - Gravity is extracted with a 2° margin so the 15–160 km band-pass has no edge effects inside the area
 - Baseline 1 = Smith & Sandwell style: long-wavelength "sounding trend" from **train** labels only + k · band-pass gravity. A physical age–depth trend (GDH1) was tried and rejected on validation: labelled cells lie on 90–194 Ma crust, where GDH1 varies by only ~190 m
 - All model choices on validation only (ridge alpha, LightGBM early stopping, U-Net early stopping). Test results of Baseline 1 were looked at for diagnosis (disclosed in the notes)
-- Models are compared with **paired per-seed differences**; "better" = better in every seed and by more than the std. (Later refined into confirmed / supported / not confirmed: see README, "Rules we follow".)
+- Models are compared with **paired per-seed differences**; "better" = better in every seed and by more than the std. (Later refined into confirmed / supported / not confirmed: see `docs/reproduce.md`, "Rules we follow".)
 - Confirmation seeds 5–9 live in `splits/tiles_confirm.csv`; `splits/tiles.csv` (seeds 0–4) is never rewritten (`build_tiles` refuses)
 - GlobSed sediment is kept as an input: in our region it is the Divins (2003) seismic/drilling compilation (no bathymetry step). The sediment-free pipeline is reported as a robustness check
 - Residual U-Net (predicts ridge's error) was added after the tabular results (disclosed). Its gain over ridge was not confirmed on seeds 5–9 (3/5, also 3/5 on seeds 0–4): report it as not confirmed, not as equivalence

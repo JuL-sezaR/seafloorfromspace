@@ -92,7 +92,7 @@ Conventions used below:
 - **Seeds 0–4:** seed 0 is the main split. Frozen in `splits/tiles.csv` before any model was trained
   (commit `2617c05`).
 - **Seed spread is large** (Baseline 1: ±172 m), so every comparison is reported as **paired per-seed
-  differences**. "Better" = better in every seed and by more than the std. (Later refined into confirmed / supported / not confirmed: see README, "Rules we follow".)
+  differences**. "Better" = better in every seed and by more than the std. (Later refined into confirmed / supported / not confirmed: see `docs/reproduce.md`, "Rules we follow".)
 - **Metrics:** RMSE, MAE, bias (prediction − truth; positive = too shallow), share within ±100 m. One
   shared function (`src/evaluate.py`) refuses NaN predictions instead of skipping them.
 - **[DISCLOSE]** During development, **test results of Baseline 1 were looked at for diagnosis**
