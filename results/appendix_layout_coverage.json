@@ -1,0 +1,18 @@
+{
+ "random 100": {
+  "mean_share_of_5_95_depth_range": 0.9610946051099486,
+  "draws": 15
+ },
+ "clustered 100": {
+  "mean_share_of_5_95_depth_range": 0.43936747307615515,
+  "draws": 15
+ },
+ "random 1000": {
+  "mean_share_of_5_95_depth_range": 0.9921437143505722,
+  "draws": 15
+ },
+ "clustered 1000": {
+  "mean_share_of_5_95_depth_range": 0.9208713516348045,
+  "draws": 15
+ }
+}
