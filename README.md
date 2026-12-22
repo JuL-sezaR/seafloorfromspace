@@ -187,6 +187,72 @@ Split tables: `splits/tiles.csv` (seeds 0–4), `splits/tiles_confirm.csv` (5–
 All seeds are fixed. Re-runs on our machine (16-thread CPU + RTX 3060) reproduce the saved numbers exactly;
 on other hardware, GPU results may differ slightly.
 
+## Tables and figures of the final report
+This list shows which script makes each figure and table, in the order of the report. Run a script with
+`uv run python -m experiments.<name>`; names with `src.` are written in full. Names that start with `review` are
+analyses that we added in December, after the holdout run.
+
+| figure | command | uses the results of |
+|---|---|---|
+| **Figure 1**, study area and evaluation setup | `uv run python -m experiments.report_figures_v17 1 fig1.png` | no other script, only the grids in `data/` and the tile split of seed 0 |
+| **Figure 2**, random versus spatial evaluation | `uv run python -m experiments.report_figures_v17 2 fig2.png` | `src.split_comparison`, `controlled_leakage`, `controlled_leakage_classical`, `review27_kriging_near` |
+| **Figure 3**, error breakdown | `uv run python -m experiments.report_figures_v17 3 fig3.png` | `error_breakdown_extended`, `depth_terrain_breakdown`, `distance_error` |
+| **Figure 4**, example predictions and full map | `uv run python -m experiments.report_figures_v17 4 fig4.png` | `main_preds`, `context_vs_pointwise`, `review19_direct_networks grids` |
+| **Figure 5**, the Aegean Sea | `uv run python -m experiments.aegean_figure_v17 fig5.png` | `aegean_prepare`, `aegean_fewshot`, `aegean_fewshot_tracks` |
+| **Figure 6**, larger distances to the training data | `uv run python -m experiments.report_figures_v17 6 fig6.png` | `review9_gap_size` |
+| **Figure 7**, two layouts of 1,000 local cells | `uv run python -m experiments.report_figures_v17 7 fig7.png` | `aegean_prepare` |
+
+The notes in brackets say which columns of the table a script makes. A script without a note makes all of them.
+
+| table | rows | script |
+|---|---|---|
+| **Table 1**, role of the inputs | Mean training depth | `review17_mean_depth` (tiles), `review18_bands_inputs` (bands) |
+| | Gravity; Gravity and location; Geology; All inputs | `coords_baseline` |
+| | Gravity and regional map; All inputs and regional map | `regional_trend_input` (tiles), `review20_bands_regional_map` (bands) |
+| | Geology and long or short wavelengths of gravity | `review26b_why_together` |
+| | All without distance to coast, sediment or age | `geology_loo` (tiles), `review18_bands_inputs` (bands) |
+| **Table 2**, model comparison | S&S\*, Ridge, LightGBM | `src.tabular_models` (seeds 0–4), `src.confirm` (seeds 5–9), `holdout` (seeds 10–14), `leave_region_out` (bands) |
+| | Kriging, Ridge + kriging | `review27_kriging_near` |
+| | LightGBM (tuned) | `lgbm_tuning` (seeds 0–9), `review3_two_stage_posthoc` (seeds 10–14, bands) |
+| | MLP (direct), U-Net (direct) | `review19_direct_networks` |
+| | Ridge + MLP | `context_vs_pointwise` (seeds 0–9), `holdout` (seeds 10–14), `far_region_mlp` (bands) |
+| | Ridge + U-Net | `context_vs_pointwise` (seeds 0–9), `holdout` (seeds 10–14), `leave_region_out` (bands) |
+| | Ridge + LightGBM | `ridge_lgbm_residual` (seeds 0–9), `review3_two_stage_posthoc` (seeds 10–14, bands) |
+| **Table 3**, difference to GEBCO | Ridge, gravity; Ridge, all inputs | `review22_map_vs_gebco` |
+| | Ridge + MLP, Ridge + U-Net | `review23_networks_outside_labels` |
+| **Table 4**, additional checks | S&S\*, spline of *g* | `spline_baseline` |
+| | S&S\*, varying *k* | `s6_sandwell` |
+| | S&S\*, *T* without each cell's own tile | `review3_classical_cv` |
+| | S&S\*, the three rows with *T* from geology | `review28_regional_map` |
+| | Synthetic geology (ridge and LightGBM) | `review4_surrogate_geology` |
+| | Geology averaged along the coast (ridge and LightGBM) | `review17_coast_profile` |
+| | Geology and synthetic long wavelengths | `review26b_why_together` |
+| | Networks with 3 × 3, 7 × 7 and 15 × 15 windows | `receptive_field` |
+| | Ridge + U-Net, no maps of the surroundings | `local_base` |
+| | Equal weight per tile (three rows) | `review21_tile_weighted` |
+| **Table 5**, how certain are the improvements | Adding geology, adding gravity | `review30_geology_intervals` |
+| | Comparisons of two models | `review16_seed_analysis` (mean, SD, other splits), `review11_block_bootstrap` (other areas) |
+| **Table 6**, local calibration in the Aegean Sea | Rows without CV | `aegean_fewshot` (random), `aegean_fewshot_tracks` (clustered) |
+| | Rows with CV | `review29_local_penalty_cv` |
+
+The second model in each row of Table 4 is from Table 1 or 2, or from the same script where the table says *same*.
+
+**Scripts with several steps.** Two environment variables name existing folders for large temporary files: `GRIDS` for
+the input grids (about 2.5 GB) and `TMP26` for cell values and partial results. Set them first, for example with
+`$env:GRIDS = "D:/grids"` in PowerShell or `export GRIDS=/data/grids` in bash.
+
+| script | steps, in this order | folder |
+|---|---|---|
+| `review17_coast_profile` | `ridge`, `lgbm` | |
+| `review19_direct_networks` | `grids` (also needed for Figure 4 and Table 3), `mlp`, `unet` (GPU) | `GRIDS` |
+| `review26b_why_together` | `prepare` (also needed for `review28_regional_map`), `tiles`, `checks`, `lgbm 0 5`, `lgbm 5 10`, `lgbm bands`, `lgbm merge` | `TMP26` |
+| `review27_kriging_near` | `random 0` to `random 4`, `tiles 0` to `tiles 14`, `band 0` to `band 2`, `remove 0` to `remove 7`, `merge` | `TMP26` |
+
+**Saved predictions.** Some scripts read saved test predictions, which are not in git. Figure 4, the three scripts of
+Figure 3, `review11_block_bootstrap` and `review21_tile_weighted` need `results/main_preds.npz` and
+`results/context_vs_pointwise_preds.npz` (see above), and `review30_geology_intervals` needs the first of them. These three
+`review` scripts also need `results/holdout_preds.npz`, which was written by the single holdout run.
+
 ## Repository layout
 | path | content |
 |---|---|
