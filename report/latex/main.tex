@@ -1,0 +1,381 @@
+\documentclass{article} % For LaTeX2e
+\usepackage{iclr2027_conference,times}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{wrapfig}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage[capitalize,noabbrev]{cleveref}
+\crefname{appendix}{Appendix}{Appendices}
+
+\definecolor{mydarkblue}{rgb}{0,0.08,0.45}
+\hypersetup{colorlinks=true, linkcolor=mydarkblue, citecolor=mydarkblue, filecolor=mydarkblue, urlcolor=mydarkblue}
+
+\title{Seeing the Seafloor from Space: Prediction of \\ Bathymetry from Satellite Gravity off \\ Northwest Africa}
+
+\author{Yusuf Mert Y{\i}ld{\i}z \And Sezer Aptourachman}
+
+\iclrfinalcopy
+\begin{document}
+\hypersetup{pdfsubject={AID202 Fall 2026, final report}}
+
+\maketitle
+\lhead{AID202 Fall 2026, final report}
+
+\begin{abstract}
+Accurate maps of seafloor depth (bathymetry) are essential for ocean modelling and navigation, but ships have measured only a small part of the ocean floor. The rest is predicted from satellite gravity. However, prediction models are often tested close to their training data, where they appear more accurate than they are far from ships. To address this issue, we evaluate a classical method, ridge regression, LightGBM and two neural networks on large regions held out from training off Northwest Africa. Our results show that LightGBM clearly outperforms ridge regression under a random split, but not on held-out regions, where the inputs matter more than the model. Adding sediment thickness, seafloor age and distance to the coast to gravity reduces the error of ridge regression from 1,030 to 328\,m, and by about as much on splits kept for the end. Neither gravity nor geology is sufficient alone. A small neural network that corrects ridge regression reduces the mean error further, but not consistently. The models have large errors in shallow water, on crust younger than the training data and in another sea. These results show that depth maps should be evaluated at the distances where they will be used, and that far from ships, better inputs improve the predictions more than a more complex model.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+The shape of the seafloor affects currents and tides, and tsunami warnings rely on depth maps. Ship surveys are accurate but slow and expensive, so most of the ocean floor is mapped from space. This is possible because rock is denser than water. An underwater mountain (seamount) slightly increases the gravity above it, which attracts water and raises the sea surface. Satellites measure this height, from which the gravity field is computed. The vertical gravity gradient, which describes how fast gravity changes with height, provides a sharper view of small features such as seamounts, since it depends mostly on nearby rock \citep{gevorgian2023}. However, predicting depth from gravity remains challenging. The signal of narrow features fades on its way to the surface, while that of wide features is largely cancelled by lighter rock below \citep{smith1994}. Gravity alone therefore says little about the regional depth, the level on which all smaller features sit. The classical method takes this level from ship measurements \citep{smith1994, smith1997}. Far from any ship, it must come from other data. Geological maps are a natural choice, since sediment thickness, seafloor age and distance to the coast change from the coast to the deep ocean, as depth does. Machine learning can combine them with gravity \citep{harper2024}, but it is not clear how far from the nearest measurement we can trust the result. Nearby points have similar depths, so under a random split, a model can perform well by repeating the depth measured next to a test point. Recent studies therefore test on areas about 50\,km wide \citep{harper2024} or 4 to 20\,km from training cells \citep{zhou2026}, but real gaps can be much wider. In this work, we study this question on the Northwest African margin, the transition from the coast to the deep ocean (\cref{fig:data}). We evaluate five models on $2^\circ\times2^\circ$ tiles held out with a 16\,km buffer, on whole latitude bands and in the Aegean Sea. Our results show that LightGBM clearly outperforms ridge regression under a random split, but not on held-out tiles, where most of the improvement is due to geological inputs and not to more complex models. We also show that gravity and geology are accurate only together. Geology provides a rough regional depth, and gravity improves both this depth and the features around it. However, the models fail on young crust and in another sea.
+
+\section{Related Work}
+\label{sec:related}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig1_v17.png}
+\caption{\textbf{Study area and evaluation setup.} (a) Measured depth, available only along ship tracks. (b) Gravity from satellites, available in every cell. (c) Sediment thickness. (d) Tile split of seed 0. Black: training cells removed by the 16\,km buffer. White tiles contain no labels. Land is grey.}
+\label{fig:data}
+\end{figure}
+
+For a long time, depth was known only where a ship had measured it. Satellites changed this. Along two satellite tracks north of Hawaii, \citet{dixon1983} found that the height of the sea surface follows the depth below it at wavelengths of 50 to 300\,km. \citet{smith1994} built the classical method on such relations: ships give the regional depth, and satellite gravity adds features of about 15 to 160\,km. \citet{smith1997} then mapped the global seafloor in this way. Over broad swells such as those around Hawaii and the Cape Verde Islands, gravity also follows the depth at longer wavelengths \citep{crosby2006}. Small seamounts remained difficult, as their gravity anomalies extend beyond their flanks \citep{sandwell2022}. The vertical gravity gradient shows them more clearly and revealed over 19,000 new ones \citep{gevorgian2023}.
+
+In parallel, neural networks were applied to this task. For the Gulf of Guinea, \citet{annan2022} combined gravity products in a convolutional network. \citet{harper2024} trained a network on 50 million ship measurements and reduced the global RMSE from 165 to 138\,m. It predicts relief in a limited wavelength band and not the regional depth, so its errors are not comparable to ours. This may also be why sediment thickness and age did not improve it. A multilayer perceptron \citep{zhou2025}, a multiscale network \citep{salajegheh2025} and a Transformer U-Net \citep{zhou2026} followed. With gravity from the SWOT satellite, five groups report improvements of 23--46\% over a classical method \citep{sandwell2026}. Recently, \citet{zhu2026} found that a neural correction of a linear model, learned in the South China Sea, maintains a fairly stable performance elsewhere.
+
+Meanwhile, studies in ecology asked how predictions for new places should be evaluated. Random splits can underestimate errors far from the training data \citep{roberts2017}. With such splits, coordinates alone performed as well as environmental inputs in forest mapping \citep{ploton2020}. Spatial splits can also overestimate errors if the test points are farther from the training data than the gaps to be filled \citep{wadoux2021, mila2022}. Our work combines these directions. We study what sediment and age add to gravity, whether a network benefits from neighbouring cells, and how large the errors are far from the training data and for unusual inputs \citep{meyer2021}.
+
+\section{The Approach}
+\label{sec:method}
+
+We treat depth prediction as a regression problem. For each cell of a grid, a model takes satellite gravity and geological maps as input and predicts the depth.
+
+\subsection{Data}
+\label{sec:data}
+Our study area is the Northwest African margin between $9^\circ$ and $34^\circ$N and between $30^\circ$ and $9^\circ$W (\cref{fig:data}). The depth labels are from multibeam surveys collected on 99 cruises between 1984 and 2019 \citep{tang2026}. We average blocks of $12\times12$ original cells to a grid of $1/231^\circ$, about 480 by 450\,m at $21.5^\circ$N, and keep a cell only if at least half of its block has a value. This gives 2.98 million labelled cells. Depths are elevations relative to sea level, negative below it. We use 12 inputs per cell, nine of which describe gravity. Gravity and its vertical gradient are from version 34 of the global marine gravity grid \citep{sandwell2021}. Since ridge regression and LightGBM use each cell on its own, we compute seven more maps from these two that describe the surroundings. One keeps only the wavelengths of gravity between 15 and 160\,km \citep{smith1994}, three are gravity smoothed with Gaussian filters of $\sigma = 5$, 20 and 50\,km, and two are its change towards the east and the north. The last is the gradient smoothed with $\sigma = 20$\,km. The other three inputs describe the geology. Sediment thickness is from GlobSed \citep{straume2019}, which in our region is based on an older compilation of seismic profiles, drilling and thickness maps and uses no bathymetry grid. The age of the seafloor is from a global age grid \citep{seton2020}, and the distance to the coast is computed from the land mask of GEBCO, a global depth map \citep{gebco2026}. We call these three the geological inputs, although the last is geographic. We never use GEBCO depths as an input, since they may include our ship surveys. We also prepare the Aegean Sea between $23.25^\circ$ and $29^\circ$E and between $34^\circ$ and $41^\circ$N on the same grid, with depth labels from the ship surveys in the EMODnet bathymetry grid \citep{emodnet2024}. This gives 0.58 million labelled cells. Seafloor age is missing for 93.5\% of them, compared to 5\% off Northwest Africa.
+
+\subsection{Evaluation Protocol}
+\label{sec:eval}
+The error of a model depends on how far the test cells are from the training data, and real gaps cover all distances. In our area, half of the unlabelled cells are more than 59\,km from a label, and 30\% more than 200\,km. We therefore evaluate the models in four settings of increasing distance. The first is a \textit{random split}, in which single cells are assigned to training, validation and test sets of about 70\%, 15\% and 15\%. The second, our main setting, uses \textit{held-out tiles}. We divide the study area into $2^\circ\times2^\circ$ tiles, each about 220\,km wide, which start at even degrees (\cref{fig:data}d). For each seed, we put the tiles in random order and fill the test set and then the validation set until each holds about 15\% of the labelled cells. We repeat this until both sets are close to the training set in mean depth (within 150\,m) and in their share of cells shallower than 1\,km (within two percentage points). We then remove all training cells within 16\,km of a validation or test tile, which is close to the resolution of satellite gravity. We use ten seeds, and the first five also for the random split, which has no buffer. A test set contains only 7 to 17 of the 70 tiles, so its effective size is far smaller than its number of cells. In the third setting, we hold out whole \textit{latitude bands}, the south ($9$--$16^\circ$N), the middle ($16$--$24^\circ$N) and the north ($24$--$34^\circ$N) in turn, with random tiles of the rest for validation and the same buffer. Here, the median distance to the training data is 417\,km, compared to 68\,km on the tiles, close to the typical gap in our area. The last setting is \textit{another sea}. We split the Aegean Sea into $1^\circ\times1^\circ$ tiles with five seeds, using the same shares and buffer but no depth rule, and compare transferred with local models.
+
+We report the root mean squared error (RMSE) over the test cells. Since some splits are harder for every model, we compare two models seed by seed. We call an improvement consistent if it appears in at least eight of ten seeds, or four of five, and if its mean is larger than its standard deviation (SD) over the seeds. Wins alone are weak evidence, since even with independent seeds, two equally good models would reach eight of ten wins with a probability of about 5\%, and four of five with 19\%. Our seeds also share tiles, so the rule is not a significance test, and we report intervals in \cref{app:boot}. Seeds 0--9 are our development seeds. We looked at the test results of the first five during development, so the next five serve as a check. Seeds 10--14 are our holdout seeds. The main models, including the MLP, were evaluated on them once at the end, with models and rule fixed beforehand. Rows marked \dag{} in our tables were added later, when these results were known. The holdout seeds are not fully independent, since their test tiles partly overlap with those of the development seeds. We therefore also report errors on tiles that were never tested before (\cref{sec:transfer}).
+
+\subsection{Models}
+\label{sec:models}
+Our five models differ mainly in one ability at a time, so a change in error indicates which ability matters. The baseline, \textit{S\&S*} in our tables, is a simplified version of the classical method \citep{smith1997}, which takes the regional depth from ship measurements and the features around it from gravity. It predicts depth as
+\begin{equation}
+\hat{d} = T + a + k\,g,
+\label{eq:ss}
+\end{equation}
+where $g$ is the filtered gravity and $T$ is a smooth map of the regional depth. To build $T$, we average the training depths in blocks of about 5\,km and smooth them with a Gaussian filter ($\sigma = 30$\,km). Where there are too few training cells, as inside many held-out tiles, we widen the filter to 60, 120 and 240\,km in turn. The coefficients $a$ and $k$ are fitted by least squares to $d - T$ on the training cells, where $d$ is the measured depth. We omit the further corrections of the original method. \textit{Ridge regression} uses geology instead of $T$. It is linear and predicts depth from all 12 inputs of a cell. \textit{LightGBM} uses the same inputs but builds many small decision trees \citep{ke2017}, so it can also learn nonlinear relations. As a reference, we also use ordinary kriging, a standard interpolation method that predicts depth only from the 32 nearest training cells.
+
+The last two models keep ridge regression and add a neural network that learns only what the linear model misses. For cell $i$ with depth $d_i$, the network learns the error $r_i = d_i - \hat{d}^{\,\mathrm{R}}_i$ of ridge regression, and the prediction becomes
+\begin{equation}
+\hat{d}_i = \hat{d}^{\,\mathrm{R}}_i + f_\theta(\mathbf{x}_i),
+\label{eq:final}
+\end{equation}
+where $f_\theta(\mathbf{x}_i)$ is the correction in metres. Both networks take the same inputs: raw gravity, the vertical gradient, the three geological inputs and two masks for missing values. They differ in how much of the map they use. The multilayer perceptron (\textit{MLP}) uses only the cell itself. It has three hidden layers of 128 units, each with batch normalisation and ReLU. The \textit{U-Net} \citep{ronneberger2015} also uses the surrounding cells, in patches of $64\times64$ cells (about 31\,km). It has three levels with two $3\times3$ convolutions each, batch normalisation and ReLU, with 32, 64 and 128 channels and 256 at the bottom. The MLP has about 35\,k parameters and the U-Net 1.9\,M. For comparison, we also train both networks to predict depth directly from all 12 inputs and the two masks.
+
+\subsection{Training Details}
+\label{sec:training}
+Ridge regression and LightGBM are trained on 600,000 random training cells. For ridge regression, inputs are standardised with training statistics, and missing values are replaced by the training median and marked by an extra input. The penalty $\lambda = 0.01$ was the best of 0.01, 1, 100 and $10^4$ on the validation set of the first seed. LightGBM uses a learning rate of 0.05, 63 leaves, at least 200 samples per leaf, 80\% of the rows and inputs per tree and up to 3,000 trees, and stops after 100 trees without improvement on 200,000 validation cells. Kriging uses the same training cells and a power variogram with a nugget, fitted to them by least squares. In the Aegean Sea, all training and validation cells are used. The networks are trained with AdamW (learning rate $10^{-3}$, reduced by half when the validation error stalls, weight decay $10^{-4}$, batch size 64) on $64\times64$-cell patches centred on random training cells, with random flips and rotations. Training runs for at most 40 epochs of 150 batches and stops when the validation RMSE on 1,500 patches has not improved by 0.5\,m for six epochs. The network output $h_\theta$ predicts the standardised error $\tilde{r}$ and is converted back to metres for \cref{eq:final}. The loss is computed only on the labelled training cells of each patch:
+\begin{equation}
+\mathcal{L}(\theta) = \frac{\sum_{p}\sum_{j} m_{pj}\,\big(h_\theta(\mathbf{x}_{p})_j - \tilde{r}_{pj}\big)^2}{\sum_{p}\sum_{j} m_{pj}},
+\label{eq:loss}
+\end{equation}
+where $p$ runs over the patches of a batch, $j$ over the cells of a patch, and $m_{pj}$ is 1 for a labelled training cell and 0 otherwise. Missing inputs are set to the training mean and marked by mask channels. At test time, the networks process each whole test tile with a border of 32 cells. Each model had a similar small tuning budget on validation data, with ten settings for LightGBM and four (U-Net) and six (MLP) variants of width, depth and learning rate. LightGBM was tuned only after the holdout run, so our main results use the settings above. We use scikit-learn 1.9, LightGBM 4.7 and PyTorch 2.11, and a network trains in a few minutes on one RTX 3060 GPU.
+
+\section{Experimental Results}
+\label{sec:experiments}
+
+We first examine how the test split affects the comparison of methods. We then study what the inputs and the models contribute on held-out tiles. Finally, we analyse where the models fail and whether they transfer to new regions. Unless stated otherwise, we report the mean test RMSE over seeds 0--9.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig2_v17.png}
+\caption{\textbf{Random versus spatial evaluation.} (a) Test RMSE on held-out tiles (squares) and under a random split (circles), seeds 0--4. Lines join the same seed, and numbers give the mean ratio of the two. (b) Test RMSE when all training cells within a given distance of each test cell are removed. The test cells are at least 100\,km apart and the same at every distance. Bars: one SD over eight draws. At 0\,km, the errors are higher than in (a), since more of these test cells are shallower than 1\,km (9\% compared to 3\%). S\&S*: simplified Smith and Sandwell method (too few cells at 64\,km).}
+\label{fig:ranking}
+\end{figure}
+
+\subsection{Random versus Spatial Evaluation}
+\label{sec:ranking}
+A random split measures how well a method fills small gaps between nearby measurements, while held-out tiles measure how well it predicts depth far from them. As shown in \cref{fig:ranking}a, the two tests lead to different conclusions. Under the random split, kriging achieves the lowest error (26\,m), although it uses neither gravity nor geology. LightGBM follows with 56\,m, while ridge regression has a much higher error (340\,m). On held-out tiles, ridge regression has the lowest mean error of the four. Its error is almost the same under both splits, whereas that of LightGBM is 6.5 times higher on held-out tiles and that of kriging 24 times. This is because a random split leaves training cells right next to the test cells. Neighbouring labelled cells differ in depth by only 3.8\,m in the median, so it is almost sufficient to know where a cell is. For example, LightGBM trained only on location achieves 61\,m under the random split, but 763\,m on held-out tiles. A low error under a random split thus does not mean that a model has learned how gravity and geology relate to depth.
+
+We then study how close the training data must be for such methods to perform well, by removing all training cells within a growing distance of isolated test cells (\cref{fig:ranking}b). Kriging is the most accurate up to about 4\,km and LightGBM from 16 to 64\,km. The lead of LightGBM over ridge regression ends at about 100\,km (\cref{app:checks}), but inside held-out tiles already at 30 to 50\,km (\cref{fig:errors}f), probably because an isolated cell still has data on all sides. In contrast, ridge regression has almost the same error at every distance. The best method thus depends on the size of the gap. About 40\% of the unlabelled cells are within 30\,km of a label, where LightGBM outperforms ridge regression in both tests. The others require a model that performs well far from the data.
+
+\subsection{Role of the Inputs}
+\label{sec:models_inputs}
+We next study which inputs the models need far from ships (\cref{tab:inputs}). The largest improvement is from the classical method to ridge regression, which wins in every development and holdout seed and reduces the mean error by about half (\cref{tab:main}). This improvement requires geology. With the nine gravity maps alone, ridge regression achieves 1,030\,m, only slightly better than predicting the mean training depth. Geology alone achieves 635\,m, while both together achieve 328\,m. LightGBM shows the same pattern. Geology improves both models in every seed, and the 95\% intervals of this improvement are far above zero (\cref{app:boot}). On this margin, the sediment is thickest and the crust oldest near the continent, where the water is shallow. Older crust is thus shallower here, although oceanic crust normally sinks with age \citep{stein1992}, so the model learns a relation of this margin and not how the crust has cooled. A regional map built from distant ships cannot replace geology, since with the map $T$, ridge regression achieves 650\,m without geology and 320\,m with it.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Role of the inputs.} Test RMSE (m) on held-out tiles (seeds 0--9, mean $\pm$ SD) and on latitude bands. \textit{Gravity}: all nine maps. \textit{Location}: latitude, longitude, and sines and cosines (wavelengths of 200 to 2,000\,km). \textit{Regional map}: $T$, for training cells built without their own tile. \textit{Geology}: sediment, age and distance to the coast. \textit{Long}, \textit{short}: gravity smoothed with $\sigma = 50$\,km and the rest. \dag: added after the holdout run (on the bands, every row except \textit{All inputs}). Bold: best; underlined: second best.}
+\label{tab:inputs}
+\vspace{3pt}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.98}
+\begin{tabularx}{\textwidth}{@{}l|YY|YY@{}}
+\toprule
+ & \multicolumn{2}{c|}{\textbf{Ridge} RMSE $\downarrow$} & \multicolumn{2}{c@{}}{\textbf{LightGBM} RMSE $\downarrow$} \\
+\textbf{Inputs} & Tiles & Bands & Tiles & Bands \\
+\midrule
+Mean training depth (no inputs)\textsuperscript{\dag} & $1{,}097 \pm 100.0$ & 1,286 & $1{,}097 \pm 100.0$ & 1,286 \\
+Gravity & $1{,}030 \pm 97.4$ & 1,264 & $912 \pm 89.9$ & 1,142 \\
+Gravity and location\textsuperscript{\dag} & $687 \pm 113.2$ & 2,115 & $556 \pm 141.9$ & 1,051 \\
+Gravity and regional map\textsuperscript{\dag} & $650 \pm 138.6$ & 1,195 & $643 \pm 88.9$ & 1,116 \\
+Geology & $635 \pm 115.6$ & 710 & $613 \pm 66.4$ & 761 \\
+Geology and long wavelengths of gravity\textsuperscript{\dag} & $437 \pm 74.0$ & 490 & $450 \pm 35.1$ & 616 \\
+Geology and short wavelengths of gravity\textsuperscript{\dag} & $556 \pm 103.0$ & 638 & $520 \pm 62.6$ & 707 \\
+\midrule
+All inputs and regional map\textsuperscript{\dag} & $\mathbf{320 \pm 56.3}$ & 443 & $\mathbf{343 \pm 35.5}$ & 534 \\
+All inputs & $\underline{328 \pm 63.4}$ & \textbf{427} & $\underline{370 \pm 40.5}$ & \textbf{501} \\
+All without distance to coast\textsuperscript{\dag} & $333 \pm 53.7$ & \underline{431} & $400 \pm 30.8$ & \underline{524} \\
+All without sediment\textsuperscript{\dag} & $469 \pm 90.1$ & 551 & $423 \pm 55.9$ & 561 \\
+All without age\textsuperscript{\dag} & $433 \pm 57.9$ & 485 & $401 \pm 56.6$ & 544 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!b]
+\centering
+\caption{\textbf{Model comparison.} Test RMSE (m) on held-out tiles (mean $\pm$ SD) and on latitude bands (mean of three). \textit{Wins}: seeds won against ridge. S\&S*: simplified classical method. \textit{Direct}: predicts depth itself. \textit{Ridge + kriging}: kriging of its errors. \dag: added after the holdout run, unlike our five main models. MLP on the bands: three runs; U-Net: one. Bold: best; underlined: second best.}
+\label{tab:main}
+\vspace{3pt}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.98}
+\begin{tabularx}{\textwidth}{@{}l YY|YY|Y@{}}
+\toprule
+ & \multicolumn{2}{c|}{\textbf{Development (seeds 0--9)}} & \multicolumn{2}{c|}{\textbf{Holdout (seeds 10--14)}} & \textbf{Bands} \\
+\textbf{Model} & RMSE $\downarrow$ & Wins & RMSE $\downarrow$ & Wins & RMSE $\downarrow$ \\
+\midrule
+S\&S* & $674 \pm 140.3$ & 0/10 & $748 \pm 45.9$ & 0/5 & 1,278 \\
+Kriging\textsuperscript{\dag} & $681 \pm 200.7$ & 0/10 & $794 \pm 159.5$ & 0/5 & 1,183 \\
+\midrule
+Ridge & $328 \pm 63.4$ & -- & $380 \pm 21.1$ & -- & \textbf{427} \\
+LightGBM & $370 \pm 40.5$ & 2/10 & $390 \pm 133.0$ & 3/5 & 501 \\
+LightGBM (tuned)\textsuperscript{\dag} & $347 \pm 46.9$ & 2/10 & $380 \pm 120.2$ & 3/5 & 482 \\
+MLP (direct)\textsuperscript{\dag} & $337 \pm 40.4$ & 4/10 & $347 \pm 74.4$ & 4/5 & 464 \\
+U-Net (direct)\textsuperscript{\dag} & $339 \pm 51.2$ & 3/10 & $359 \pm 63.0$ & 4/5 & 512 \\
+\midrule
+Ridge + MLP & $\mathbf{286 \pm 50.1}$ & 7/10 & $\underline{333 \pm 52.0}$ & 4/5 & 438 \\
+Ridge + U-Net & $\underline{298 \pm 30.2}$ & 6/10 & $352 \pm 48.5$ & 4/5 & \underline{428} \\
+Ridge + LightGBM\textsuperscript{\dag} & $312 \pm 66.1$ & 9/10 & $358 \pm 48.6$ & 4/5 & 455 \\
+Ridge + kriging\textsuperscript{\dag} & $321 \pm 51.0$ & 4/10 & $\mathbf{314 \pm 50.7}$ & 4/5 & 582 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Why are gravity and geology accurate only together? With gravity alone, the model mainly misses the mean depth of a test tile (897\,m) and less the differences within it (497\,m), since the mean gravity of a tile is almost unrelated to its mean depth (correlation of $-0.05$). Adding geology reduces the error of the mean depth to 221\,m. This suggests that geology provides the regional depth and gravity only the features around it. To test this, we split gravity into a smooth map (long wavelengths, $\sigma = 50$\,km) and the remaining detail (short wavelengths) and add only one of them to geology (\cref{tab:inputs}). In contrast to our expectation, the long wavelengths provide most of the improvement for both models (64\% compared to 26\% for ridge regression). A likely reason is that the change in depth from the coast to the deep ocean is balanced by lighter rock below, so it appears in geology but not in gravity. The remaining regional changes are often balanced much deeper, so they do appear in gravity. One example is the broad swell around the Cape Verde Islands \citep{crosby2006}, which is about 300\,m shallower than geology predicts. The depth that geology leaves unexplained follows gravity both between tiles (correlation of 0.56) and within them (0.82), so the two complement each other.
+
+The geological maps also tell the model more than where a cell is. When we replace them by location inputs (\cref{tab:inputs}), about half of the improvement remains for ridge regression and two thirds for LightGBM on held-out tiles. On the latitude bands, however, location increases the error of ridge regression, while geology reduces it to about a third. Two further tests support this result (\cref{app:checks}). Synthetic maps with the same smoothness but no geology keep only a small part of the improvement, and sediment and age averaged along the coast keep about 37\%. Sediment thickness matters most on average, while the distance to the coast adds little to ridge regression.
+
+\subsection{Role of the Model}
+\label{sec:comparison}
+We then examine whether a more flexible model makes better use of these inputs. As shown in \cref{tab:main}, LightGBM does not consistently outperform ridge regression on held-out tiles. It wins in two of ten development seeds and in three of five holdout seeds, where its error varies strongly. Tuning does not change this, and neither do networks that predict depth directly. However, ridge regression has about the same error on its own training cells (347\,m) as on the test tiles. It is thus limited by its inputs and linear form and not by overfitting, and a nonlinear correction may still improve it.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig3_v17.png}
+\caption{\textbf{Error breakdown} (seeds 0--9). (a) RMSE (log scale) and (b) bias (prediction minus measurement) by water depth. RMSE by (c) terrain class (seamounts include undersea ridges), (d) sediment thickness, (e) error of the satellite gravity field and (f) distance to the nearest training cell, pooled over all test cells. S\&S* has much larger errors and is shown only in (a).}
+\label{fig:errors}
+\end{figure}
+
+Both correction networks reduce the mean RMSE, from 328 to 286\,m for the MLP and to 298\,m for the U-Net, but not consistently. The MLP wins in seven of ten development seeds, one fewer than our rule requires, and in four of five holdout seeds. On both sets of seeds, the SD of its improvement is larger than the mean (\cref{app:boot}). The improvement is also largest close to the training data (\cref{fig:errors}f). Correcting with LightGBM wins in nine of ten development seeds, but by only $16 \pm 25$\,m. Kriging the errors achieves the lowest mean error on the holdout seeds (314\,m), but it wins in only four development seeds. The surrounding cells do not improve the correction. The U-Net, which uses them, outperforms the MLP in only two development seeds and in no holdout seed, and larger windows do not help either (\cref{app:checks}). Overall, the model matters much less than the inputs.
+
+\subsection{Where the Models Fail}
+\label{sec:fail}
+The remaining error is mostly a wrong depth over wide areas and not missing detail. In \cref{fig:tile}f, for example, ridge regression is about 540\,m too shallow along the whole profile. On the test tiles, 86\% of its squared error remains after we average the errors over blocks of about 30\,km. By water depth, every model has its largest errors in shallow water (\cref{fig:errors}a). All models pull their predictions towards the mean depth, so shallow cells are predicted too deep and deep cells too shallow (\cref{fig:errors}b). The MLP reduces this bias at both ends. By terrain, the errors are largest on seamounts and undersea ridges and smallest on the flat deep seafloor. They also tend to increase with sediment thickness and with the error of the satellite gravity field (\cref{fig:errors}c--e). Small seamounts remain difficult for every model, since their gravity signal fades on its way to the sea surface \citep{smith1994, sandwell2026}. We compare the predicted and measured height of 295 seamounts surveyed on both flanks. In the median, every model recovers at most 5\% of the height for seamounts lower than 600\,m and at most 31\% for taller ones. The vertical gravity gradient reduces the RMSE on seamounts by only 4 to 9\% in models without geology, less than we expected.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig4_v17.png}
+\caption{\textbf{Example predictions and full map.} (a) Measured depth, (b) prediction of ridge regression with the MLP and (c) its error on a typical test tile of seed 0 (RMSE of 233\,m). Grey cells have no test labels. (d) Ridge regression over the whole area, ship tracks in light grey, and (e) its difference to GEBCO\_2026 (colours stop at $\pm1$\,km). (f) Depth along a ship track at $15.4^\circ$N in another test tile.}
+\label{fig:tile}
+\end{figure}
+
+\begin{wraptable}{r}{0.475\textwidth}
+\vspace{-21pt}
+\centering
+\caption{\textbf{Difference to GEBCO.} RMS (m) on cells that GEBCO marks as measured, at least 16\,km from our labels. \textit{Young}: crust younger than at any label (21\%). \textit{Other}: the rest. Networks: three runs.}
+\label{tab:gebco}
+\vspace{2pt}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}l|ccc@{}}
+\toprule
+\textbf{RMS} $\downarrow$ & \textbf{All} & \textbf{Other} & \textbf{Young} \\
+\midrule
+Ridge, gravity & 1,438 & 1,521 & \underline{1,077} \\
+Ridge, all inputs & 869 & 539 & 1,572 \\
+Ridge + MLP & \textbf{557} & \textbf{341} & \textbf{1,004} \\
+Ridge + U-Net & \underline{612} & \underline{380} & 1,106 \\
+\bottomrule
+\end{tabular}
+\vspace{-8pt}
+\end{wraptable}
+For ridge regression, unusual inputs matter more than distance. Inside held-out tiles, its error does not increase with the distance to the nearest training cell (\cref{fig:errors}f). In contrast, the 11\% of test cells whose inputs are least similar to the training data \citep{meyer2021} have a higher RMSE in all ten seeds (506 compared to 293\,m). A map of the whole study area, made with ridge regression, shows the same problem (\cref{fig:tile}d,~e). As an external test, we compare it with the measured cells of GEBCO that are at least 16\,km from our labels (\cref{tab:gebco}). Adding geology reduces the difference to about a third, except where the crust is younger than at any label, mostly in the northwest. There, 90\% of the cells are also farther from the coast than any label. On our margin, younger crust and a larger distance both mean deeper water, so the map is on average 1.4\,km too deep there and should not be used outside the range of the training inputs. Both networks are closer to GEBCO than ridge regression in all three runs, which supports the correction, but on young crust, they only match gravity alone.
+
+\subsection{Transfer to Unseen Regions}
+\label{sec:transfer}
+Finally, we evaluate the models farther from the training data. On whole latitude bands, every model loses accuracy (\cref{tab:main}). Ridge regression and the two correction networks have similar errors there (427 to 438\,m). The error of ridge regression varies from 338 to 522\,m between the three bands, so they are too few to rank these models. New tiles show the same trend. On the few tiles of the holdout seeds never tested before, ridge regression and ridge + MLP have errors of 468 and 438\,m, compared to 342 and 291\,m on the others. The errors in \cref{tab:main} may thus be too low for a new area.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig5_v17.png}
+\caption{\textbf{The Aegean Sea.} (a) Survey depth. (b) Tile split. (c, d) Test RMSE with local cells drawn (c) at random or (d) in patches of 50 (mean and range of five splits). Shift, scale + shift and residual fit correct transferred ridge regression (\cref{app:local}). Dashed: ridge regression on all local cells.}
+\label{fig:aegean}
+\end{figure}
+
+In another sea, the learned relations fail. Ridge regression transferred to the Aegean Sea has an error of 1,769\,m, which is worse than predicting the mean Aegean depth (1,026\,m), while ridge regression trained there achieves 520\,m. The transferred predictions are about 1.5\,km too deep, since the model has learned the depths of a deep margin, which do not fit a shallow sea (\cref{fig:aegean}a). Both networks increase the mean error further, unlike the correction of \citet{zhu2026}. Transferred LightGBM performs better (763\,m), partly because it has learned that cells without an age are mostly shallow (\cref{app:local}). Local data help much more. With 1,000 Aegean cells drawn at random, transferred ridge regression with a second ridge model for its errors (residual fit) achieves 508\,m (\cref{fig:aegean}c), but models trained only on these cells perform about as well. The layout of the cells is more important. With 1,000 cells in clusters, as in real surveys, no ridge model achieves a lower mean error than with only 100 random cells (752 compared to 542\,m for the residual fit, \cref{fig:aegean}d). In a new sea, it may thus be better to measure many places than a few places densely.
+
+\subsection{Limitations}
+\label{sec:limitations}
+First, our labels do not cover all depths evenly. Water shallower than 200\,m makes up less than 1\% of the labelled but 7\% of the other cells (from GEBCO), and water deeper than 5\,km makes up 10\% compared to 32\%. Balancing depth between the sets may also make the tests easier. Second, depth may have leaked into the sediment map, since the maps behind GlobSed may follow the shape of the seafloor where data were missing. Without sediment, ridge regression keeps 80\% of its improvement over gravity alone, or 59\% if the map $T$ is always an input. A sediment map smoothed over 100\,km still improves the results, but we cannot exclude a leak at larger scales. Third, not every experiment was planned. We added geology to the U-Net after seeing the results of seeds 0--4, and the MLP after seeds 0--9. The rows marked \dag, the comparison with GEBCO, the MLP on the bands and in the Aegean Sea and most further analyses, such as those of distance and wavelength, were added after the holdout run. Finally, we tested only one other sea, which differs in several ways at once.
+
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+In this work, we studied how well seafloor depth can be predicted from satellite gravity and geology far from ship measurements. We showed that a random split favours methods that rely on nearby measurements, such as kriging and LightGBM, and that their advantage disappears on held-out regions. There, the inputs matter more than the model. Gravity and geology are accurate only together. A small correction network reduces the mean error further, but not consistently. However, the models have large errors in shallow water and on small seamounts, and they fail where the inputs are outside the range of the training data, as on young crust and in the Aegean Sea. Our results suggest that within about 30\,km of existing surveys, kriging or LightGBM outperforms a linear model with gravity and geology. Farther away, the linear model is a good start if the inputs resemble the training data. In a new sea, widely spread local measurements should be collected first. With errors of several hundred metres, such maps can help to plan surveys but cannot replace them. In future work, we plan to test these findings in other seas and with gravity from the SWOT satellite.
+
+\subsection*{AI Use Statement}
+In this work, we used generative AI tools (Claude, Anthropic) to get feedback on the design of our experiments, to implement methods, to clean and reformat data, and to help interpret results. We have not used generative AI tools to generate synthetic data sets. The synthetic maps in \cref{sec:models_inputs} are computed from the real inputs with a fixed random procedure. Mathematical proofs and qualitative data analysis are not applicable to this work. Additionally, we used these tools to write and edit code, make figures, search for literature, format references, and draft and edit the text of this report.
+
+We have reviewed all AI-assisted work. Automated tests check the code, including the data splits and leakage from test to training data. We compared the numbers in this report with the logged results of the experiments. We take responsibility for the final content of this work, including text, claims and artifacts produced with the aid of generative AI.
+
+\bibliography{references}
+\bibliographystyle{iclr2027_conference}
+
+\clearpage
+\appendix
+\crefalias{section}{appendix}
+\section{Additional Checks}
+\label{app:checks}
+\begin{wrapfigure}{r}{0.47\textwidth}
+\vspace{-10pt}
+\centering
+\includegraphics[width=0.463\textwidth]{fig6_v17.png}
+\vspace{-7pt}
+\caption{\textbf{Larger distances to the training data.} Test RMSE when training cells within a given distance of the test cells are removed. Bars: one SD over 12 draws of about 14 test cells. Top: draws won by LightGBM.}
+\label{fig:gap}
+\vspace{-6pt}
+\end{wrapfigure}
+This section examines whether our findings depend on choices that we made along the way (\cref{tab:checks}, \cref{fig:gap}). First, we repeat the test of \cref{fig:ranking}b with larger distances. LightGBM loses its lead over ridge regression at about 100\,km, and beyond this distance the two models are close, although the draws vary strongly. Second, we examine whether our simplified classical method makes ridge regression appear too good. A nonlinear relation to gravity, a relation that varies in space and a regional map without each cell's own tile change its error by at most 35\,m. A regional map built from sediment, age and nearby ships does not improve it either. This map lacks the distance to the coast, which is important without the long wavelengths of gravity, and it uses the ship map where the age is missing. When the map is learned from all three geological inputs instead, the mean error decreases to 603\,m, and to 511\,m with nearby ships. Geology thus improves the classical method as well. The rest of the improvement requires the long wavelengths of gravity, which the classical method filters out (\cref{sec:models_inputs}). Third, we study whether geology improves the results only because its maps are smooth and tell the model where a cell is. We replace them with synthetic maps that have the same spectrum but random phases, so they are equally smooth but contain no geology. Ridge regression then keeps only about 100\,m of an improvement of 700\,m. When we instead replace sediment and age by their mean at the same distance to the coast and a similar latitude, both models keep about 37\% of the improvement. The long wavelengths of gravity are not just a smooth map either, since a synthetic map with the same spectrum does not improve on geology alone. Fourth, we examine whether the size of the U-Net is the reason for its higher error. A network of almost the same size as the MLP that uses $3\times3$ cells does not outperform it, nor do larger windows. When ridge regression does not use the maps of the surroundings, the U-Net only matches the MLP. Finally, when every test tile counts equally, all errors increase, but the order of the models remains the same. Overall, the value of geology holds in all these checks, while the rank of LightGBM depends on the distance to the training data.
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Additional checks.} Test RMSE (m) of a variant and of the model it is compared with, seeds 0--9 unless noted. \textit{Wins}: seeds won by the variant. \dag: added after the holdout run.}
+\label{tab:checks}
+\vspace{3pt}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{0.89}
+\begin{tabularx}{\textwidth}{@{}Xr|lr|c@{}}
+\toprule
+\textbf{Variant} & \textbf{RMSE $\downarrow$} & \textbf{Compared with} & \textbf{RMSE $\downarrow$} & \textbf{Wins} \\
+\midrule
+S\&S*, spline of $g$ & 640 & S\&S* & 674 & 10/10 \\
+S\&S*, varying $k$, gravity continued downward\dag & 684 & S\&S* & 674 & 3/10 \\
+S\&S*, $T$ without each cell's own tile\dag & 683 & S\&S* & 674 & 3/10 \\
+S\&S*, $T$ from sediment, age and nearby ships\dag & 672 & S\&S* & 674 & 6/10 \\
+S\&S*, $T$ learned from all geological inputs\dag & 603 & S\&S* & 674 & 7/10 \\
+S\&S*, the same, corrected by nearby ships\dag & 511 & S\&S* & 674 & 8/10 \\
+\midrule
+Ridge, synthetic geology\dag & 934 & Ridge, all inputs & 328 & 0/10 \\
+LightGBM, synthetic geology\dag & 879 & LightGBM, all inputs & 370 & 0/10 \\
+Ridge, geology averaged along the coast ($\sigma = 2^\circ$)\dag & 770 & Ridge, all inputs & 328 & 0/10 \\
+LightGBM, geology averaged along the coast ($\sigma = 2^\circ$)\dag & 712 & LightGBM, all inputs & 370 & 0/10 \\
+Ridge, geology and synthetic long wavelengths\dag & 637 & Ridge, geology & 635 & 4/10 \\
+\midrule
+Ridge + network, $3\times3$ window (42\,k parameters) & 297 & Ridge + MLP (35\,k) & 286 & 3/10 \\
+Ridge + network, $7\times7$ window (338\,k) & 293 & Ridge + MLP (35\,k) & 286 & 3/10 \\
+Ridge + network, $15\times15$ window (929\,k) & 305 & Ridge + MLP (35\,k) & 286 & 1/10 \\
+Ridge + U-Net, no maps of the surroundings & 338 & Ridge + MLP, same & 343 & 5/10 \\
+\midrule
+S\&S*, equal weight per tile\dag & 887 & Ridge, same & 392 & 0/10 \\
+LightGBM, equal weight per tile\dag & 430 & Ridge, same & 392 & 3/10 \\
+Ridge + MLP, equal weight per tile\dag & 335 & Ridge, same & 392 & 8/10 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Uncertainty in Spatial Evaluation}
+\label{app:boot}
+The improvements in this paper change from seed to seed. This section studies how certain they are. The RMSE of a single model says little here, because some splits are harder for all models. We therefore compare two models on the same split and report the difference (\cref{tab:boot}). We compute two intervals. The first shows whether the improvement would hold for other splits. Our splits share most of their training cells, so the usual interval would be too narrow, and we widen it following \citet{nadeau2003}. The second shows whether it would hold in other test areas. Neighbouring tiles are often similar, so we resample blocks of $4^\circ$ instead of single tiles, 2,000 times. For the inputs, the result is clear. Geology improves both models in every split, and all its intervals are far above zero. Gravity adds less to geology, but it also helps in every split, and only one of its eight intervals reaches zero. The improvement over the classical method is equally certain, so ridge regression would very likely win with other splits and in other parts of this margin. The differences between the trained models are less certain. LightGBM is close to ridge regression on average, but the difference changes sign from seed to seed. A single split could thus have supported either model, which is why we do not rank the two. For the networks, the mean improvement is positive everywhere, but at least one of the two intervals always includes zero. The comparison with GEBCO supports their improvement (\cref{tab:gebco}), yet our splits cannot confirm it. Retraining adds to this uncertainty. Across three training runs on the same split (seeds 0--4), the RMSE has a standard deviation of up to 17.8\,m for the MLP and 30.4\,m for the U-Net, which is as large as the mean improvement of the U-Net. Overall, the contribution of the inputs is certain, while the differences between the models are not.
+
+\begin{table}[H]
+\centering
+\caption{\textbf{How certain are the improvements?} Improvement in RMSE (m) when geology is added to gravity or gravity to geology (top), and of the first model over the second (bottom): mean $\pm$ SD over the seeds and 95\% intervals for other splits and for other test areas. The latter use the RMSE pooled over all test cells. All intervals were computed after the holdout run.}
+\label{tab:boot}
+\vspace{3pt}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\textwidth}{@{}l >{\hsize=.93\hsize\centering\arraybackslash}X>{\hsize=1.07\hsize\centering\arraybackslash}X>{\hsize=1.0\hsize\centering\arraybackslash}X|>{\hsize=.93\hsize\centering\arraybackslash}X>{\hsize=1.07\hsize\centering\arraybackslash}X>{\hsize=1.0\hsize\centering\arraybackslash}X@{}}
+\toprule
+ & \multicolumn{3}{c|}{\textbf{Development (seeds 0--9)}} & \multicolumn{3}{c@{}}{\textbf{Holdout (seeds 10--14)}} \\
+\textbf{Comparison} & Mean $\pm$ SD & Other splits & Other areas & Mean $\pm$ SD & Other splits & Other areas \\
+\midrule
+Ridge: adding geology & $702 \pm 138$ & $[528, 877]$ & $[572, 820]$ & $724 \pm 126$ & $[497, 950]$ & $[583, 908]$ \\
+Ridge: adding gravity & $307 \pm 98$ & $[182, 431]$ & $[225, 390]$ & $194 \pm 110$ & $[-2, 390]$ & $[102, 319]$ \\
+LightGBM: adding geology & $542 \pm 83$ & $[436, 648]$ & $[375, 705]$ & $640 \pm 82$ & $[493, 787]$ & $[468, 804]$ \\
+LightGBM: adding gravity & $243 \pm 74$ & $[149, 337]$ & $[186, 292]$ & $288 \pm 56$ & $[187, 388]$ & $[188, 380]$ \\
+\midrule
+Ridge vs.\ S\&S* & $346 \pm 164$ & $[138, 555]$ & $[272, 446]$ & $368 \pm 64$ & $[255, 482]$ & $[252, 525]$ \\
+Ridge vs.\ LightGBM & $42 \pm 63$ & $[-39, 122]$ & $[-29, 109]$ & $10 \pm 142$ & $[-243, 263]$ & $[-47, 105]$ \\
+Ridge + MLP vs.\ ridge & $42 \pm 47$ & $[-18, 102]$ & $[6, 81]$ & $47 \pm 58$ & $[-56, 151]$ & $[-4, 88]$ \\
+Ridge + U-Net vs.\ ridge & $30 \pm 53$ & $[-37, 97]$ & $[-1, 68]$ & $28 \pm 58$ & $[-75, 131]$ & $[-22, 64]$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Transfer to the Aegean Sea}
+\label{app:local}
+\begin{wrapfigure}{r}{0.47\textwidth}
+\vspace{-10pt}
+\centering
+\includegraphics[width=0.463\textwidth]{fig7_v17.png}
+\vspace{-7pt}
+\caption{\textbf{Two layouts of 1,000 local cells} (split 0). (a) Random cells. (b) 20 patches of 50 neighbouring cells. Blue: training; red: test; grey: land.}
+\label{fig:layout}
+\vspace{-8pt}
+\end{wrapfigure}
+This section describes the experiments in the Aegean Sea in more detail. Without local data, a correction learned elsewhere increases the mean error. The MLP increases the error of transferred ridge regression from 1,769 to 1,879\,m, and the U-Net, tested with one training split only, from 1,913 to 2,067\,m. When trained in the Aegean Sea, the same networks reduce the error of local ridge regression from 520 to 472 and 468\,m. The networks thus seem to learn errors that are typical of one region. Transferred LightGBM performs better, but partly because it uses where the seafloor age is missing. On one training split, it achieves 731\,m with age, 940\,m with only a flag for missing age and 1,396\,m without either. On our margin, 83\% of the cells without an age are shallower than 2\,km, but this may be different in another sea. We then study how many local measurements are needed. We correct the transferred ridge model with a common offset (shift), with a scale and an offset, or with a second ridge model that predicts its error (residual fit, penalty 1), and compare it with models trained only on the local cells (\cref{tab:local}). LightGBM keeps a fifth of these cells for early stopping. A shift is not sufficient, since the range of depths is wrong as well. A scale corrects most of this with only 100 random cells. With 1,000 random cells, the residual fit achieves 508\,m, close to the reference of 520\,m that uses all Aegean training cells. Ships measure along tracks, so we also draw patches of 50 neighbouring cells (\cref{fig:layout}). Then 1,000 cells are from only 20 places, and most errors increase. With 100 cells, the two patches cover on average 44\% of the depth range of the training cells (5th to 95th percentile), compared to 96\% for random cells, and some models fail badly. For example, local ridge regression with a fixed penalty has an error of 11,756\,m (median of the draws 2,928\,m). Even when we choose the penalty by cross-validation on the local cells, leaving out whole patches, its error is about twice as high as with 100 random cells (1,194 compared to 576\,m). It is thus not only the number of cells that matters but also how much of the sea they cover. Transfer helps most when the local cells are few but well spread. With 100 random cells and chosen penalties, the residual fit achieves 521\,m and outperforms local ridge regression in all five splits. With two patches, no transferred model has a lower mean error than local ridge regression with a chosen penalty. With 1,000 or more random cells, local LightGBM has the lowest mean error, so transfer is no longer needed. With 1,000 clustered cells, the best transferred model only matches it.
+
+\begin{table}[H]
+\centering
+\caption{\textbf{Local calibration in the Aegean Sea.} Mean test RMSE (m) over five splits with three draws (transferred models: also five training splits). \textit{Random}: single cells. \textit{Clustered}: patches of 50 cells. \textit{CV}: penalty chosen from six values by cross-validation on the local cells, otherwise fixed (residual fit 1, local ridge 0.01). Ridge on all Aegean training cells: 520\,m. Bold: best; underlined: second best; --: not tested.}
+\label{tab:local}
+\vspace{3pt}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\textwidth}{@{}l YYY|YYY@{}}
+\toprule
+ & \multicolumn{3}{c|}{\textbf{Random, RMSE $\downarrow$}} & \multicolumn{3}{c}{\textbf{Clustered, RMSE $\downarrow$}} \\
+\textbf{Method} & 100 & 1,000 & 10,000 & 100 & 1,000 & 10,000 \\
+\midrule
+Transferred ridge, shift & 1,129 & 1,109 & 1,104 & 1,296 & 1,133 & 1,122 \\
+Transferred ridge, scale and shift & 563 & 546 & 545 & \underline{1,217} & \underline{576} & 552 \\
+Transferred ridge, residual fit & \underline{542} & 508 & \underline{495} & 2,718 & 752 & \textbf{503} \\
+Transferred ridge, residual fit (CV) & \textbf{521} & \underline{500} & 497 & 1,532 & 723 & \underline{509} \\
+\midrule
+Local ridge & 562 & 524 & 519 & 11,756 & 851 & 527 \\
+Local ridge (CV) & 576 & 524 & 519 & \textbf{1,194} & 680 & 527 \\
+Local LightGBM & -- & \textbf{496} & \textbf{446} & -- & \textbf{571} & 524 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

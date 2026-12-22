@@ -20,3 +20,10 @@ __pycache__/
 docs/report_so_far/*.aux
 docs/report_so_far/*.log
 docs/report_so_far/*.out
+report/latex/*.aux
+report/latex/*.bbl
+report/latex/*.blg
+report/latex/*.log
+report/latex/*.out
+report/latex/*.synctex.gz
+report/latex/main.pdf
