@@ -1,4 +1,4 @@
-<h1 align="center">Seeing the Seafloor from Space: Prediction of<br>Bathymetry from Satellite Gravity off Northwest Africa</h1>
+<h1 align="center">Seeing the Seafloor from Space: Prediction&nbsp;of<br>Bathymetry from Satellite Gravity off Northwest Africa</h1>
 
 <p align="center">
   <a href="https://github.com/ysfmerttyldz">Yusuf Mert Yıldız</a> &nbsp;&nbsp;&nbsp; <a href="https://github.com/JuL-sezaR">Sezer Aptourachman</a><br>
@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-  <img src="figures/slide_margin_3d.png" width="90%" alt="Predicted seafloor off Northwest Africa, seen from the southwest">
+  <img src="figures/readme_3d.png" width="90%" alt="Predicted seafloor off Northwest Africa, seen from the southwest">
 </p>
 <p align="center">
-  <em>The seafloor off Northwest Africa, predicted by ridge regression from satellite gravity and geological maps.<br>
-  Land is from GEBCO_2026. Heights are exaggerated 40 times.</em>
+  <b>The seafloor off Northwest Africa,</b> predicted by ridge regression from satellite gravity and geological maps.<br>
+  Land is from GEBCO_2026. Heights are exaggerated 40 times.
 </p>
 
 This is the official repository of our final report for the AID202 course. It contains the code, the data splits and the
@@ -46,11 +46,11 @@ the depth. The depth labels are from multibeam surveys of 99 cruises and cover 2
 never an input, since they may include our ship surveys.
 
 <p align="center">
-  <img src="report/latex/fig1_v17.png" width="100%" alt="Measured depth, satellite gravity, sediment thickness and the tile split of seed 0">
+  <img src="figures/readme_fig1.png" width="100%" alt="Measured depth, satellite gravity, sediment thickness and the tile split of seed 0">
 </p>
 <p align="center">
-  <em>Study area and evaluation setup. (a) Measured depth, available only along ship tracks. (b) Gravity from satellites,
-  available in every cell. (c) Sediment thickness. (d) Tile split of seed 0.</em>
+  <b>Figure 1 of the report.</b> (a) Measured depth, available only along ship tracks. (b) Gravity from satellites,
+  available in every cell. (c) Sediment thickness. (d) Tile split of seed 0.
 </p>
 
 We compare five models: a simplified version of the classical method of Smith and Sandwell (S&S\*), ridge regression,
@@ -65,18 +65,18 @@ if its mean is larger than its standard deviation over the seeds.
 
 ### Random versus spatial evaluation
 
-<p align="center">
-  <img src="report/latex/fig2_v17.png" width="100%" alt="Test RMSE under a random split and on held-out tiles, and test RMSE against the distance to the training data">
-</p>
-<p align="center">
-  <em>(a) Test RMSE on held-out tiles and under a random split, seeds 0–4. (b) Test RMSE when all training cells within a
-  given distance of each test cell are removed.</em>
-</p>
-
 Under a random split, LightGBM clearly outperforms ridge regression, with an error of 56 m compared to 340 m. On
 held-out tiles, the error of LightGBM is 6.5 times higher, while that of ridge regression is almost the same. This is
 because a random split leaves training cells right next to the test cells, so it is almost sufficient to know where a
 cell is. A low error under a random split thus does not mean that a model can predict depth far from ships.
+
+<p align="center">
+  <img src="figures/readme_fig2.png" width="100%" alt="Test RMSE under a random split and on held-out tiles, and test RMSE against the distance to the training data">
+</p>
+<p align="center">
+  <b>Figure 2 of the report.</b> (a) Test RMSE on held-out tiles and under a random split, seeds 0–4. (b) Test RMSE when
+  all training cells within a given distance of each test cell are removed.
+</p>
 
 ### Role of the inputs
 
@@ -84,45 +84,56 @@ Far from ships, most of the improvement is due to geological inputs and not to m
 ridge regression is only slightly better than predicting the mean training depth (1,097 m). Geology alone is not
 sufficient either, while both together reduce the error to about a third of that with gravity alone.
 
+<div align="center">
+
+<b>From Table 1 of the report.</b> Test RMSE (m) on held-out tiles, mean ± standard deviation (SD) over seeds 0–9.<br>
+Bold: best of these three; underlined: second best.
+
 | Inputs | Ridge ↓ | LightGBM ↓ |
 |:--|:-:|:-:|
 | Gravity | 1,030 ± 97.4 | 912 ± 89.9 |
-| Geology | 635 ± 115.6 | 613 ± 66.4 |
-| All inputs | 328 ± 63.4 | 370 ± 40.5 |
+| Geology | <ins>635 ± 115.6</ins> | <ins>613 ± 66.4</ins> |
+| All inputs | **328 ± 63.4** | **370 ± 40.5** |
 
-*Test RMSE (m) of ridge regression and LightGBM on held-out tiles, mean ± standard deviation over seeds 0–9.*
+</div>
 
 ### Model comparison
 
 The model matters much less than the inputs. LightGBM does not consistently outperform ridge regression. The two
-correction networks achieve a lower mean error on the tiles, but this improvement is not consistent.
+correction networks achieve a lower mean error on the tiles, but this improvement is not consistent. The table shows our
+five main models. Table 2 of the report also contains kriging and further variants, which were added after the holdout
+run.
 
-| Model | Development (seeds 0–9) ↓ | Holdout (seeds 10–14) ↓ | Latitude bands ↓ |
+<div align="center">
+
+<b>From Table 2 of the report.</b> Test RMSE (m) on held-out tiles (mean ± SD) and on latitude bands (mean of three).<br>
+Bold: best of these five; underlined: second best.
+
+| Model | Development ↓<br>(seeds 0–9) | Holdout ↓<br>(seeds 10–14) | Latitude<br>bands ↓ |
 |:--|:-:|:-:|:-:|
 | S&S\* | 674 ± 140.3 | 748 ± 45.9 | 1,278 |
 | Ridge | 328 ± 63.4 | 380 ± 21.1 | **427** |
 | LightGBM | 370 ± 40.5 | 390 ± 133.0 | 501 |
 | Ridge + MLP | **286 ± 50.1** | **333 ± 52.0** | 438 |
-| Ridge + U-Net | 298 ± 30.2 | 352 ± 48.5 | 428 |
+| Ridge + U-Net | <ins>298 ± 30.2</ins> | <ins>352 ± 48.5</ins> | <ins>428</ins> |
 
-*Test RMSE (m) on held-out tiles (mean ± standard deviation over the seeds) and on latitude bands (mean of three). Bold:
-best of these five models. Table 2 of the report also contains kriging and further variants, which were added after the holdout run.*
+</div>
 
 ### Example predictions and full map
-
-<p align="center">
-  <img src="report/latex/fig4_v17.png" width="100%" alt="Measured and predicted depth on a test tile, the predicted map of the whole area, its difference to GEBCO and a depth profile">
-</p>
-<p align="center">
-  <em>(a) Measured depth, (b) prediction of ridge regression with the MLP and (c) its error on a typical test tile.
-  (d) Ridge regression over the whole area and (e) its difference to GEBCO_2026. (f) Depth along a ship track in another
-  test tile.</em>
-</p>
 
 The remaining error is mostly a wrong depth over wide areas and not missing detail. All models have large errors in
 shallow water, and they fail where the inputs are outside the range of the training data, as on crust younger than the
 training data and in the Aegean Sea. With errors of several hundred metres, such maps can help to plan surveys but
 cannot replace them.
+
+<p align="center">
+  <img src="figures/readme_fig4.png" width="100%" alt="Measured and predicted depth on a test tile, the predicted map of the whole area, its difference to GEBCO and a depth profile">
+</p>
+<p align="center">
+  <b>Figure 4 of the report.</b> (a) Measured depth, (b) prediction of ridge regression with the MLP and (c) its error on
+  a typical test tile. (d) Ridge regression over the whole area and (e) its difference to GEBCO_2026. (f) Depth along a
+  ship track in another test tile.
+</p>
 
 ## Installation
 
@@ -142,6 +153,8 @@ network trains in a few minutes.
 
 All data are from public sources. Please cite the original sources when you use them.
 
+<div align="center">
+
 | Data | Used for | Source |
 |:--|:--|:--|
 | Multibeam surveys of 99 cruises | depth labels off Northwest Africa | [Tang and Krastel, 2026](https://doi.org/10.1594/PANGAEA.994084) |
@@ -150,6 +163,8 @@ All data are from public sources. Please cite the original sources when you use 
 | Age of the oceanic crust | seafloor age | [Seton et al., 2020](https://doi.org/10.1029/2020GC009214) |
 | GEBCO_2026 | land mask and external comparison | [GEBCO](https://www.gebco.net) |
 | EMODnet bathymetry, 2024 | depth labels in the Aegean Sea | [EMODnet](https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1) |
+
+</div>
 
 The labels and the gravity grids are already in this repository, in `data/`. The other grids are built once, in two
 steps:
@@ -208,7 +223,9 @@ be redrawn right after the installation.
 <summary><b>Figures 1–7</b></summary>
 <br>
 
-| figure | command | uses the results of |
+<div align="center">
+
+| Figure | Command | Uses the results of |
 |---|---|---|
 | **Figure 1**, study area and evaluation setup | `uv run python -m experiments.report_figures_v17 1 fig1.png` | no other script, only the grids in `data/` and the tile split of seed 0 |
 | **Figure 2**, random versus spatial evaluation | `uv run python -m experiments.report_figures_v17 2 fig2.png` | `src.split_comparison`, `controlled_leakage`, `controlled_leakage_classical`, `review27_kriging_near` |
@@ -218,6 +235,11 @@ be redrawn right after the installation.
 | **Figure 6**, larger distances to the training data | `uv run python -m experiments.report_figures_v17 6 fig6.png` | `review9_gap_size` |
 | **Figure 7**, two layouts of 1,000 local cells | `uv run python -m experiments.report_figures_v17 7 fig7.png` | `aegean_prepare` |
 
+</div>
+
+The pictures of this page are copies of Figures 1, 2 and 4 and of a 3D view from our slides, with even margins. They are
+made by `uv run python -m experiments.readme_figures`.
+
 </details>
 
 <details>
@@ -226,7 +248,9 @@ be redrawn right after the installation.
 
 The notes in brackets say which columns of the table a script makes. A script without a note makes all of them.
 
-| table | rows | script |
+<div align="center">
+
+| Table | Rows | Script |
 |---|---|---|
 | **Table 1**, role of the inputs | Mean training depth | `review17_mean_depth` (tiles), `review18_bands_inputs` (bands) |
 | | Gravity; Gravity and location; Geology; All inputs | `coords_baseline` |
@@ -257,6 +281,8 @@ The notes in brackets say which columns of the table a script makes. A script wi
 | **Table 6**, local calibration in the Aegean Sea | Rows without CV | `aegean_fewshot` (random), `aegean_fewshot_tracks` (clustered) |
 | | Rows with CV | `review29_local_penalty_cv` |
 
+</div>
+
 The second model in each row of Table 4 is from Table 1 or 2, or from the same script where the table says *same*.
 
 </details>
@@ -269,12 +295,16 @@ Two environment variables name existing folders for large temporary files: `GRID
 the input grids (about 2.5 GB) and `TMP26` for cell values and partial results. Set them first, for example with
 `$env:GRIDS = "D:/grids"` in PowerShell or `export GRIDS=/data/grids` in bash.
 
-| script | steps, in this order | folder |
+<div align="center">
+
+| Script | Steps, in this order | Folder |
 |---|---|---|
 | `review17_coast_profile` | `ridge`, `lgbm` | |
 | `review19_direct_networks` | `grids` (also needed for Figure 4 and Table 3), `mlp`, `unet` (GPU) | `GRIDS` |
 | `review26b_why_together` | `prepare` (also needed for `review28_regional_map`), `tiles`, `checks`, `lgbm 0 5`, `lgbm 5 10`, `lgbm bands`, `lgbm merge` | `TMP26` |
 | `review27_kriging_near` | `random 0` to `random 4`, `tiles 0` to `tiles 14`, `band 0` to `band 2`, `remove 0` to `remove 7`, `merge` | `TMP26` |
+
+</div>
 
 **Saved predictions.** Some scripts read saved test predictions, which are not in git. Figure 4, the three scripts of
 Figure 3, `review11_block_bootstrap` and `review21_tile_weighted` need `results/main_preds.npz` and
@@ -298,7 +328,7 @@ Download the file and open it in a browser; nothing has to be installed.
 ├── experiments/           scripts of the single experiments and of the figures
 ├── splits/                training, validation and test tiles of every seed
 ├── results/               results of every experiment (JSON)
-├── figures/               figures of the experiments and slides
+├── figures/               figures of the experiments, the slides and this page
 ├── docs/                  all commands, experiment log, holdout protocol, proposal and progress report
 ├── demo/                  interactive map
 ├── tests/                 tests of the splits, the leakage rules and the models
