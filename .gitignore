@@ -15,6 +15,7 @@ results/*.npz
 !results/predictions_seed0_test.npz
 __pycache__/
 .venv/
+.idea/
 
 # LaTeX build files
 docs/report_so_far/*.aux

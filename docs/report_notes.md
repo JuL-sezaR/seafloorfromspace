@@ -269,7 +269,7 @@ Model ranking:
   age (sets A–D), LightGBM beats ridge.
 - Interpretation: tree models use age to memorise regions, which does not transfer to new tiles; ridge
   can only use it as a smooth trend. Possibly note in the proposal that age is optional (it was optional
-  in TODO.md).
+  in docs/TODO.md).
 
 ### 7.3 Most skill comes from large-scale covariates, not short-wavelength gravity
 - LightGBM split-gain importance shares (seed 0; shares of training-loss reduction, not of RMSE):

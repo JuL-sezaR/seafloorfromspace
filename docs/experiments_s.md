@@ -110,7 +110,7 @@ data); it is never used to choose or tune a model for the main comparison.
 Sections S5–S7 were written on 30 Nov, before any S5–S7 run. Design:
 `docs/superpowers/specs/2026-11-29-s5-s7-design.md`; implementation plan:
 `docs/superpowers/plans/2026-11-29-s5-s7.md`. All three use seeds 0–9, which have been examined before, so they are
-**follow-ups, not confirmation**. Numbering follows `TODO.md`; **run order: S7, S6, S5** (S5 reads S7's predictions).
+**follow-ups, not confirmation**. Numbering follows `docs/TODO.md`; **run order: S7, S6, S5** (S5 reads S7's predictions).
 
 **Question.** Given a budget of ship legs inside an unseen tile, does choosing them cleverly beat choosing them at
 random?

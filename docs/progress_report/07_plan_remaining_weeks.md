@@ -1,7 +1,7 @@
 # 7. Plan for the remaining weeks
 
-> Draft for the progress report. Author: S. Source: `TODO.md` and `docs/report_notes.md` sections 8–9.
-> Dates are the course deadlines in `TODO.md`.
+> Draft for the progress report. Author: S. Source: `docs/TODO.md` and `docs/report_notes.md` sections 8–9.
+> Dates are the course deadlines in `docs/TODO.md`.
 
 ## Where we stand
 
