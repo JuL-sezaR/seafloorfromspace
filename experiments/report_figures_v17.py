@@ -1,9 +1,9 @@
 """
-Figures 1-4, 6 and 7 of the report, drawn at their printed size. As report_figures_v14.py, with larger text (8.2-9 pt), kriging in
+Figures 1-4 and 6-8 of the report, drawn at their printed size. As report_figures_v14.py, with larger text (8.2-9 pt), kriging in
 figure 2 (results/review27_kriging_near.json) and a new layout of figure 4 (maps in one row, the profile over the full width below).
 (Figure 5: aegean_figure_v17.py.)
 
-    python -m experiments.report_figures_v17 <1|2|3|4|6|7> out.png
+    python -m experiments.report_figures_v17 <1|2|3|4|6|7|8> out.png
 Figure 4 needs GRIDS=<folder written by review19_direct_networks grids>; the map is cached there.
 """
 import json
@@ -421,6 +421,58 @@ def fig7(out):
     fig.savefig(out, dpi=600, facecolor="white")
 
 
+def fig8(out):
+    """Appendix D: S2 (share of the training tiles) and S4 (depths revealed inside the test tiles), mean and SD of seeds 0-9."""
+    H = 1.95
+    fig, ax_in = canvas(H)
+    bot, top = 0.36, 0.18
+    rmse = lambda runs, key: np.array([r["rmse"] for r in runs[key]])
+    ax, bx = ax_in(0.47, bot, 2.22, H - bot - top), ax_in(3.16, bot, 2.30, H - bot - top)
+
+    def line(a, x, v, col, mk, ls="-", mfc=None, label=None):
+        a.errorbar(x, v.mean(1), yerr=v.std(1, ddof=1), color=col, lw=0, elinewidth=0.7, capsize=1.4, capthick=0.7)
+        a.plot(x, v.mean(1), color=col, marker=mk, ms=3.6, lw=1.2, ls=ls, mfc=mfc or col, label=label)
+        print(label, v.mean(1).round(0), v.std(1, ddof=1).round(0))
+
+    s2 = json.load(open("results/s2_label_efficiency.json"))["runs"]
+    shares = ("0.1", "0.25", "0.5", "1")
+    x = np.arange(len(shares))
+    for j, (key, label, col, mk) in enumerate((("Baseline 1", "S&S*", GREY, "o"), ("Ridge", "Ridge", BLUE, "s"),
+                                               ("LightGBM", "LightGBM", RED, "^"), ("Ridge + 1x1 MLP", "Ridge + MLP", GREEN, "D"))):
+        line(ax, x + (j - 1.5) * 0.08, np.array([rmse(s2, f"{key} @ {f}") for f in shares]), col, mk, label=label)
+    ax.set_xticks(x, ["10", "25", "50", "100"])
+    ax.set_xlim(-0.35, 3.35)
+    ax.set_ylim(0, 1900)
+    ax.set_yticks([0, 400, 800, 1200, 1600])
+    ax.set_xlabel("Training tiles kept (%)", labelpad=1.5)
+    ax.set_title("(a) Fewer training tiles", loc="left", pad=3)
+    ax.legend(loc="upper right", frameon=False, ncol=2, bbox_to_anchor=(1.0, 1.03), handletextpad=0.4, columnspacing=1.2, handlelength=1.6,
+              borderaxespad=0, labelspacing=0.3)
+
+    s4 = json.load(open("results/s4_sparse_soundings.json"))["runs"]
+    ks = (0, 10, 30, 100, 300, 1000)
+    x = np.arange(len(ks))
+    for j, (base, label, col, mk) in enumerate((("Baseline 1", "S&S*", GREY, "o"), ("Ridge", "Ridge", BLUE, "s"))):
+        for i, (pattern, name, ls) in enumerate((("scatter", "random", "-"), ("track", "one line", "--"))):
+            v = np.array([rmse(s4, f"{base} | K=0" if k == 0 else f"{base} + GP | {pattern} | K={k}") for k in ks])
+            line(bx, x + (2 * i + j - 1.5) * 0.06, v, col, mk, ls, "white" if i else None, f"{label}, {name}")
+    bx.set_xticks(x, ["0", "10", "30", "100", "300", "1,000"])
+    bx.set_xlim(-0.35, len(ks) - 0.6)
+    bx.set_ylim(0, 1080)
+    bx.set_yticks([0, 200, 400, 600, 800])
+    bx.set_xlabel("Depths revealed per test tile (at most)", labelpad=1.5)
+    bx.set_title("(b) Depths inside the test tiles", loc="left", pad=3)
+    bx.legend(loc="upper right", frameon=False, ncol=2, bbox_to_anchor=(1.0, 1.03), handletextpad=0.4, columnspacing=1.2, handlelength=1.9,
+              borderaxespad=0, labelspacing=0.3, fontsize=8.2)
+    for a in (ax, bx):
+        a.set_ylabel("Test RMSE (m)", labelpad=2)
+        a.grid(axis="y", color="0.88", lw=0.5)
+        a.set_axisbelow(True)
+        a.tick_params(length=2, pad=1.5)
+        despine(a)
+    fig.savefig(out, dpi=600, facecolor="white")
+
+
 if __name__ == "__main__":
-    {"1": fig1, "2": fig2, "3": fig3, "4": fig4, "6": fig6, "7": fig7}[sys.argv[1]](sys.argv[2])
+    {"1": fig1, "2": fig2, "3": fig3, "4": fig4, "6": fig6, "7": fig7, "8": fig8}[sys.argv[1]](sys.argv[2])
     print("saved", sys.argv[2])
