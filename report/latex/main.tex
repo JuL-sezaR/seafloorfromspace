@@ -378,4 +378,23 @@ Local LightGBM & -- & \textbf{496} & \textbf{446} & -- & \textbf{571} & 524 \\
 \end{tabularx}
 \end{table}
 
+\section{Training Coverage and Local Measurements}
+\label{app:coverage}
+This section describes four further experiments on seeds 0--9. We planned them in advance and ran them before the holdout run, except for one control. The first two study how many ship measurements the models need, for training and inside a new area (\cref{fig:coverage}). The other two study the quality of the gravity field and the wavelengths that the models predict well.
+
+First, we keep only 10, 25 or 50\% of the training tiles of each seed and use the same test cells every time (\cref{fig:coverage}a). With 25\% of the tiles, ridge regression achieves 401\,m and outperforms the classical method trained on all tiles (674\,m) in all ten seeds. A likely reason is that the classical method takes the regional depth from nearby ships, while the inputs of ridge regression are available everywhere. More tiles still help. We had expected ridge regression to change by less than 10\,m between 50 and 100\% of the tiles, but its error decreases from 360 to 328\,m, and the change is below 10\,m in only three seeds. With 10\% of the tiles, which are only about five, the result depends mostly on which tiles are kept (SD of 342\,m for ridge regression). The MLP has a lower mean error than ridge regression at every share, but its improvement is not consistent at any of them.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig8_v17.png}
+\caption{\textbf{How many ship measurements are needed?} Test RMSE (mean and SD over seeds 0--9) (a) when only a part of the training tiles is kept and (b) when some depths inside each test tile are revealed, as random cells or along one line, and used to correct the model. In (b), revealed cells are not scored. S\&S*: simplified classical method.}
+\label{fig:coverage}
+\end{figure}
+
+Second, we reveal some measured depths inside each test tile, either as random cells or along one east--west line, and correct the model with a Gaussian process fitted to its errors at these cells (\cref{fig:coverage}b). Its length scale and noise are chosen on the validation tiles. With 100 random cells per tile, the error of ridge regression decreases from 328 to 123\,m and that of the classical method from 674 to 145\,m, both in all ten seeds. One line helps much less. With 100 cells, ridge regression only reaches 286\,m, which is not a consistent improvement. A likely reason is that 82\% of the scored cells are then more than 25\,km from the line. Even up to 1,000 cells along a line (264\,m) help less than ten random cells (208\,m). This comparison is not fully fair, since many lines are shorter than the number of cells we ask for. Random cells are also an optimistic case, as ships measure along tracks. With one line, ridge regression remains about 200\,m better than the classical method, so a good model without local data matters most when the measurements are in one place. As in the Aegean Sea (\cref{app:local}), it is more important where we measure than how much. These errors use depths from the test tiles and cannot be compared with those in \cref{tab:main}.
+
+Third, since the errors tend to increase with the error of the satellite gravity field (\cref{fig:errors}e), we examine whether the models improve when they know this error. We add its logarithm as an input or use it to weight the training cells. Neither changes the mean RMSE of ridge regression or LightGBM by more than 10\,m. Only LightGBM with the additional input improves consistently (by 8\,m, in nine seeds). However, a control that we added after seeing this result shows that a randomly shuffled copy of the input, which contains no information, improves it as much (by 10\,m, also in nine seeds). Differences of about 10\,m between variants of LightGBM should thus not be interpreted.
+
+Finally, we compare predicted and measured depth along ship tracks at different wavelengths. We use the coherence, which is 1 if one signal is a scaled copy of the other and 0 if they are unrelated. We had expected ridge regression to be clearly better than the classical method at 40 to 60\,km and similar to it at 15 to 30\,km. This pattern does not appear in any seed. On east--west tracks of 57\,km, ridge regression has a higher coherence in all ten seeds both at 40 to 60\,km (0.49 compared to 0.34) and at 20 to 30\,km (0.49 compared to 0.31). We counted these seeds only after seeing the results. On north--south tracks, the difference is smaller and changes sign between seeds. The tracks are too short to show wavelengths above about 120\,km, which include most of the regional depth.
+
 \end{document}
