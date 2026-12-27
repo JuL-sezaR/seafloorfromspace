@@ -220,7 +220,7 @@ analyses that we added in December, after the holdout run. Figures 2, 3 and 6 ne
 be redrawn right after the installation.
 
 <details>
-<summary><b>Figures 1–7</b></summary>
+<summary><b>Figures 1–8</b></summary>
 <br>
 
 <div align="center">
@@ -234,6 +234,7 @@ be redrawn right after the installation.
 | **Figure 5**, the Aegean Sea | `uv run python -m experiments.aegean_figure_v17 fig5.png` | `aegean_prepare`, `aegean_fewshot`, `aegean_fewshot_tracks` |
 | **Figure 6**, larger distances to the training data | `uv run python -m experiments.report_figures_v17 6 fig6.png` | `review9_gap_size` |
 | **Figure 7**, two layouts of 1,000 local cells | `uv run python -m experiments.report_figures_v17 7 fig7.png` | `aegean_prepare` |
+| **Figure 8**, fewer training tiles and depths inside the test tiles | `uv run python -m experiments.report_figures_v17 8 fig8.png` | `s2_label_efficiency`, `s4_sparse_soundings` |
 
 </div>
 
