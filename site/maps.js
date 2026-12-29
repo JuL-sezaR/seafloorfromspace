@@ -77,7 +77,7 @@ async function compare(D) {
     $("#cmpRead").textContent = text;
   }
   function show() {
-    var t = M.tiles[idx], top = Math.max(t[ref].classical, t[ref].mlp, M.all[ref].classical), bars = function (v) { return [["Classical method", v.classical, "#8a929b"], ["Ridge + MLP", v.mlp, "#2f7fc4"]].map(function (b) { return '<div class="bar"><span>' + b[0] + "</span><b>" + num(b[1]) + ' m</b><i style="width:' + b[1] / top * 100 + "%;background:" + b[2] + '"></i></div>'; }).join(""); };
+    var t = M.tiles[idx], top = Math.max(t[ref].classical, t[ref].mlp, M.all[ref].classical), bars = function (v) { return [["Classical method", v.classical, "#c77700"], ["Ridge + MLP", v.mlp, "#b3261e"]].map(function (b) { return '<div class="bar"><span>' + b[0] + "</span><b>" + num(b[1]) + ' m</b><i style="width:' + b[1] / top * 100 + "%;background:" + b[2] + '"></i></div>'; }).join(""); };
     $("#cmpNumbers").innerHTML = "<h3>" + (ref === "ship" ? "Test RMSE" : "RMS difference to GEBCO") + "</h3><p>This tile (" + t.lat + "–" + (t.lat + 2) + "°N, " + -(t.lon + 2) + "–" + -t.lon + "°W)</p>" + bars(t[ref]) + "<p>All " + M.tiles.length + " tiles</p>" + bars(M.all[ref]);
     $("#cmpNote").textContent = ref === "ship" ? "Prediction minus ship measurement, shown only where ships measured." : "Prediction minus GEBCO_2026. GEBCO contains ship measurements in some places and is itself predicted in others, so this difference is not the error of the model.";
     read(); draw();
@@ -113,7 +113,7 @@ async function area(D) {
   function view() { var r = stage.getBoundingClientRect(), s = r.width / W * z, hw = r.width / 2 / s, hh = r.height / 2 / s; cx = hw * 2 >= W ? W / 2 : clamp(cx, hw, W - hw); cy = hh * 2 >= H ? H / 2 : clamp(cy, hh, H - hh); return { s: s, x: r.width / 2 - cx * s, y: r.height / 2 - cy * s, w: r.width, h: r.height, r: r }; }
   function draw() {
     asked = 0; var v = view(), q = sharp(canvas), c = q.c; c.imageSmoothingEnabled = v.s < 3; c.imageSmoothingQuality = "high"; c.drawImage(img, v.x, v.y, W * v.s, H * v.s);
-    c.font = "12px 'Segoe UI',system-ui,sans-serif"; c.lineJoin = "round";
+    c.font = "12px Archivo,system-ui,sans-serif"; c.lineJoin = "round";
     var line = function (x0, y0, x1, y1, t, tx, ty) { c.strokeStyle = "rgba(255,255,255,.28)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 3; c.strokeText(t, tx, ty); c.fillStyle = "#363636"; c.fillText(t, tx, ty); };
     var step = z > 6 ? 1 : z > 2.5 ? 2 : 5, i, p;
     for (i = Math.ceil(ext[0] / step) * step; i < ext[1]; i += step) { p = v.x + (i - ext[0]) / (ext[1] - ext[0]) * W * v.s; if (p > 30 && p < v.w - 50) line(p, 0, p, v.h, -i + "°W", p + 4, v.h - 8); }
@@ -165,7 +165,7 @@ async function area(D) {
 // ------------------------------------------------------------------------------------------ load each map when it comes near
 function when(id, file, name, run) {
   var root = document.getElementById(id), wait = root.querySelector(".wait");
-  var fail = function (e) { if (e) console.error(e); wait.hidden = false; wait.textContent = "The map could not be loaded. It needs a current version of Chrome, Edge, Firefox or Safari."; };
+  var fail = function (e) { if (e) console.error(e); wait.hidden = false; wait.textContent = "This figure could not be loaded. It needs a current version of Chrome, Edge, Firefox or Safari."; };
   var seen = new IntersectionObserver(function (es) {
     if (!es.some(function (e) { return e.isIntersecting; })) return; seen.disconnect();
     var s = document.createElement("script"); s.src = file; s.onerror = function () { fail(); };
@@ -173,6 +173,7 @@ function when(id, file, name, run) {
   }, { rootMargin: "900px" });
   seen.observe(root);
 }
+window.seafloor = { unpack: unpack, picture: picture, lut: lut, pick: pick, ramp: ramp, radios: radios, sharp: sharp, when: when };
 when("compare", "data/compare.js", "SEAFLOOR_COMPARE", compare);
 when("map", "data/map.js", "SEAFLOOR_MAP", area);
 })();
