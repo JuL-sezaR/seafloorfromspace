@@ -4,152 +4,113 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seeing the Seafloor from Space</title>
-<meta name="description" content="Prediction of bathymetry from satellite gravity off Northwest Africa. How far from ship measurements can we trust a predicted depth map?">
-<style>
-:root{--title:#363636;--text:#4a4a4a;--link:#1b74bf;--grey:#f5f5f5;--line:#dbdbdb}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;color-scheme:light}
-body{margin:0;background:#fff;color:var(--text);font:16px/1.6 "Noto Sans","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
-a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
-a:focus-visible,button:focus-visible{outline:3px solid #f0a53a;outline-offset:3px}
-h1,h2,.by,.tldr{font-family:"Google Sans","Product Sans","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;text-wrap:balance}
-h1,h2{color:var(--title);font-weight:600;line-height:1.15;text-align:center}
-header{text-align:center;padding:56px 20px 0}
-h1{font-size:clamp(1.8rem,4vw,3rem);max-width:960px;margin:0 auto 24px}
-.by{font-size:1.25rem;margin:0}.by a{margin:0 .5em;white-space:nowrap}
-.course{font-size:1.1rem;margin:4px 0 22px}
-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-nav a,.pill,button{display:inline-flex;align-items:center;gap:9px;padding:9px 20px;border:0;border-radius:99px;background:var(--title);color:#fff;font:inherit;line-height:1.4;cursor:pointer}
-nav a:hover,.pill:hover,button:hover{background:#1f1f1f;text-decoration:none}
-svg{width:18px;height:18px;fill:currentColor;flex:none}
-header figure{margin:36px auto 0;max-width:960px}
-header img{border-radius:8px}
-.tldr{font-size:1.25rem;line-height:1.45;max-width:860px;margin:22px auto 0}
-section{padding:44px 20px 12px}
-section>*{max-width:780px;margin-left:auto;margin-right:auto}
-h2{font-size:2rem;margin-top:0;margin-bottom:22px}
-p{margin-top:0;margin-bottom:18px;text-align:justify;hyphens:auto}
-header p,footer p{text-align:center;hyphens:none}
-figure{margin:26px auto;text-align:center}
-section>.wide{max-width:1060px}
-img{display:block;width:100%;height:auto;margin:0 auto}
-figcaption,caption{font-size:.92rem;line-height:1.5;max-width:780px;margin:12px auto 0}
-.band{background:var(--grey);margin-top:32px;padding-bottom:32px}
-.scroll{overflow-x:auto;margin-top:24px;margin-bottom:28px}
-table{border-collapse:collapse;margin:0 auto;font-variant-numeric:tabular-nums}
-caption{text-wrap:balance;caption-side:top;margin:0;padding-bottom:12px;text-align:center}
-th,td{padding:7px 16px;text-align:center;white-space:nowrap}
-th:first-child,td:first-child{text-align:left}
-thead th{color:var(--title);border-top:2px solid var(--title);border-bottom:1px solid var(--title)}
-tbody th{font-weight:400}tbody tr:last-child>*{border-bottom:2px solid var(--title)}
-b{color:var(--title)}u{text-underline-offset:3px}
-[hidden]{display:none!important}
-h3{font-size:1.02rem;color:var(--title);margin:0 0 6px;font-weight:600}
-.tool{max-width:1060px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
-.tool p{text-align:left;hyphens:none;margin-bottom:8px;font-size:.95rem;line-height:1.5}
-.stage{position:relative;overflow:hidden;border-radius:8px;background:#e9ecef;user-select:none;-webkit-user-select:none}
-.stage canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
-.wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#e9ecef;z-index:3}
-.seg{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:22px}
-.seg button,.stack button{background:#fff;color:var(--title);border:1px solid #b5b5b5}
-.seg button:hover,.stack button:hover{background:#ececec}
-.seg button[aria-checked=true],.stack button[aria-checked=true]{background:var(--title);color:#fff;border-color:var(--title)}
-.stack{display:grid;gap:8px;margin-bottom:16px}.stack button{justify-content:center}
-.ramp{height:12px;border-radius:2px;border:1px solid #0002}
-.ticks{display:flex;justify-content:space-between;font-size:.86rem;line-height:1.35;margin-top:4px;text-align:center}
-.key{display:inline-block;width:13px;height:13px;border-radius:2px;margin-right:8px;vertical-align:-1px}
-#cmpStage{aspect-ratio:1/1;cursor:ew-resize;touch-action:pan-y}
-.lab{position:absolute;top:12px;background:#fffffff0;color:var(--title);font-weight:600;padding:5px 12px;border-radius:99px;box-shadow:0 1px 5px #0003;pointer-events:none;transition:opacity .15s}
-#cmpLeft{left:12px}#cmpRight{right:12px}
-#cmpGrip{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 5px #0008;pointer-events:none}
-#cmpGrip::after{content:"\2039\2002\203A";position:absolute;top:50%;left:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff;color:var(--title);box-shadow:0 1px 8px #0007;font:600 22px/42px sans-serif;text-align:center}
-#cmpRange{position:absolute;inset:auto 0 0;width:100%;margin:0;opacity:0;pointer-events:none}
-#cmpStage:has(#cmpRange:focus-visible){outline:3px solid #f0a53a;outline-offset:3px}
-#cmpLocator{position:relative;max-width:230px;margin:0 auto 18px}
-#cmpLocator canvas{display:block;width:100%;border-radius:4px}
-#cmpTiles button{position:absolute;padding:0;border-radius:2px;background:#ffffff59;border:1.5px solid #fff}
-#cmpTiles button:hover{background:#ffffffb0}
-#cmpTiles button[aria-checked=true]{background:#f0a53ad9;border:2px solid #14202f}
-.bar{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:.95rem;margin-bottom:9px}.bar i{height:7px;border-radius:2px;min-width:2px}.bar i{grid-column:1}
-#cmpRead{min-height:3em;margin-top:12px}
-#mapStage{aspect-ratio:1213/1444}
-#mapCanvas{cursor:crosshair;touch-action:pan-x pan-y}
-.zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}
-.zoom button{width:42px;height:42px;padding:0;justify-content:center;border-radius:6px;background:#fff;color:var(--title);font-size:22px;box-shadow:0 1px 5px #0005}
-.zoom button:hover{background:#ececec}.zoom button:disabled{color:#aaa;cursor:default;background:#fff}
-#mapReset{font-size:12px}
-#mapHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#14202fe0;color:#fff;padding:10px 18px;border-radius:99px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}#mapHint.on{opacity:1}
-.more{text-align:center;margin-top:28px}.more p{text-align:center;hyphens:none;font-size:.95rem;margin-top:12px}
-.check{display:flex;gap:9px;align-items:center;margin:16px 0;cursor:pointer}.check input{width:18px;height:18px;margin:0;accent-color:var(--title)}
-#mapRead{border-top:1px solid #ccc;padding-top:14px;min-height:235px}
-dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0;font-size:.95rem}dd{margin:0;text-align:right}
-button.link{background:none;color:var(--link);padding:8px 0;border-radius:0}button.link:hover{background:none;text-decoration:underline}
-#citation>*{max-width:960px}#citation h2{text-align:left}
-pre{background:var(--grey);padding:18px 21px;overflow-x:auto;font:14px/1.5 Consolas,Menlo,monospace;margin-top:0;margin-bottom:0}
-footer{background:#fafafa;margin-top:48px;padding:40px 20px 56px;font-size:.92rem}
-footer p{max-width:780px;margin:0 auto 12px}
-@media(max-width:860px){.tool{grid-template-columns:minmax(0,1fr);gap:18px}}
-@media(max-width:600px){.seg button{width:100%;justify-content:center}.lab{font-size:.85rem}header{padding-top:36px}section{padding-top:36px}h2{font-size:1.6rem}p{text-align:left}.by a{display:block}.tldr{font-size:1.08rem}th,td{padding:6px 4px;font-size:.78rem}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-</style>
+<meta name="description" content="Predicting seafloor depth off Northwest Africa from satellite gravity, and testing how far from ship measurements the prediction can be trusted.">
+<meta property="og:title" content="Seeing the Seafloor from Space">
+<meta property="og:description" content="How far from a ship can a predicted depth map be trusted?">
+<meta property="og:image" content="https://jul-sezar.github.io/seafloorfromspace/images/margin_3d.png">
+<meta property="og:type" content="article">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2314406b'/%3E%3Cpath d='M3 12h26' stroke='%237fb2d9' stroke-width='2'/%3E%3Cpath d='M3 24c6 0 7-1 10-7l3-3 3 4c3 5 5 6 10 6' fill='none' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>Seeing the Seafloor from Space: Prediction of Bathymetry from Satellite Gravity off Northwest Africa</h1>
-  <p class="by"><a href="https://github.com/ysfmerttyldz">Yusuf Mert Yıldız</a> <a href="https://github.com/JuL-sezaR">Sezer Aptourachman</a></p>
-  <p class="course">AID202, Fall 2026</p>
-  <nav aria-label="Links">
-    <a href="report.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v14H4V4a2 2 0 0 1 2-2zm7 1.5V9h5.5zM8 13v1.6h8V13zm0 4v1.6h8V17z"/></svg>Paper</a>
-    <a href="https://github.com/JuL-sezaR/seafloorfromspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.700 6.300 3 12l5.700 5.700 1.500-1.500L6 12l4.200-4.200zm6.600 0-1.500 1.500L18 12l-4.200 4.200 1.500 1.500L21 12z"/></svg>Code</a>
-    <a href="#compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 3 5.2V21l6-2.2 6 2.2 6-2.2V3l-6 2.2zm.8 2.2 4.4 1.6v12L9.800 17.200z"/></svg>Interactive maps</a>
-    <a href="#data"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c4.700 0 8 1.500 8 3.500S16.700 9 12 9 4 7.500 4 5.500 7.300 2 12 2zM4 8.300C5.700 9.900 8.700 10.700 12 10.700s6.300-.8 8-2.400V12c0 2-3.300 3.500-8 3.500S4 14 4 12zm0 6.500c1.700 1.600 4.700 2.400 8 2.400s6.300-.8 8-2.400v3.700c0 2-3.300 3.500-8 3.500s-8-1.500-8-3.500z"/></svg>Data</a>
-  </nav>
-  <figure>
-    <img src="images/margin_3d.png" width="2000" height="1090" alt="Predicted seafloor off Northwest Africa, seen from the southwest. Heights are exaggerated 40 times.">
-  </figure>
-  <p class="tldr">We predict the depth of the seafloor from satellite gravity and geological maps, and we test how far from ship measurements the prediction can be trusted.</p>
+<a class="skip" href="#main">Skip to the report</a>
+
+<header class="cover">
+  <div class="cover-in">
+    <h1>Seeing the Seafloor from Space</h1>
+    <p class="subtitle">Prediction of bathymetry from satellite gravity off Northwest Africa</p>
+    <p class="by"><a href="https://github.com/ysfmerttyldz">Yusuf Mert Yıldız</a> and <a href="https://github.com/JuL-sezaR">Sezer Aptourachman</a></p>
+    <p class="course">Course project in AID202, Fall 2026</p>
+    <ul class="links">
+      <li><a href="report.pdf">Full report (PDF)</a></li>
+      <li><a href="https://github.com/JuL-sezaR/seafloorfromspace">Code on GitHub</a></li>
+      <li><a href="demo.html">Full-screen demo</a></li>
+    </ul>
+  </div>
 </header>
-<main>
-<section id="abstract">
-  <h2>Abstract</h2>
-  <p>Accurate maps of seafloor depth (bathymetry) are essential for ocean modelling and navigation, but ships have measured only a small part of the ocean floor. The rest is predicted from satellite gravity. However, prediction models are often tested close to their training data, where they appear more accurate than they are far from ships. To address this issue, we evaluate a classical method, ridge regression, LightGBM and two neural networks on large regions held out from training off Northwest Africa. Our results show that LightGBM clearly outperforms ridge regression under a random split, but not on held-out regions, where the inputs matter more than the model. Adding sediment thickness, seafloor age and distance to the coast to gravity reduces the error of ridge regression from 1,030 to 328 m, and by about as much on splits kept for the end. Neither gravity nor geology is sufficient alone. A small neural network that corrects ridge regression reduces the mean error further, but not consistently. The models have large errors in shallow water, on crust younger than the training data and in another sea. These results show that depth maps should be evaluated at the distances where they will be used, and that far from ships, better inputs improve the predictions more than a more complex model.</p>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#summary">Summary</a></li>
+    <li><a href="#data">1 The data and the test</a></li>
+    <li><a href="#distance">2 Distance from ships</a></li>
+    <li><a href="#inputs">3 Inputs and models</a></li>
+    <li><a href="#soundings">4 A few more soundings</a></li>
+    <li><a href="#aegean">5 Another sea</a></li>
+    <li><a href="#maps">6 The maps</a></li>
+    <li><a href="#limits">7 Limits</a></li>
+    <li><a href="#cite">Data and citation</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+<section id="summary">
+  <h2 class="hidden">Summary</h2>
+  <p class="lead">We predict seafloor depth from satellite gravity and geological maps, and test it on regions hidden from training. Adding geology reduces the error of a linear model from 1,030&nbsp;m to 328&nbsp;m.</p>
+
+  <figure class="wide" id="figDistance">
+    <figcaption><b>Figure 1.</b> Test error when every training cell within a given distance of each test cell is removed. Lower is better. Move the slider to compare the methods at one distance.</figcaption>
+    <ul class="legend" aria-hidden="true">
+      <li><svg viewBox="0 0 26 12"><path class="s-classical" d="M0 6h26"/><circle class="f-classical" cx="13" cy="6" r="4.5"/></svg>Classical method</li>
+      <li><svg viewBox="0 0 26 12"><path class="s-kriging" d="M0 6h26"/><path class="f-kriging" d="M13 .5 18.5 6 13 11.500 7.500 6z"/></svg>Kriging</li>
+      <li><svg viewBox="0 0 26 12"><path class="s-ridge" d="M0 6h26"/><path class="f-ridge" d="M9 2h8v8H9z"/></svg>Ridge regression</li>
+      <li><svg viewBox="0 0 26 12"><path class="s-lgbm" d="M0 6h26"/><path class="f-lgbm" d="M13 .8 18.200 10H7.800z"/></svg>LightGBM</li>
+    </ul>
+    <div class="plot" id="distPlot"></div>
+    <input type="range" id="distRange" min="0" max="8" value="4" aria-label="Distance to the nearest training cell">
+    <p class="readout" id="distRead" aria-live="polite"></p>
+    <details><summary>Show the numbers</summary><div class="scroll" id="distTable"></div></details>
+  </figure>
+
+  <details class="abstract">
+    <summary>Read the abstract</summary>
+    <p>Accurate maps of seafloor depth (bathymetry) are essential for ocean modelling and navigation, but ships have measured only a small part of the ocean floor. The rest is predicted from satellite gravity. However, prediction models are often tested close to their training data, where they appear more accurate than they are far from ships. To address this issue, we evaluate a classical method, ridge regression, LightGBM and two neural networks on large regions held out from training off Northwest Africa. Our results show that LightGBM clearly outperforms ridge regression under a random split, but not on held-out regions, where the inputs matter more than the model. Adding sediment thickness, seafloor age and distance to the coast to gravity reduces the error of ridge regression from 1,030 to 328 m, and by about as much on splits kept for the end. Neither gravity nor geology is sufficient alone. A small neural network that corrects ridge regression reduces the mean error further, but not consistently. The models have large errors in shallow water, on crust younger than the training data and in another sea. These results show that depth maps should be evaluated at the distances where they will be used, and that far from ships, better inputs improve the predictions more than a more complex model.</p>
+  </details>
 </section>
 
-<section id="approach">
-  <h2>Approach</h2>
-  <p>We treat depth prediction as a regression problem. For each cell of a grid of about 480 m, a model takes nine maps of satellite gravity and three geological maps (sediment thickness, seafloor age and distance to the coast) and predicts the depth. The depth labels are from multibeam surveys of 99 cruises and cover 2.98 million cells. We compare a simplified version of the classical method of Smith and Sandwell (S&amp;S*), ridge regression, LightGBM, and two networks, an MLP and a U-Net, that learn the error of ridge regression. We test them on tiles of 2°×2° that are held out with a buffer of 16 km, on whole latitude bands and in the Aegean Sea.</p>
+<section id="data">
+  <h2>1 The data and the test</h2>
+  <p>For each cell of a grid of about 480&nbsp;m, a model takes nine maps of satellite gravity and three geological maps (sediment thickness, seafloor age and distance to the coast) and predicts the depth. The true depths come from ship surveys (multibeam echo sounding) of 99 cruises and cover 2.98 million cells.</p>
   <figure class="wide">
-    <img loading="lazy" src="images/fig1.png" width="2000" height="783" alt="Measured depth, satellite gravity, sediment thickness and the tile split of seed 0">
-    <figcaption>(a) Measured depth, available only along ship tracks. (b) Gravity from satellites, available in every cell. (c) Sediment thickness. (d) Training, validation and test tiles of one split.</figcaption>
+    <img loading="lazy" src="images/margin_3d.png" width="2000" height="1090" alt="Predicted seafloor off Northwest Africa, seen from the southwest. Heights are exaggerated 40 times.">
+    <figcaption><b>Figure 2.</b> The predicted seafloor of the study area, seen from the southwest. Heights are exaggerated 40 times.</figcaption>
+  </figure>
+  <p>We compare a simplified version of the classical method of Smith and Sandwell, ridge regression (a linear model), LightGBM (many small decision trees), and two neural networks that learn the error of ridge regression. In Figure&nbsp;1, kriging, which interpolates nearby measurements, is added for comparison.</p>
+  <p>The test regions are tiles of 2° by 2°, about 220&nbsp;km wide, with a 16&nbsp;km strip around them removed from training. We also hold out whole latitude bands, and try a second sea, the Aegean. All errors are root mean square errors (RMSE): the typical size of a miss in metres, with large misses counting more.</p>
+  <figure class="wide">
+    <a href="images/fig1.png"><img loading="lazy" src="images/fig1.png" width="2000" height="783" alt="Measured depth, satellite gravity, sediment thickness and the tile split"></a>
+    <figcaption><b>Figure 3.</b> (a) Measured depth, available only along ship tracks. (b) Gravity from satellites, available in every cell. (c) Sediment thickness. (d) Training, validation and test tiles of one split. Select the figure to open it full size.</figcaption>
   </figure>
 </section>
 
-<section id="results">
-  <h2>A random split hides the real error</h2>
-  <p>Under a random split, LightGBM clearly outperforms ridge regression, with an error of 56 m compared to 340 m. On held-out tiles, the error of LightGBM is 6.5 times higher, while that of ridge regression is almost the same. This is because a random split leaves training cells right next to the test cells, so it is almost sufficient to know where a cell is. A low error under a random split thus does not mean that a model can predict depth far from ships.</p>
-  <figure class="wide">
-    <img loading="lazy" src="images/fig2.png" width="2000" height="652" alt="Test RMSE under a random split and on held-out tiles, and test RMSE against the distance to the training data">
-    <figcaption>(a) Test RMSE on held-out tiles and under a random split, seeds 0–4. (b) Test RMSE when all training cells within a given distance of each test cell are removed.</figcaption>
-  </figure>
+<section id="distance">
+  <h2>2 Distance from ships</h2>
+  <p>A common way to test a model is to pick test cells at random. Then every test cell has training cells right next to it, and it is almost enough to know where a cell is. Under such a random split, LightGBM has an error of 56&nbsp;m and ridge regression one of 340&nbsp;m. On held-out tiles the error of LightGBM is 6.5 times higher, while that of ridge regression is almost the same.</p>
+  <p>Figure&nbsp;1 shows the same effect step by step. Kriging is the most accurate up to about 4&nbsp;km and LightGBM from 16 to 64&nbsp;km. The lead of LightGBM over ridge regression ends at about 100&nbsp;km for isolated test cells, and already at 30 to 50&nbsp;km inside held-out tiles.</p>
+  <p>Real gaps are often wider than that: in our area, half of the cells without a measurement are more than 59&nbsp;km from one, and 30% are more than 200&nbsp;km away. A low error under a random split therefore does not mean that a model can predict depth far from ships.</p>
 </section>
 
-<section>
-  <h2>Better inputs matter more than a better model</h2>
-  <p>Far from ships, most of the improvement is due to geological inputs and not to more complex models. With gravity alone, ridge regression is only slightly better than predicting the mean training depth (1,097 m). Geology alone is not sufficient either, while both together reduce the error of ridge regression to about a third of that with gravity alone.</p>
+<section id="inputs">
+  <h2>3 Inputs and models</h2>
+  <p>Far from ships, most of the improvement comes from the geological maps and not from more complex models. With gravity alone, ridge regression is only slightly better than predicting the mean training depth (1,097&nbsp;m). Geology alone is not enough either, while both together cut the error to about a third of that with gravity alone.</p>
   <div class="scroll"><table>
-    <caption>Test RMSE (m) on held-out tiles, mean ± standard deviation (SD) over seeds 0–9.<br>Bold: best of these three; underlined: second best.</caption>
-    <thead><tr><th scope="col">Inputs</th><th scope="col">Ridge ↓</th><th scope="col">LightGBM ↓</th></tr></thead>
+    <caption><b>Table 1.</b> Test RMSE (m) on held-out tiles, mean ± standard deviation over splits 0–9. Lower is better. Bold: best of the three input sets; underlined: second best.</caption>
+    <thead><tr><th scope="col">Inputs</th><th scope="col">Ridge</th><th scope="col">LightGBM</th></tr></thead>
     <tbody>
       <tr><th scope="row">Gravity</th><td>1,030 ± 97.4</td><td>912 ± 89.9</td></tr>
       <tr><th scope="row">Geology</th><td><u>635 ± 115.6</u></td><td><u>613 ± 66.4</u></td></tr>
       <tr><th scope="row">All inputs</th><td><b>328 ± 63.4</b></td><td><b>370 ± 40.5</b></td></tr>
     </tbody></table></div>
-  <p>In contrast, the choice of the model matters much less. LightGBM does not consistently outperform ridge regression. The two correction networks achieve a lower mean error on the tiles, but this improvement is not consistent. The holdout seeds were evaluated once at the end, with the models and the decision rule fixed beforehand. They are not fully independent, since their test tiles partly overlap with those of the development seeds.</p>
+  <p>The choice of model matters much less. LightGBM does not consistently outperform ridge regression. The two correction networks have a lower mean error on the tiles, but not consistently. The holdout splits were evaluated once at the end, with the models and the decision rule fixed beforehand. They are not fully independent, since their test tiles partly overlap with those of the earlier splits.</p>
   <div class="scroll"><table>
-    <caption>Test RMSE (m) on held-out tiles (mean ± SD) and on latitude bands (mean of three).<br>Bold: best of these five; underlined: second best.</caption>
-    <thead><tr><th scope="col">Model</th><th scope="col">Development ↓<br>(seeds 0–9)</th><th scope="col">Holdout ↓<br>(seeds 10–14)</th><th scope="col">Latitude<br>bands ↓</th></tr></thead>
+    <caption><b>Table 2.</b> Test RMSE (m) on held-out tiles (mean ± standard deviation) and on latitude bands (mean of three). Lower is better. Bold: best; underlined: second best.</caption>
+    <thead><tr><th scope="col">Model</th><th scope="col">Development<br>(splits 0–9)</th><th scope="col">Holdout<br>(splits 10–14)</th><th scope="col">Latitude<br>bands</th></tr></thead>
     <tbody>
-      <tr><th scope="row">S&amp;S*</th><td>674 ± 140.3</td><td>748 ± 45.9</td><td>1,278</td></tr>
+      <tr><th scope="row">Classical (S&amp;S*)</th><td>674 ± 140.3</td><td>748 ± 45.9</td><td>1,278</td></tr>
       <tr><th scope="row">Ridge</th><td>328 ± 63.4</td><td>380 ± 21.1</td><td><b>427</b></td></tr>
       <tr><th scope="row">LightGBM</th><td>370 ± 40.5</td><td>390 ± 133.0</td><td>501</td></tr>
       <tr><th scope="row">Ridge + MLP</th><td><b>286 ± 50.1</b></td><td><b>333 ± 52.0</b></td><td>438</td></tr>
@@ -157,64 +118,110 @@ footer p{max-width:780px;margin:0 auto 12px}
     </tbody></table></div>
 </section>
 
-<section>
-  <h2>Predictions and limits</h2>
-  <p>The remaining error is mostly a wrong depth over wide areas and not missing detail. All models have large errors in shallow water, and they fail where the inputs are outside the range of the training data, as on crust younger than the training data and in the Aegean Sea. With errors of several hundred metres, such maps can help to plan surveys but cannot replace them.</p>
+<section id="soundings">
+  <h2>4 A few more soundings</h2>
+  <p>What if a ship could measure a little inside an unmapped region? We reveal some depths inside each test tile and correct ridge regression with a model of its errors at those cells (a Gaussian process). The cells are either scattered at random or lie along one east–west ship line.</p>
+  <figure class="wide" id="figSoundings">
+    <figcaption><b>Figure 4.</b> Error of the prediction on one test tile as depths are revealed (dots). Colour shows the error at the depths not yet revealed. This tile was chosen because ridge regression does worst on it and a ship line crosses it, so it is not typical.</figcaption>
+    <div class="stepper">
+      <button type="button" id="sndPlay">Play the steps</button>
+      <input type="range" id="sndRange" min="0" max="19" value="0" aria-label="Number of revealed depths">
+      <output id="sndCount" for="sndRange">0 depths revealed</output>
+    </div>
+    <div class="pair">
+      <div><h3>Scattered points</h3><div class="tile"><canvas id="sndScatter" role="img" aria-label="Error map with scattered revealed depths"></canvas></div><p class="big" id="sndScatterN" aria-live="polite">–</p></div>
+      <div><h3>One ship line</h3><div class="tile"><canvas id="sndTrack" role="img" aria-label="Error map with depths revealed along one line"></canvas></div><p class="big" id="sndTrackN" aria-live="polite">–</p></div>
+    </div>
+    <div class="scale"><div class="ramp" id="sndRamp"></div><div class="ticks"><span>600 m too deep</span><span>0</span><span>600 m too shallow</span></div></div>
+    <p class="wait">Loading the figure…</p>
+  </figure>
+  <div class="scroll"><table>
+    <caption><b>Table 3.</b> Test RMSE (m) of ridge regression with depths revealed in the test tiles, mean over all tiles and splits 0–9. A ship line has fewer cells than asked for in many tiles.</caption>
+    <thead><tr><th scope="col">Revealed depths per tile</th><th scope="col">0</th><th scope="col">10</th><th scope="col">30</th><th scope="col">100</th><th scope="col">300</th><th scope="col">1,000</th></tr></thead>
+    <tbody id="sndMean"></tbody></table></div>
+  <p>A hundred scattered depths cut the error from 328 to 123&nbsp;m. A hundred cells along one line only reach 286&nbsp;m, which is not a consistent improvement: most cells of the tile are still far from the line. Scattered points are the optimistic case, since real ships measure along tracks. Where we measure matters more than how much.</p>
+</section>
+
+<section id="aegean">
+  <h2>5 Another sea</h2>
+  <p>Trained off Northwest Africa and used in the Aegean, the learned relations fail. Ridge regression then predicts depths about 1.5&nbsp;km too deep, because it learned the depths of a deep ocean margin, and does worse than simply guessing the mean Aegean depth.</p>
+  <figure class="wide" id="figAegean">
+    <figcaption><b>Figure 5.</b> Test RMSE in the Aegean Sea (m), (a) without local measurements and (b) with transferred ridge regression corrected on a number of local cells. Both panels share one scale.</figcaption>
+    <h3>(a) No local measurements used for correction</h3>
+    <div class="bars" id="aegBars"></div>
+    <h3>(b) With local cells to correct the transferred model</h3>
+    <div class="seg" id="aegMode" role="radiogroup" aria-label="How the local cells are laid out"></div>
+    <div class="bars" id="aegLocal" aria-live="polite"></div>
+  </figure>
+  <p>A few local depths help a lot if they are spread out. With 1,000 cells in clusters, as in real surveys, the corrected model is still worse than with 100 scattered ones (752 against 542&nbsp;m). In a new sea, it may thus be better to measure many places than a few places densely.</p>
+</section>
+
+<section id="maps">
+  <h2>6 The maps</h2>
+  <p>Ridge regression with a small neural network has the lowest mean error of our models on splits 0–9. Below it is compared with the classical method on test tiles that neither was trained on. Against the ship measurements it has the lower error on nine of the 11 tiles.</p>
+
+  <figure class="wide" id="compare">
+    <figcaption><b>Figure 6.</b> Classical method and Ridge + MLP on the same test tile. Drag across the map.</figcaption>
+    <div class="seg" id="cmpMode" role="radiogroup" aria-label="What to compare with"></div>
+    <div class="tool">
+      <div>
+        <div class="stage" id="cmpStage">
+          <canvas id="cmpCanvas" aria-hidden="true"></canvas>
+          <span class="lab" id="cmpLeft">Classical method</span><span class="lab" id="cmpRight">Ridge + MLP</span>
+          <div id="cmpGrip"></div>
+          <input type="range" id="cmpRange" min="0" max="100" value="50" aria-label="Slider between the classical method and Ridge + MLP">
+          <div class="wait">Loading the comparison…</div>
+        </div>
+        <p id="cmpRead" aria-live="off"></p>
+      </div>
+      <div>
+        <h3>Choose a test tile</h3>
+        <div id="cmpLocator"><div id="cmpTiles" role="radiogroup" aria-label="Test tile"></div></div>
+        <div id="cmpNumbers"></div>
+        <div class="ramp" id="cmpRamp"></div>
+        <div class="ticks"><span>−1,000 m<br>deeper</span><span>0</span><span>+1,000 m<br>shallower</span></div>
+        <p id="cmpNote"></p>
+      </div>
+    </div>
+  </figure>
+
+  <figure class="wide" id="map">
+    <figcaption><b>Figure 7.</b> Depth predicted by ridge regression over the whole area. It was fitted to all ship measurements, so this map is not a test, and it must not be used for navigation.</figcaption>
+    <div class="tool">
+      <div class="stage" id="mapStage">
+        <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Map of the predicted depth. Use the plus and minus keys to zoom and the arrow keys to move."></canvas>
+        <div class="zoom"><button type="button" id="mapIn" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg></button><button type="button" id="mapOut" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12"/></svg></button><button type="button" id="mapReset" aria-label="Show the whole map">All</button></div>
+        <div id="mapHint" aria-hidden="true"></div>
+        <div class="wait">Loading the map…</div>
+      </div>
+      <div>
+        <div class="stack" id="mapLayers" role="radiogroup" aria-label="Layer"></div>
+        <div id="mapLegend"></div>
+        <label class="check"><input type="checkbox" id="mapShips">Show where ships measured</label>
+        <div id="mapRead"></div>
+      </div>
+    </div>
+  </figure>
+  <p><a href="demo.html">The full-screen demo</a> also shows the width of the prediction interval and the predictions on every test tile. It works best on a computer.</p>
+</section>
+
+<section id="limits">
+  <h2>7 Limits</h2>
+  <p>The remaining error is mostly a wrong depth over wide areas and not missing detail. All models have large errors in shallow water and on small seamounts, and they fail where the inputs are outside the range of the training data, as on crust younger than the training data and in the Aegean Sea. With errors of several hundred metres, such maps can help to plan surveys but cannot replace them.</p>
   <figure class="wide">
-    <img loading="lazy" src="images/fig4.png" width="2000" height="1034" alt="Measured and predicted depth on a test tile, the predicted map of the whole area, its difference to GEBCO and a depth profile">
-    <figcaption>(a) Measured depth, (b) prediction of ridge regression with the MLP and (c) its error on a typical test tile. (d) Ridge regression over the whole area and (e) its difference to GEBCO_2026. (f) Depth along a ship track in another test tile.</figcaption>
+    <a href="images/fig4.png"><img loading="lazy" src="images/fig4.png" width="2000" height="1034" alt="Measured and predicted depth on a test tile, the predicted map of the whole area, its difference to GEBCO and a depth profile"></a>
+    <figcaption><b>Figure 8.</b> (a) Measured depth, (b) prediction of Ridge + MLP and (c) its error on a typical test tile. (d) Ridge regression over the whole area and (e) its difference to GEBCO_2026. (f) Depth along a ship track in another test tile. Select the figure to open it full size.</figcaption>
   </figure>
 </section>
 
-<section id="compare" class="band">
-  <h2>Classical method versus our best model</h2>
-  <p>We compare the classical method with Ridge + MLP, which has the lowest mean error of all our models on the development seeds 0–9. Drag the slider to see both on the same test tile. The models were not trained on any of these tiles. Compared to the ship measurements, our model has a lower error than the classical method on nine of the 11 tiles.</p>
-  <div class="seg" id="cmpMode" role="radiogroup" aria-label="What to compare with"></div>
-  <div class="tool">
-    <div>
-      <div class="stage" id="cmpStage">
-        <canvas id="cmpCanvas" aria-hidden="true"></canvas>
-        <span class="lab" id="cmpLeft">Classical method</span><span class="lab" id="cmpRight">Ridge + MLP</span>
-        <div id="cmpGrip"></div>
-        <input type="range" id="cmpRange" min="0" max="100" value="50" aria-label="Slider between the classical method and Ridge + MLP">
-        <div class="wait">Loading the comparison…</div>
-      </div>
-      <p id="cmpRead" aria-live="off"></p>
-    </div>
-    <div>
-      <h3>Choose a test tile</h3>
-      <div id="cmpLocator"><div id="cmpTiles" role="radiogroup" aria-label="Test tile"></div></div>
-      <div id="cmpNumbers"></div>
-      <div class="ramp" id="cmpRamp"></div>
-      <div class="ticks"><span>−1,000 m<br>deeper</span><span>0</span><span>+1,000 m<br>shallower</span></div>
-      <p id="cmpNote" style="margin-top:12px"></p>
-    </div>
-  </div>
-</section>
-
-<section id="map">
-  <h2>Interactive map</h2>
-  <p>The map shows the depth that ridge regression predicts for the whole area. The model was fitted to all ship measurements, so this map is not a test. It must not be used for navigation.</p>
-  <div class="tool">
-    <div class="stage" id="mapStage">
-      <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Map of the predicted depth. Use the plus and minus keys to zoom and the arrow keys to move."></canvas>
-      <div class="zoom"><button type="button" id="mapIn" aria-label="Zoom in">+</button><button type="button" id="mapOut" aria-label="Zoom out">−</button><button type="button" id="mapReset" aria-label="Show the whole map">Reset</button></div>
-      <div id="mapHint" aria-hidden="true"></div>
-      <div class="wait">Loading the map…</div>
-    </div>
-    <div>
-      <div class="stack" id="mapLayers" role="radiogroup" aria-label="Layer"></div>
-      <div id="mapLegend"></div>
-      <label class="check"><input type="checkbox" id="mapShips">Show where ships measured</label>
-      <div id="mapRead"></div>
-    </div>
-  </div>
-  <div class="more"><a class="pill" href="demo.html" target="_blank" rel="noopener">Open the detailed demo</a>
-  <p>The demo fills the whole window. It also shows the width of the prediction interval and the predicted depth of both methods on every test tile. It works best on a computer.</p></div>
-</section>
-
-<section id="citation">
-  <h2>BibTeX</h2>
+<section id="cite">
+  <h2>Data and citation</h2>
+  <ul class="refs">
+    <li>Ship surveys: <a href="https://doi.org/10.1594/PANGAEA.994084">Tang and Krastel (2026)</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> and averaged on our grid.</li>
+    <li>Satellite gravity: <a href="https://topex.ucsd.edu/pub/global_grav_1min/">Sandwell et al. (2021)</a>.</li>
+    <li>Sediment thickness: <a href="https://doi.org/10.1029/2018GC008115">Straume et al. (2019)</a>. Seafloor age: <a href="https://doi.org/10.1029/2020GC009214">Seton et al. (2020)</a>.</li>
+    <li>Global depth map: <a href="https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa">GEBCO_2026 Grid</a>. Aegean depths: <a href="https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1">EMODnet bathymetry (2024)</a>.</li>
+  </ul>
 <pre>@misc{yildiz2026seafloor,
   title  = {Seeing the Seafloor from Space: Prediction of Bathymetry
             from Satellite Gravity off Northwest Africa},
@@ -224,10 +231,9 @@ footer p{max-width:780px;margin:0 auto 12px}
 }</pre>
 </section>
 </main>
-<footer id="data">
-  <p>Data: multibeam surveys by <a href="https://doi.org/10.1594/PANGAEA.994084">Tang and Krastel (2026)</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> and averaged on our grid; satellite gravity by <a href="https://topex.ucsd.edu/pub/global_grav_1min/">Sandwell et al. (2021)</a>; sediment thickness by <a href="https://doi.org/10.1029/2018GC008115">Straume et al. (2019)</a>; seafloor age by <a href="https://doi.org/10.1029/2020GC009214">Seton et al. (2020)</a>; <a href="https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa">GEBCO_2026 Grid</a>; <a href="https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1">EMODnet bathymetry (2024)</a>.</p>
-  <p>The layout of this page follows the project page of <a href="https://nerfies.github.io/">Nerfies</a>.</p>
-</footer>
+</div>
 <script src="maps.js"></script>
+<script src="data/figures.js"></script>
+<script src="figures.js"></script>
 </body>
 </html>
