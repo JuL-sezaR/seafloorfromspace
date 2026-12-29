@@ -28,3 +28,6 @@ report/latex/*.log
 report/latex/*.out
 report/latex/*.synctex.gz
 report/latex/main.pdf
+
+# built project page (local preview and publishing)
+_site/
