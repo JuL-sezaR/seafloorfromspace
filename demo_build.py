@@ -221,13 +221,8 @@ def _track_order(rr, cc):
     return run[np.argsort(np.abs(np.arange(run.size) - run.size // 2), kind="stable")]
 
 
-def build_gif():
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from matplotlib.colors import LinearSegmentedColormap
-    from PIL import Image
-
+def reveal_states():
+    """The S4 tile: cells, reveal orders and state(pattern, k) -> (error map values, revealed indices, rmse). Seed 0."""
     import src.cnn as cnn
     from experiments.s4_sparse_soundings import _bases_for, _ctx, gp_correct
     from src.split import ROLE_TEST
@@ -256,6 +251,17 @@ def build_gif():
         err = np.where(keep, base + corr - truth, np.nan)
         return err, rev, float(np.sqrt(np.nanmean(err ** 2)))
 
+    return state, order, rr, cc, (r0, r1, c0, c1), params, s4
+
+
+def build_gif():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import LinearSegmentedColormap
+    from PIL import Image
+
+    state, order, rr, cc, (r0, r1, c0, c1), params, s4 = reveal_states()
     cache = {(p, k): state(p, k) for p in order for k in REVEAL_KS}
     curve = {p: [cache[(p, k)][2] for k in REVEAL_KS] for p in order}
     mean_ref = {p: [s4["monotone_k2"][f"Ridge | {p}"]["mean_rmse_by_K"][str(k)] for k in (0, 10, 30, 100, 300, 1000)]
