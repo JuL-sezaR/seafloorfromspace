@@ -113,24 +113,4 @@ async function soundings(D) {
   new ResizeObserver(draw).observe($("#sndScatter")); draw();
 }
 H.when("figSoundings", "data/soundings.js", "SEAFLOOR_SOUNDINGS", soundings);
-
-// ------------------------------------------------------------------------------------------ contents: where the reader is
-(function contents() {
-  var links = [].slice.call(document.querySelectorAll(".toc a")), secs = links.map(function (a) { return $(a.getAttribute("href")); }), asked = 0;
-  function mark() {
-    asked = 0; var now = 0;
-    secs.forEach(function (s, i) { if (s.getBoundingClientRect().top < window.innerHeight * .35) now = i; });
-    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) now = secs.length - 1;
-    links.forEach(function (a, i) { if (i === now) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
-    var row = $(".toc ol"), a = links[now];                                     // narrow screens: keep it in the strip
-    if (row.scrollWidth > row.clientWidth) row.scrollLeft = a.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft - 18;
-  }
-  function lengths() {                                                          // each rule is as long as its section
-    var h = secs.map(function (s) { return s.offsetHeight; }), top = Math.max.apply(null, h);
-    links.forEach(function (a, i) { a.style.setProperty("--len", Math.max(6, h[i] / top * 100) + "%"); });
-    mark();
-  }
-  window.addEventListener("scroll", function () { if (!asked) asked = requestAnimationFrame(mark); }, { passive: true });
-  new ResizeObserver(lengths).observe($("#main"));
-})();
 })();
