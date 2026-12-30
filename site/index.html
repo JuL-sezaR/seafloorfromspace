@@ -16,44 +16,50 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to the report</a>
+<a class="skip" href="#main">Skip to content</a>
 
-<header class="cover">
-  <div class="cover-in">
-    <h1>Seeing the Seafloor from Space</h1>
-    <p class="subtitle">Prediction of bathymetry from satellite gravity off Northwest Africa</p>
-    <p class="by"><a href="https://github.com/ysfmerttyldz">Yusuf Mert Yıldız</a> and <a href="https://github.com/JuL-sezaR">Sezer Aptourachman</a></p>
-    <p class="course">Course project in AID202, Fall 2026</p>
-    <ul class="links">
-      <li><a href="report.pdf">Full report (PDF)</a></li>
-      <li><a href="https://github.com/JuL-sezaR/seafloorfromspace">Code on GitHub</a></li>
-      <li><a href="demo.html">Full-screen demo</a></li>
-    </ul>
-  </div>
+<header class="head">
+  <h1>Seeing the Seafloor from Space</h1>
+  <p class="subtitle">Prediction of Bathymetry from Satellite Gravity off Northwest Africa</p>
+  <p class="by"><a href="https://github.com/ysfmerttyldz">Yusuf Mert Yıldız</a> <a href="https://github.com/JuL-sezaR">Sezer Aptourachman</a></p>
+  <p class="course">Course project in AID202, Fall 2026</p>
+  <ul class="links">
+    <li><a href="report.pdf"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.5h6.500L13 5v9.500H3zM9 1.500V5.500h4M5.500 9h5M5.500 11.500h5"/></svg>Report</a></li>
+    <li><a href="https://github.com/JuL-sezaR/seafloorfromspace"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.500 4 2 8l3.500 4M10.500 4 14 8l-3.500 4"/></svg>Code</a></li>
+    <li><a href="demo.html"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 3.500 5.500 2l5 2 4-1.500v10L10.500 14l-5-2-4 1.500zM5.500 2v10M10.500 4v10"/></svg>Demo</a></li>
+    <li><a href="#cite"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2h10v12l-5-3-5 3z"/></svg>BibTeX</a></li>
+  </ul>
 </header>
 
-<div class="layout">
-<nav class="toc" aria-label="Contents">
-  <ol>
-    <li><a href="#summary">Summary</a></li>
-    <li><a href="#data">1 The data and the test</a></li>
-    <li><a href="#distance">2 Distance from ships</a></li>
-    <li><a href="#inputs">3 Inputs and models</a></li>
-    <li><a href="#soundings">4 A few more soundings</a></li>
-    <li><a href="#aegean">5 Another sea</a></li>
-    <li><a href="#maps">6 The maps</a></li>
-    <li><a href="#limits">7 Limits</a></li>
-    <li><a href="#cite">Data and citation</a></li>
-  </ol>
-</nav>
-
 <main id="main">
-<section id="summary">
-  <h2 class="hidden">Summary</h2>
-  <p class="lead">We predict seafloor depth from satellite gravity and geological maps, and test it on regions hidden from training. Adding geology reduces the error of a linear model from 1,030&nbsp;m to 328&nbsp;m.</p>
+<section class="teaser">
+  <figure>
+    <img src="images/margin_3d.png" width="2000" height="1090" fetchpriority="high" alt="Predicted seafloor off Northwest Africa, seen from the southwest">
+    <figcaption><b>Figure 1.</b> We predict seafloor depth from satellite gravity and geological maps, and test it on regions hidden from training. Adding geology reduces the error of a linear model from 1,030&nbsp;m to 328&nbsp;m. Shown is the predicted seafloor seen from the southwest, with heights exaggerated 40 times.</figcaption>
+  </figure>
+</section>
 
-  <figure class="wide" id="figDistance">
-    <figcaption><b>Figure 1.</b> Test error when every training cell within a given distance of each test cell is removed. Lower is better. Move the slider to compare the methods at one distance.</figcaption>
+<section class="band" aria-labelledby="h-abstract">
+  <h2 id="h-abstract">Abstract</h2>
+  <p>Accurate maps of seafloor depth (bathymetry) are essential for ocean modelling and navigation, but ships have measured only a small part of the ocean floor. The rest is predicted from satellite gravity. However, prediction models are often tested close to their training data, where they appear more accurate than they are far from ships. To address this issue, we evaluate a classical method, ridge regression, LightGBM and two neural networks on large regions held out from training off Northwest Africa. Our results show that LightGBM clearly outperforms ridge regression under a random split, but not on held-out regions, where the inputs matter more than the model. Adding sediment thickness, seafloor age and distance to the coast to gravity reduces the error of ridge regression from 1,030 to 328 m, and by about as much on splits kept for the end. Neither gravity nor geology is sufficient alone. A small neural network that corrects ridge regression reduces the mean error further, but not consistently. The models have large errors in shallow water, on crust younger than the training data and in another sea. These results show that depth maps should be evaluated at the distances where they will be used, and that far from ships, better inputs improve the predictions more than a more complex model.</p>
+</section>
+
+<section id="method">
+  <h2>Data and Method</h2>
+  <p>For each cell of a grid of about 480&nbsp;m, a model takes nine maps of satellite gravity and three geological maps (sediment thickness, seafloor age and distance to the coast) and predicts the depth. The true depths come from ship surveys (multibeam echo sounding) of 99 cruises and cover 2.98 million cells.</p>
+  <figure>
+    <a href="images/fig1.png"><img loading="lazy" src="images/fig1.png" width="2000" height="783" alt="Measured depth, satellite gravity, sediment thickness and the tile split"></a>
+    <figcaption><b>Figure 2.</b> (a) Measured depth, available only along ship tracks. (b) Gravity from satellites, available in every cell. (c) Sediment thickness. (d) Training, validation and test tiles of one split. Select the figure to open it full size.</figcaption>
+  </figure>
+  <p>We compare a simplified version of the classical method of Smith and Sandwell, ridge regression (a linear model), LightGBM (many small decision trees), and two neural networks that learn the error of ridge regression. In Figure&nbsp;3, kriging, which interpolates nearby measurements, is added for comparison.</p>
+  <p>The test regions are tiles of 2° by 2°, about 220&nbsp;km wide, with a 16&nbsp;km strip around them removed from training. We also hold out whole latitude bands, and try a second sea, the Aegean. All errors are root mean square errors (RMSE): the typical size of a miss in metres, with large misses counting more.</p>
+</section>
+
+<section id="distance">
+  <h2>A Random Split Hides the Real Error</h2>
+  <p>A common way to test a model is to pick test cells at random. Then every test cell has training cells right next to it, and it is almost enough to know where a cell is. Under such a random split, LightGBM has an error of 56&nbsp;m and ridge regression one of 340&nbsp;m. On held-out tiles the error of LightGBM is 6.5 times higher, while that of ridge regression is almost the same.</p>
+  <p>Figure&nbsp;3 shows the same effect step by step. Kriging is the most accurate up to about 4&nbsp;km and LightGBM from 16 to 64&nbsp;km. The lead of LightGBM over ridge regression ends at about 100&nbsp;km for isolated test cells, and already at 30 to 50&nbsp;km inside held-out tiles.</p>
+  <figure id="figDistance">
     <ul class="legend" aria-hidden="true">
       <li><svg viewBox="0 0 26 12"><path class="s-classical" d="M0 6h26"/><circle class="f-classical" cx="13" cy="6" r="4.5"/></svg>Classical method</li>
       <li><svg viewBox="0 0 26 12"><path class="s-kriging" d="M0 6h26"/><path class="f-kriging" d="M13 .5 18.5 6 13 11.500 7.500 6z"/></svg>Kriging</li>
@@ -63,39 +69,14 @@
     <div class="plot" id="distPlot"></div>
     <input type="range" id="distRange" min="0" max="8" value="4" aria-label="Distance to the nearest training cell">
     <p class="readout" id="distRead" aria-live="polite"></p>
-    <details><summary>Show the numbers</summary><div class="scroll" id="distTable"></div></details>
+    <figcaption><b>Figure 3.</b> Test error when every training cell within a given distance of each test cell is removed. Lower is better. Move the slider to compare the methods at one distance.</figcaption>
   </figure>
-
-  <details class="abstract">
-    <summary>Read the abstract</summary>
-    <p>Accurate maps of seafloor depth (bathymetry) are essential for ocean modelling and navigation, but ships have measured only a small part of the ocean floor. The rest is predicted from satellite gravity. However, prediction models are often tested close to their training data, where they appear more accurate than they are far from ships. To address this issue, we evaluate a classical method, ridge regression, LightGBM and two neural networks on large regions held out from training off Northwest Africa. Our results show that LightGBM clearly outperforms ridge regression under a random split, but not on held-out regions, where the inputs matter more than the model. Adding sediment thickness, seafloor age and distance to the coast to gravity reduces the error of ridge regression from 1,030 to 328 m, and by about as much on splits kept for the end. Neither gravity nor geology is sufficient alone. A small neural network that corrects ridge regression reduces the mean error further, but not consistently. The models have large errors in shallow water, on crust younger than the training data and in another sea. These results show that depth maps should be evaluated at the distances where they will be used, and that far from ships, better inputs improve the predictions more than a more complex model.</p>
-  </details>
-</section>
-
-<section id="data">
-  <h2>1 The data and the test</h2>
-  <p>For each cell of a grid of about 480&nbsp;m, a model takes nine maps of satellite gravity and three geological maps (sediment thickness, seafloor age and distance to the coast) and predicts the depth. The true depths come from ship surveys (multibeam echo sounding) of 99 cruises and cover 2.98 million cells.</p>
-  <figure class="wide">
-    <img loading="lazy" src="images/margin_3d.png" width="2000" height="1090" alt="Predicted seafloor off Northwest Africa, seen from the southwest. Heights are exaggerated 40 times.">
-    <figcaption><b>Figure 2.</b> The predicted seafloor of the study area, seen from the southwest. Heights are exaggerated 40 times.</figcaption>
-  </figure>
-  <p>We compare a simplified version of the classical method of Smith and Sandwell, ridge regression (a linear model), LightGBM (many small decision trees), and two neural networks that learn the error of ridge regression. In Figure&nbsp;1, kriging, which interpolates nearby measurements, is added for comparison.</p>
-  <p>The test regions are tiles of 2° by 2°, about 220&nbsp;km wide, with a 16&nbsp;km strip around them removed from training. We also hold out whole latitude bands, and try a second sea, the Aegean. All errors are root mean square errors (RMSE): the typical size of a miss in metres, with large misses counting more.</p>
-  <figure class="wide">
-    <a href="images/fig1.png"><img loading="lazy" src="images/fig1.png" width="2000" height="783" alt="Measured depth, satellite gravity, sediment thickness and the tile split"></a>
-    <figcaption><b>Figure 3.</b> (a) Measured depth, available only along ship tracks. (b) Gravity from satellites, available in every cell. (c) Sediment thickness. (d) Training, validation and test tiles of one split. Select the figure to open it full size.</figcaption>
-  </figure>
-</section>
-
-<section id="distance">
-  <h2>2 Distance from ships</h2>
-  <p>A common way to test a model is to pick test cells at random. Then every test cell has training cells right next to it, and it is almost enough to know where a cell is. Under such a random split, LightGBM has an error of 56&nbsp;m and ridge regression one of 340&nbsp;m. On held-out tiles the error of LightGBM is 6.5 times higher, while that of ridge regression is almost the same.</p>
-  <p>Figure&nbsp;1 shows the same effect step by step. Kriging is the most accurate up to about 4&nbsp;km and LightGBM from 16 to 64&nbsp;km. The lead of LightGBM over ridge regression ends at about 100&nbsp;km for isolated test cells, and already at 30 to 50&nbsp;km inside held-out tiles.</p>
+  <details><summary>Show the numbers of Figure 3</summary><div class="scroll" id="distTable"></div></details>
   <p>Real gaps are often wider than that: in our area, half of the cells without a measurement are more than 59&nbsp;km from one, and 30% are more than 200&nbsp;km away. A low error under a random split therefore does not mean that a model can predict depth far from ships.</p>
 </section>
 
 <section id="inputs">
-  <h2>3 Inputs and models</h2>
+  <h2>Better Inputs Matter More than a Better Model</h2>
   <p>Far from ships, most of the improvement comes from the geological maps and not from more complex models. With gravity alone, ridge regression is only slightly better than predicting the mean training depth (1,097&nbsp;m). Geology alone is not enough either, while both together cut the error to about a third of that with gravity alone.</p>
   <div class="scroll"><table>
     <caption><b>Table 1.</b> Test RMSE (m) on held-out tiles, mean ± standard deviation over splits 0–9. Lower is better. Bold: best of the three input sets; underlined: second best.</caption>
@@ -119,10 +100,9 @@
 </section>
 
 <section id="soundings">
-  <h2>4 A few more soundings</h2>
+  <h2>What a Few More Soundings Buy</h2>
   <p>What if a ship could measure a little inside an unmapped region? We reveal some depths inside each test tile and correct ridge regression with a model of its errors at those cells (a Gaussian process). The cells are either scattered at random or lie along one east–west ship line.</p>
-  <figure class="wide" id="figSoundings">
-    <figcaption><b>Figure 4.</b> Error of the prediction on one test tile as depths are revealed (dots). Colour shows the error at the depths not yet revealed. This tile was chosen because ridge regression does worst on it and a ship line crosses it, so it is not typical.</figcaption>
+  <figure id="figSoundings">
     <div class="stepper">
       <button type="button" id="sndPlay">Play the steps</button>
       <input type="range" id="sndRange" min="0" max="19" value="0" aria-label="Number of revealed depths">
@@ -134,6 +114,7 @@
     </div>
     <div class="scale"><div class="ramp" id="sndRamp"></div><div class="ticks"><span>600 m too deep</span><span>0</span><span>600 m too shallow</span></div></div>
     <p class="wait">Loading the figure…</p>
+    <figcaption><b>Figure 4.</b> Error of the prediction on one test tile as depths are revealed (dots). Colour shows the error at the depths not yet revealed. This tile was chosen because ridge regression does worst on it and a ship line crosses it, so it is not typical.</figcaption>
   </figure>
   <div class="scroll"><table>
     <caption><b>Table 3.</b> Test RMSE (m) of ridge regression with depths revealed in the test tiles, mean over all tiles and splits 0–9. A ship line has fewer cells than asked for in many tiles.</caption>
@@ -143,25 +124,24 @@
 </section>
 
 <section id="aegean">
-  <h2>5 Another sea</h2>
+  <h2>Transfer to the Aegean Sea</h2>
   <p>Trained off Northwest Africa and used in the Aegean, the learned relations fail. Ridge regression then predicts depths about 1.5&nbsp;km too deep, because it learned the depths of a deep ocean margin, and does worse than simply guessing the mean Aegean depth.</p>
-  <figure class="wide" id="figAegean">
-    <figcaption><b>Figure 5.</b> Test RMSE in the Aegean Sea (m), (a) without local measurements and (b) with transferred ridge regression corrected on a number of local cells. Both panels share one scale.</figcaption>
+  <figure id="figAegean">
     <h3>(a) No local measurements used for correction</h3>
     <div class="bars" id="aegBars"></div>
     <h3>(b) With local cells to correct the transferred model</h3>
     <div class="seg" id="aegMode" role="radiogroup" aria-label="How the local cells are laid out"></div>
     <div class="bars" id="aegLocal" aria-live="polite"></div>
+    <figcaption><b>Figure 5.</b> Test RMSE in the Aegean Sea (m), (a) without local measurements and (b) with transferred ridge regression corrected on a number of local cells. Both panels share one scale.</figcaption>
   </figure>
   <p>A few local depths help a lot if they are spread out. With 1,000 cells in clusters, as in real surveys, the corrected model is still worse than with 100 scattered ones (752 against 542&nbsp;m). In a new sea, it may thus be better to measure many places than a few places densely.</p>
 </section>
 
 <section id="maps">
-  <h2>6 The maps</h2>
+  <h2>Predictions</h2>
   <p>Ridge regression with a small neural network has the lowest mean error of our models on splits 0–9. Below it is compared with the classical method on test tiles that neither was trained on. Against the ship measurements it has the lower error on nine of the 11 tiles.</p>
 
-  <figure class="wide" id="compare">
-    <figcaption><b>Figure 6.</b> Classical method and Ridge + MLP on the same test tile. Drag across the map.</figcaption>
+  <figure id="compare">
     <div class="seg" id="cmpMode" role="radiogroup" aria-label="What to compare with"></div>
     <div class="tool">
       <div>
@@ -183,10 +163,10 @@
         <p id="cmpNote"></p>
       </div>
     </div>
+    <figcaption><b>Figure 6.</b> Classical method and Ridge + MLP on the same test tile. Drag across the map.</figcaption>
   </figure>
 
-  <figure class="wide" id="map">
-    <figcaption><b>Figure 7.</b> Depth predicted by ridge regression over the whole area. It was fitted to all ship measurements, so this map is not a test, and it must not be used for navigation.</figcaption>
+  <figure id="map">
     <div class="tool">
       <div class="stage" id="mapStage">
         <canvas id="mapCanvas" tabindex="0" role="img" aria-label="Map of the predicted depth. Use the plus and minus keys to zoom and the arrow keys to move."></canvas>
@@ -201,28 +181,23 @@
         <div id="mapRead"></div>
       </div>
     </div>
+    <figcaption><b>Figure 7.</b> Depth predicted by ridge regression over the whole area. It was fitted to all ship measurements, so this map is not a test, and it must not be used for navigation.</figcaption>
   </figure>
   <p><a href="demo.html">The full-screen demo</a> also shows the width of the prediction interval and the predictions on every test tile. It works best on a computer.</p>
 </section>
 
 <section id="limits">
-  <h2>7 Limits</h2>
+  <h2>Limitations</h2>
   <p>The remaining error is mostly a wrong depth over wide areas and not missing detail. All models have large errors in shallow water and on small seamounts, and they fail where the inputs are outside the range of the training data, as on crust younger than the training data and in the Aegean Sea. With errors of several hundred metres, such maps can help to plan surveys but cannot replace them.</p>
-  <figure class="wide">
+  <figure>
     <a href="images/fig4.png"><img loading="lazy" src="images/fig4.png" width="2000" height="1034" alt="Measured and predicted depth on a test tile, the predicted map of the whole area, its difference to GEBCO and a depth profile"></a>
     <figcaption><b>Figure 8.</b> (a) Measured depth, (b) prediction of Ridge + MLP and (c) its error on a typical test tile. (d) Ridge regression over the whole area and (e) its difference to GEBCO_2026. (f) Depth along a ship track in another test tile. Select the figure to open it full size.</figcaption>
   </figure>
 </section>
 
-<section id="cite">
-  <h2>Data and citation</h2>
-  <ul class="refs">
-    <li>Ship surveys: <a href="https://doi.org/10.1594/PANGAEA.994084">Tang and Krastel (2026)</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> and averaged on our grid.</li>
-    <li>Satellite gravity: <a href="https://topex.ucsd.edu/pub/global_grav_1min/">Sandwell et al. (2021)</a>.</li>
-    <li>Sediment thickness: <a href="https://doi.org/10.1029/2018GC008115">Straume et al. (2019)</a>. Seafloor age: <a href="https://doi.org/10.1029/2020GC009214">Seton et al. (2020)</a>.</li>
-    <li>Global depth map: <a href="https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa">GEBCO_2026 Grid</a>. Aegean depths: <a href="https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1">EMODnet bathymetry (2024)</a>.</li>
-  </ul>
-<pre>@misc{yildiz2026seafloor,
+<section class="band" id="cite">
+  <h2>BibTeX</h2>
+  <pre>@misc{yildiz2026seafloor,
   title  = {Seeing the Seafloor from Space: Prediction of Bathymetry
             from Satellite Gravity off Northwest Africa},
   author = {Y{\i}ld{\i}z, Yusuf Mert and Aptourachman, Sezer},
@@ -231,7 +206,17 @@
 }</pre>
 </section>
 </main>
-</div>
+
+<footer>
+  <h2>Data</h2>
+  <ul class="refs">
+    <li>Ship surveys: <a href="https://doi.org/10.1594/PANGAEA.994084">Tang and Krastel (2026)</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> and averaged on our grid.</li>
+    <li>Satellite gravity: <a href="https://topex.ucsd.edu/pub/global_grav_1min/">Sandwell et al. (2021)</a>.</li>
+    <li>Sediment thickness: <a href="https://doi.org/10.1029/2018GC008115">Straume et al. (2019)</a>. Seafloor age: <a href="https://doi.org/10.1029/2020GC009214">Seton et al. (2020)</a>.</li>
+    <li>Global depth map: <a href="https://doi.org/10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa">GEBCO_2026 Grid</a>. Aegean depths: <a href="https://doi.org/10.12770/cf51df64-56f9-4a99-b1aa-36b8d7b743a1">EMODnet bathymetry (2024)</a>.</li>
+  </ul>
+  <p>The layout of this page follows the project page of <a href="https://nerfies.github.io">Nerfies</a>.</p>
+</footer>
 <script src="maps.js"></script>
 <script src="data/figures.js"></script>
 <script src="figures.js"></script>
